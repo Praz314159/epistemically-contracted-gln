@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Calculus.LHopital
 import GaussianModel.Foundations.Flag.CompleteLattice
 
 noncomputable section

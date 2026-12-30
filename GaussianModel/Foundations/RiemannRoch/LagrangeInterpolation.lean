@@ -1,3 +1,4 @@
+import Mathlib.Data.Finset.CastCard
 import GaussianModel.Foundations.RiemannRoch.Resolutions
 
 noncomputable section

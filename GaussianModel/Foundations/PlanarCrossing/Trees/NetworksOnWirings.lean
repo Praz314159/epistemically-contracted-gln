@@ -1,3 +1,4 @@
+import Mathlib.Data.Multiset.Fintype
 import GaussianModel.Foundations.PlanarCrossing.Defs
 
 open Classical Finset

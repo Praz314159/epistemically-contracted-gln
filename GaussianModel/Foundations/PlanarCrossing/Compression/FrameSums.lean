@@ -1,3 +1,4 @@
+import Mathlib.Data.Set.Finite.List
 import GaussianModel.Foundations.PlanarCrossing.CompressionStatements
 
 open Classical Finset

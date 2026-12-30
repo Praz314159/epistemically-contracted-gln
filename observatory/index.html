@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>constantterm/gln — Epistemic X-Ray Observatory (18.2M Lines → Core Cones)</title>
+<style>
+  :root {
+    --bg: #0B0F19;
+    --bg-card: #141C2E;
+    --border: rgba(214, 224, 245, 0.12);
+    --border-hi: rgba(214, 224, 245, 0.30);
+    --ink: #EFECE4;
+    --ink-soft: #B2BACB;
+    --ink-dim: #79849B;
+    --gold: #ECC776;
+    --emerald: #3DD69E;
+    --crimson: #F26A6A;
+    --indigo: #7AA7FF;
+    --violet: #BA8CFF;
+    --cyan: #58DCE3;
+    --amber: #F0A954;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    position: relative;
+    background: radial-gradient(1280px 760px at 50% -150px, #1A2440 0%, var(--bg) 62%);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  #sky-stars {
+    position: absolute; top: 0; left: 0; width: 100%; height: 640px;
+    pointer-events: none; z-index: 0;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0) 100%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0) 100%);
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1340px; margin: 0 auto; padding: 0 26px 96px; }
+
+  .hero { max-width: 980px; margin: 0 auto; padding: 72px 8px 30px; text-align: center; }
+  .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
+  .hero h1 { font-family: var(--serif); font-size: clamp(30px, 4.4vw, 48px); font-weight: 500; line-height: 1.15; margin: 0 0 16px; color: #FAF7F0; }
+  .hero p { font-family: var(--serif); font-size: 18px; color: var(--ink-soft); max-width: 780px; margin: 0 auto 20px; }
+  .hero-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+  .hero-pills a { text-decoration: none; color: var(--ink-soft); font-size: 12.5px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); transition: all 0.16s; }
+  .hero-pills a:hover { color: var(--gold); border-color: rgba(236,199,118,0.45); background: rgba(236,199,118,0.08); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 24px 0 42px; }
+  @media (max-width: 920px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi { background: linear-gradient(180deg, rgba(22,31,52,0.88), rgba(16,22,37,0.92)); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+  .kpi-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 6px; }
+  .kpi-val { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--cyan); }
+  .kpi-val.gold { color: var(--gold); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-note { margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
+
+  section.plate { margin: 54px 0 66px; scroll-margin-top: 24px; }
+  .plate-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+  .plate-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+  .plate-head h2 { font-family: var(--serif); font-size: clamp(22px, 2.8vw, 30px); font-weight: 500; margin: 0; color: #FAF7F0; }
+  .plate-sub { max-width: 820px; font-size: 14.5px; color: var(--ink-soft); margin: 6px 0 0; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+  .btn-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  button.tab { cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 8px 13px; transition: all 0.15s; }
+  button.tab:hover { color: var(--ink); border-color: var(--border-hi); }
+  button.tab.active { color: #0B0F19; background: var(--gold); border-color: var(--gold); font-weight: 600; }
+
+  .dag-shell { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+  @media (max-width: 1080px) { .dag-shell { grid-template-columns: 1fr; } }
+  .dag-canvas-wrap { background: linear-gradient(180deg, rgba(15,21,36,0.94), rgba(11,15,25,0.97)); border: 1px solid var(--border); border-radius: 16px; padding: 14px; overflow: hidden; }
+  .dag-banner { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; padding: 2px 6px 10px; border-bottom: 1px solid rgba(214,224,245,0.08); margin-bottom: 8px; }
+  .dag-banner-title { font-family: var(--serif); font-size: 17px; color: #FAF7F0; }
+  .dag-banner-stat { font-family: var(--mono); font-size: 11.5px; color: var(--cyan); }
+  svg.dag-svg { width: 100%; height: auto; display: block; user-select: none; }
+  .node-g { cursor: pointer; transition: opacity 0.15s; }
+  .edge-path { fill: none; transition: opacity 0.15s, stroke 0.15s; }
+
+  .inspector { background: linear-gradient(180deg, rgba(21,29,47,0.95), rgba(14,20,34,0.98)); border: 1px solid var(--border); border-radius: 16px; padding: 18px; position: sticky; top: 18px; }
+  .ins-kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 6px; }
+  .ins-name { font-family: var(--mono); font-size: 15px; font-weight: 600; color: #FAF7F0; word-break: break-word; margin-bottom: 6px; }
+  .ins-note { font-family: var(--serif); font-size: 14.5px; color: var(--ink-soft); margin-bottom: 12px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .badge { font-family: var(--mono); font-size: 10.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--ink-soft); }
+  .badge.gold { color: var(--gold); border-color: rgba(236,199,118,0.5); background: rgba(236,199,118,0.12); }
+  .badge.cyan { color: var(--cyan); border-color: rgba(88,220,227,0.45); background: rgba(88,220,227,0.10); }
+  .badge.amber { color: var(--amber); border-color: rgba(240,169,84,0.45); background: rgba(240,169,84,0.10); }
+  .badge.crimson { color: var(--crimson); border-color: rgba(242,106,106,0.45); background: rgba(242,106,106,0.10); }
+
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .kv { background: rgba(255,255,255,0.03); border: 1px solid rgba(214,224,245,0.08); border-radius: 8px; padding: 8px 10px; }
+  .kv-l { font-family: var(--mono); font-size: 10px; color: var(--ink-dim); text-transform: uppercase; }
+  .kv-v { font-family: var(--mono); font-size: 13.5px; color: var(--ink); margin-top: 2px; }
+  .ins-list-title { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); margin: 12px 0 5px; }
+  .ins-list { margin: 0; padding-left: 16px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); line-height: 1.55; word-break: break-all; }
+
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  .card { background: linear-gradient(180deg, rgba(20,28,46,0.9), rgba(14,20,34,0.95)); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
+  .card h3 { font-family: var(--serif); font-size: 19px; font-weight: 500; margin: 0 0 8px; color: #FAF7F0; }
+  .card p { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  table.tbl th, table.tbl td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(214,224,245,0.09); }
+  table.tbl th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); }
+  table.tbl td.num { font-family: var(--mono); }
+  table.tbl td.hi { color: var(--cyan); font-weight: 600; }
+  table.tbl td.warn { color: var(--crimson); }
+
+  pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: #0A0E17; border: 1px solid rgba(214,224,245,0.1); font-family: var(--mono); font-size: 11.2px; line-height: 1.5; color: #D7DFEE; overflow-x: auto; white-space: pre; }
+
+  .spine-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 960px) { .spine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .spine-step { background: rgba(20,28,46,0.75); border: 1px solid rgba(88,220,227,0.28); border-radius: 14px; padding: 15px; }
+  .spine-num { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+  .spine-step h4 { font-family: var(--serif); font-size: 16px; font-weight: 500; margin: 0 0 8px; color: #FAF7F0; }
+  .spine-step p { font-size: 13px; color: var(--ink-soft); margin: 0; }
+
+  .callout { border-left: 3px solid var(--gold); background: rgba(236,199,118,0.06); border-radius: 0 12px 12px 0; padding: 14px 18px; margin-top: 18px; font-size: 14px; color: var(--ink-soft); }
+  .callout strong { color: var(--gold); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); margin-top: 10px; padding-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  footer { text-align: center; font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim); padding-top: 28px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<canvas id="sky-stars"></canvas>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">Epistemic Contraction · Experiment #2 · Phase I X-Ray</div>
+    <h1>Inside <code>constantterm/gln</code></h1>
+    <p>
+      An exact, 129,496-file structural X-Ray of the 18.2-million-line Lean&nbsp;4 drop.
+      Inside the monolith, Mathlib's exact <code>_root_.RiemannHypothesis</code> lives in just
+      <strong>586 files (0.45%)</strong>; Alex Kontorovich's Maass RH + Ramanujan spine lives in
+      <strong>5,413 files (4.18%)</strong>; and full <code>GL(n)</code> Ramanujan lives in
+      <strong>6,563 files (5.07%)</strong>&mdash;all 100% self-contained inside
+      <code>GaussianModel/</code>.
+    </p>
+    <nav class="hero-pills">
+      <a href="#plate-dag">I. Interactive Cone DAGs</a>
+      <a href="#plate-spine">II. How the RH &amp; Maass Proofs Work</a>
+      <a href="#plate-defs">III. Verbatim Definitions Audit</a>
+      <a href="#plate-entangle">IV. Entanglement &amp; Contraction Plan</a>
+    </nav>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Entire Repository (Excl. Challenge)</div>
+      <div class="kpi-val gold">129,496 files</div>
+      <div class="kpi-note">18.20M raw lines · 16.37M code LOC · 1.19M thms · 0 sorry · 0 custom axioms</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cone A0 · _root_.RiemannHypothesis</div>
+      <div class="kpi-val">586 files (0.45%)</div>
+      <div class="kpi-note">68,935 LOC · 423 structs · depth 29 · 100% inside GaussianModel.Foundations</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cone M2 · Kontorovich Maass + ‖a_p‖ ≤ 2</div>
+      <div class="kpi-val">5,413 files (4.18%)</div>
+      <div class="kpi-note">546,506 LOC · RankTwoForms.Main.level_one · 0 external dirs!</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cone R1 · Full GL(n) Ramanujan</div>
+      <div class="kpi-val amber">6,563 files (5.07%)</div>
+      <div class="kpi-note">662,953 LOC · GL(2) + Hodge-sign Gram matrix + Quadratic Base Change</div>
+    </div>
+  </div>
+
+  <!-- PLATE I: INTERACTIVE CLUSTER DAG -->
+  <section class="plate" id="plate-dag">
+    <div class="plate-head">
+      <div>
+        <div class="plate-kicker">Plate I · Exact Dependency Architecture</div>
+        <h2>Explore the Real Lean&nbsp;4 Concept Graphs</h2>
+        <p class="plate-sub">
+          Every node below is an exact Lean module cluster parsed from all 129,496 files in
+          <code>constantterm/gln</code>. Switch between the 586-file <strong>Riemann Hypothesis</strong>
+          cone, Kontorovich's <strong>Maass RH + Ramanujan</strong> cone, the <strong>All-GL(n)
+          Ramanujan</strong> cone, and the <strong>Global 15-Directory Atlas</strong>. Hover to
+          trace edges; click any cluster to inspect its exact file count, LOC, structs, monoliths,
+          and Lean role.
+        </p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="btn-group" id="graph-tabs">
+        <button class="tab active" data-gid="a0">Cone A0 · _root_.RiemannHypothesis (586)</button>
+        <button class="tab" data-gid="m2">Cone M2 · Maass RH + ‖a_p‖≤2 (5,413)</button>
+        <button class="tab" data-gid="r1">Cone R1 · All-GL(n) Ramanujan (6,563)</button>
+        <button class="tab" data-gid="global">Global 15-Dir Atlas (129,496)</button>
+      </div>
+    </div>
+
+    <div class="dag-shell">
+      <div class="dag-canvas-wrap">
+        <div class="dag-banner">
+          <span class="dag-banner-title" id="dag-title"></span>
+          <span class="dag-banner-stat" id="dag-stat"></span>
+        </div>
+        <div id="dag-stage"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#ECC776"></i> Target Capstone / Root</span>
+          <span><i class="dot" style="background:#58DCE3"></i> Analytic / L-Function / Theta / RH</span>
+          <span><i class="dot" style="background:#7AA7FF"></i> Arakelov Slopes / Riemann–Roch / Covers</span>
+          <span><i class="dot" style="background:#F0A954"></i> Discrete Combinatorial Model Seed (PlanarCrossing / Cube / ChargedBits)</span>
+          <span><i class="dot" style="background:#BA8CFF"></i> Heavy Multi-Directory / Base-Change / Hodge-Sign</span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <div class="ins-kicker">Cluster X-Ray Inspector</div>
+        <div class="ins-name" id="ins-name">Select a cluster</div>
+        <div class="ins-note" id="ins-note">Click any cluster box in the DAG to inspect its files, code LOC, struct count, and sample Lean modules.</div>
+        <div class="badge-row" id="ins-badges"></div>
+        <div class="kv-grid" id="ins-kvs"></div>
+        <div id="ins-extra"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PLATE II: THE ACTUAL PROOF SPINES -->
+  <section class="plate" id="plate-spine">
+    <div class="plate-head">
+      <div>
+        <div class="plate-kicker">Plate II · From 129,496 Files to Plain Mathematics</div>
+        <h2>What Actually Happens Inside <code>GaussianModel/</code></h2>
+        <p class="plate-sub">
+          Stripping away the 123,000+ surrounding files reveals two shockingly concrete proof spines
+          that answer the exact questions mathematicians are asking right now.
+        </p>
+      </div>
+    </div>
+
+    <h3 style="font-family:var(--serif);font-weight:500;margin:0 0 12px;color:var(--gold)">
+      Spine 1 &middot; Mathlib's Exact <code>_root_.RiemannHypothesis</code> (586 files, 68,935 LOC)
+    </h3>
+    <div class="spine-grid">
+      <div class="spine-step">
+        <div class="spine-num">Stage 1 · Discrete Model Seed</div>
+        <h4><code>PlanarCrossing</code> + <code>Cube</code> + <code>ChargedBits</code></h4>
+        <p>
+          175 files of discrete combinatorial/planar-crossing/charged-bit models and cost-complexity
+          measures construct a non-vacuous Arakelov slope space <code>World L</code> with
+          <code>LargeMatrices K L</code> and <code>Marks.HasCharges L C</code>.
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 2 · Lie Flow &amp; Faithful Code</div>
+        <h4><code>Theta.exists_code_of_level</code></h4>
+        <p>
+          Via bubbles, mark separation, and model ultralimits (<code>ModelUltralimit</code>), build
+          a locally compact metric group <code>Z : Flow</code> quotienting the idele class group
+          (<code>Onto K Z</code>) and a faithful Lipschitz code <code>A : Code L (primes q)</code>.
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 3 · Virtual Curve &amp; Theorem A/B</div>
+        <h4><code>RiemannRoch</code> + <code>MovingDivisors</code> + <code>Graphs</code></h4>
+        <p>
+          From any faithful Lipschitz code, pass to a limit curve <code>X : Curve G.L Z</code>
+          satisfying Harder–Narasimhan slope semistability, Riemann–Roch (<code>Theorem A</code>),
+          and graph-box <code>GoodBump</code> test functions (<code>Theorem B</code>).
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 4 · Weil Bound &rarr; RH</div>
+        <h4><code>(Join.weilBound ℚ).zeta</code></h4>
+        <p>
+          <code>Theta.weilBound_of_flows</code> transfers the bump-function Weil inequality on
+          <code>Z</code> back to the idele class group of <code>ℚ</code>, concluding Mathlib's
+          exact <code>_root_.RiemannHypothesis</code> with zero custom target definitions.
+        </p>
+      </div>
+    </div>
+
+    <h3 style="font-family:var(--serif);font-weight:500;margin:28px 0 12px;color:var(--cyan)">
+      Spine 2 &middot; Kontorovich's Maass RH + All-<code>GL(n)</code> Ramanujan (5,413 &rarr; 6,563 files)
+    </h3>
+    <div class="spine-grid">
+      <div class="spine-step">
+        <div class="spine-num">Stage 1 · Classical Maass Lift</div>
+        <h4><code>Maass.Statement.IsEigenform 1 f a</code></h4>
+        <p>
+          35-line elementary Mathlib definition on the upper half-plane <code>ℍ</code>.
+          <code>LevelOneMaassForms</code> lifts any classical level-1 Maass eigenform to an adelic
+          <code>GL(2)</code> eigenform with Satake roots <code>α + β = a_p, αβ = 1</code>.
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 2 · Covers &amp; Frobenius Traces</div>
+        <h4><code>FormsHaveCoverTraces</code></h4>
+        <p>
+          Produces a continuous unitary representation <code>ρ : Λ →ₜ* U(2)</code> of a cover of
+          <code>Θ</code> by <code>Z : Flow</code> whose Frobenius traces equal
+          <code>α_v + β_v</code>—matching the boxes in Kontorovich's screenshot.
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 3 · Rankin–Selberg &rarr; GL(2)</div>
+        <h4><code>RankTwoForms.Main.level_one</code></h4>
+        <p>
+          <code>RankinSelberg</code>, <code>AdjointSquare</code>, <code>FourthMoment</code>, and
+          <code>TensorProducts</code> enforce rigidity and RH for the Maass L-function, giving
+          <code>ObeysRiemann a ∧ ∀ p, ‖a p‖ ≤ 2</code> in 5,413 self-contained files.
+        </p>
+      </div>
+      <div class="spine-step">
+        <div class="spine-num">Stage 4 · Hodge Sign + Base Change &rarr; GL(n)</div>
+        <h4><code>RamanujanBound.Main.ramanujan n</code></h4>
+        <p>
+          For <code>n ≥ 3</code>, <code>GramIntersectionMatrix</code> + <code>HodgeSign</code>
+          proves <code>‖α_i‖ = 1</code> at all places of residue degree &ge; 2; then
+          <code>QuadraticBaseChange</code> (<code>α_i ↦ α_i²</code>) closes degree-1 places for ALL
+          <code>GL(n)</code> in 6,563 files!
+        </p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Scientific Honesty Note:</strong> Static X-Ray confirms <code>0 sorry</code> and
+      <code>0 custom axioms</code> across all 129,496 files (matching MIT's ongoing kernel checks).
+      What remains to be done in <strong>Phase II (Kernel Contraction)</strong> is compiling Cone A0
+      (<code>586</code> files) independently with Lean 4.34.1, running our exact kernel reachability
+      audit, auditing every definition inside <code>PlanarCrossing / Cube / ChargedBits / World</code>
+      for mathematical faithfulness, and contracting Cone A0 into a transparent, standalone,
+      blind-rebuild-verified proof.
+    </div>
+  </section>
+
+  <!-- PLATE III: VERBATIM DEFINITION AUDIT -->
+  <section class="plate" id="plate-defs">
+    <div class="plate-head">
+      <div>
+        <div class="plate-kicker">Plate III · Statement &amp; Ontology Audit</div>
+        <h2>The Key Verbatim Lean&nbsp;4 Definitions (No Chat Paraphrases)</h2>
+        <p class="plate-sub">
+          Zero hand-waving: these are the exact Lean&nbsp;4 definitions extracted verbatim from
+          <code>constantterm/gln</code>. Notice how elementary the target statements for RH,
+          level-1 Maass forms, and <code>GL(n)</code> Ramanujan actually are.
+        </p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="badge-row"><span class="badge cyan">12 LINES · KONTOROVICH'S "GROUP Z"</span><span class="badge">Challenge.lean:10684</span></div>
+        <h3><code>GaussianFoundations.Flow</code></h3>
+        <p>A proper metric group with a continuous degree homomorphism <code>pos : Z → ℝ</code>, compact kernel <code>{z | pos z = 0}</code>, and splitting <code>ℝ ↪ Z</code>.</p>
+        <pre class="code">structure Flow : Type 1 where
+  carrier : Type
+  [group : Group carrier]
+  [metric : MetricSpace carrier]
+  [proper : ProperSpace carrier]
+  [left : IsIsometricSMul carrier carrier]
+  [right : IsIsometricSMul carrierᵐᵒᵖ carrier]
+  pos : carrier → ℝ
+  pos_mul : ∀ z z', pos (z * z') = pos z + pos z'
+  abs_pos_sub_le : ∀ z z', |pos z - pos z'| ≤ dist z z'
+  isCompact_ker : IsCompact {z | pos z = 0}
+  real : ℝ → carrier
+  real_add : ∀ s t, real (s + t) = real s * real t
+  pos_real : ∀ t, pos (real t) = t</pre>
+      </div>
+
+      <div class="card">
+        <div class="badge-row"><span class="badge gold">ZERO CUSTOM TARGET DEFS</span><span class="badge">RankTwo/Main.lean:14</span></div>
+        <h3>RH &amp; Classical Level-1 Maass Ramanujan</h3>
+        <p><code>_root_.RiemannHypothesis</code> is Mathlib's built-in statement; <code>Maass.Statement.IsEigenform 1 f a</code> uses 35 lines of standard <code>UpperHalfPlane</code> / <code>Laplacian</code> / <code>LSeriesHasSum</code>.</p>
+        <pre class="code">-- 586-file self-contained cone (GaussianModel.Foundations):
+theorem GaussianFoundations.Main.riemann :
+    _root_.RiemannHypothesis := (Join.weilBound ℚ).zeta
+
+-- 5,413-file self-contained cone (GaussianModel.RankTwo):
+theorem RankTwoForms.Main.level_one {f a}
+    (h : Maass.Statement.IsEigenform 1 f a) :
+    Maass.Statement.ObeysRiemann a ∧
+    ∀ p : ℕ, p.Prime → ‖a p‖ ≤ 2
+
+-- 6,563-file self-contained cone (GaussianModel.Ramanujan):
+theorem RamanujanBound.Main.ramanujan (n : ℕ) :
+    ∀ (E : Type) [Field E] [NumberField E]
+      (v : HeightOneSpectrum (𝓞 E))
+      (φ : GL (Fin n) 𝔸[E] → ℂ) (α : Fin n → ℂ),
+      IsCuspForm φ → HasSatake v φ α → ∀ i, ‖α i‖ = 1</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLATE IV: ENTANGLEMENT & FRAGMENTATION -->
+  <section class="plate" id="plate-entangle">
+    <div class="plate-head">
+      <div>
+        <div class="plate-kicker">Plate IV · Why Contraction Matters Here</div>
+        <h2>Entanglement Factor &amp; Schema Fragmentation Census</h2>
+        <p class="plate-sub">
+          <code>Results.Main</code> wraps every theorem into one mega-file, inflating a 586-file RH
+          proof by <strong>218&times;</strong> and a 5,413-file Maass proof by <strong>13.6&times;</strong>.
+          Meanwhile, 35,495 structs (and 142+ blanket <code>import Mathlib</code> monoliths inside
+          <code>Ramanujan</code> alone) hide a compact mathematical core under massive AI-silo repetition.
+        </p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>Wrapper Entanglement Table</h3>
+        <table class="tbl" id="entangle-table"></table>
+      </div>
+      <div class="card">
+        <h3>Top Repeated Struct Names Across Repo (35,495 Total)</h3>
+        <p>Siloed boilerplate structs (`Good`, `Fits`, `Model`, `Dat`, `Frame`, `Stage`, `Setup`, `Ctx`) repeated hundreds of times across local namespaces—prime targets for `RE-BASIS` + `SUBSUME`.</p>
+        <div id="struct-bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    constantterm/gln X-Ray Observatory &middot; Parsed 129,496 Lean 4 files (18,202,147 raw lines) &middot; Lean v4.34.1 &middot; 0 sorries &middot; 0 custom axioms
+  </footer>
+</div>
+
+<script>
+(() => {
+  const DATA = {"global_summary": {"total_files": 129496, "raw_lines": 18202147, "code_loc": 16369609, "theorems": 1193562, "defs": 306359, "structs": 35495, "doc_blocks": 0, "mathlib_monolith_files": 19964, "sorry_files_excluding_challenge": 0, "sorry_sample": [], "axiom_files_excluding_challenge": 0, "axiom_sample": [], "reachable_from_results_all_files": 129496, "unreachable_from_results_all_files": 0, "unreachable_by_top_dir": {}}, "repeated_structs": [{"name": "Good", "count": 273}, {"name": "Fits", "count": 160}, {"name": "Model", "count": 151}, {"name": "Dat", "count": 151}, {"name": "Frame", "count": 130}, {"name": "Over", "count": 105}, {"name": "Base", "count": 103}, {"name": "Stage", "count": 102}, {"name": "Hom", "count": 100}, {"name": "Setup", "count": 97}, {"name": "Fam", "count": 93}, {"name": "Pair", "count": 93}, {"name": "Chart", "count": 91}, {"name": "Setting", "count": 89}, {"name": "Family", "count": 85}, {"name": "Hyp", "count": 82}, {"name": "Ctx", "count": 80}, {"name": "Data", "count": 77}, {"name": "Tower", "count": 76}, {"name": "Hy", "count": 75}], "graphs": [{"id": "a0", "label": "Cone A0 · _root_.RiemannHypothesis", "subtitle": "100% self-contained proof of Mathlib's built-in RiemannHypothesis in just 586 files (0.45% of repo!)", "root_mod": "GaussianModel.Foundations.Assembly.RiemannHypothesis", "files": 586, "code_loc": 68935, "theorems": 10049, "structs": 423, "monoliths": 31, "pct_of_repo": 0.45, "nodes": [{"id": "Assembly", "files": 2, "code_loc": 97, "theorems": 8, "structs": 0, "monoliths": 0, "is_root": true, "note": "Capstone wiring: Join.weilBound ℚ → _root_.RiemannHypothesis (Mathlib built-in!).", "sample_mods": ["GaussianModel.Foundations.Assembly.RiemannHypothesis", "GaussianModel.Foundations.Assembly.CurveTheorems"], "layer": 17}, {"id": "CategoriesAndStructures", "files": 21, "code_loc": 2745, "theorems": 491, "structs": 25, "monoliths": 0, "is_root": false, "note": "Categorical completion and limit-code existence (Cat.LimitsAreCodes).", "sample_mods": ["GaussianModel.Foundations.CategoriesAndStructures.Elements", "GaussianModel.Foundations.CategoriesAndStructures.Codes", "GaussianModel.Foundations.CategoriesAndStructures.CategoryOfStructure.Monoidal", "GaussianModel.Foundations.CategoriesAndStructures.TensorProduct", "GaussianModel.Foundations.CategoriesAndStructures.RanksDegreesSlopes"], "layer": 15}, {"id": "Orbits", "files": 15, "code_loc": 1515, "theorems": 142, "structs": 10, "monoliths": 0, "is_root": false, "note": "Group-action orbit bounds for limit codes.", "sample_mods": ["GaussianModel.Foundations.Orbits.Main", "GaussianModel.Foundations.Orbits.Converse", "GaussianModel.Foundations.Orbits.ExactReturn", "GaussianModel.Foundations.Orbits.Theorems", "GaussianModel.Foundations.Orbits.Bezout"], "layer": 15}, {"id": "Cube", "files": 39, "code_loc": 5142, "theorems": 625, "structs": 30, "monoliths": 5, "is_root": false, "note": "39 files building initial charged-bit models from combinatorial cube seed claims.", "sample_mods": ["GaussianModel.Foundations.Cube.Volumes.LatticeSquare", "GaussianModel.Foundations.Cube.Height.LocalDegrees", "GaussianModel.Foundations.Cube.Centre.ViewFromLattice", "GaussianModel.Foundations.Cube.Height.ConstantGauge", "GaussianModel.Foundations.Cube.Volumes.Main"], "layer": 14}, {"id": "Theta", "files": 38, "code_loc": 3697, "theorems": 457, "structs": 13, "monoliths": 1, "is_root": false, "note": "Constructs faithful Lipschitz codes over Lie flows Z quotienting idele classes and proves Weil inequality.", "sample_mods": ["GaussianModel.Foundations.Theta.Marks.Gates", "GaussianModel.Foundations.Theta.Bubble.DirectSums", "GaussianModel.Foundations.Theta.Rational", "GaussianModel.Foundations.Theta.Marks.FlagLevel", "GaussianModel.Foundations.Theta.Bubble.Layer"], "layer": 14}, {"id": "CodesAndCurves", "files": 18, "code_loc": 1403, "theorems": 157, "structs": 12, "monoliths": 0, "is_root": false, "note": "Bridges faithful Lipschitz codes to limit arithmetic curves X : Curve L Z (Theorem B).", "sample_mods": ["GaussianModel.Foundations.CodesAndCurves.Main", "GaussianModel.Foundations.CodesAndCurves.RescaledCodeLimit", "GaussianModel.Foundations.CodesAndCurves.Points", "GaussianModel.Foundations.CodesAndCurves.PurePlaces", "GaussianModel.Foundations.CodesAndCurves.CodesGiveCurves"], "layer": 14}, {"id": "Sheaves", "files": 24, "code_loc": 2532, "theorems": 700, "structs": 9, "monoliths": 0, "is_root": false, "note": "Abstract sheaf/section length & reduction calculus on World L.", "sample_mods": ["GaussianModel.Foundations.Sheaves.Reduction.Primes", "GaussianModel.Foundations.Sheaves.Presentations", "GaussianModel.Foundations.Sheaves.MonoidAction", "GaussianModel.Foundations.Sheaves.Construction.FormalImages", "GaussianModel.Foundations.Sheaves.Construction.Tensor"], "layer": 13}, {"id": "ChargedBits", "files": 24, "code_loc": 2725, "theorems": 281, "structs": 27, "monoliths": 1, "is_root": false, "note": "24 files defining charged bit models with matrices (FirstChargedBitModelsExist).", "sample_mods": ["GaussianModel.Foundations.ChargedBits.RingActionGraphs", "GaussianModel.Foundations.ChargedBits.Automorphisms", "GaussianModel.Foundations.ChargedBits.Tilt", "GaussianModel.Foundations.ChargedBits.ApproximateActions", "GaussianModel.Foundations.ChargedBits.SitePermutations"], "layer": 13}, {"id": "Hecke", "files": 36, "code_loc": 4329, "theorems": 454, "structs": 13, "monoliths": 4, "is_root": false, "note": "Prime distribution, Mertens/equidistribution facts, and Dirichlet/Hecke character transfer.", "sample_mods": ["GaussianModel.Foundations.Hecke.LFunctions.FunctionalEquation", "GaussianModel.Foundations.Hecke.LFunctions.Laplace", "GaussianModel.Foundations.Hecke.WienerIkehara", "GaussianModel.Foundations.Hecke.Poles", "GaussianModel.Foundations.Hecke.Zeta"], "layer": 12}, {"id": "Slopes", "files": 12, "code_loc": 1857, "theorems": 555, "structs": 9, "monoliths": 1, "is_root": false, "note": "Harder–Narasimhan Arakelov slope semistability: height ht, volume vol, deg = vol − ht, tensor slopes.", "sample_mods": ["GaussianModel.Foundations.Slopes.Degree", "GaussianModel.Foundations.Slopes.ConvexAnalysis", "GaussianModel.Foundations.Slopes.Morphism", "GaussianModel.Foundations.Slopes.TensorSlopes", "GaussianModel.Foundations.Slopes.RankDegreeLattice"], "layer": 12}, {"id": "Classes", "files": 13, "code_loc": 1375, "theorems": 591, "structs": 5, "monoliths": 0, "is_root": false, "note": "Subobject lattice classes, direct sums, and metric distance on L.Sub ι.", "sample_mods": ["GaussianModel.Foundations.Classes.Metric", "GaussianModel.Foundations.Classes.Extension", "GaussianModel.Foundations.Classes.LinearEmbeddings", "GaussianModel.Foundations.Classes.GraphMaps", "GaussianModel.Foundations.Classes.NormalForm"], "layer": 11}, {"id": "ArtinReciprocity", "files": 12, "code_loc": 1237, "theorems": 123, "structs": 4, "monoliths": 2, "is_root": false, "note": "Class-field / idele reciprocity interface feeding prime Frobenius classes.", "sample_mods": ["GaussianModel.Foundations.ArtinReciprocity.Signs", "GaussianModel.Foundations.ArtinReciprocity.HerbrandQuotient", "GaussianModel.Foundations.ArtinReciprocity.RayClassGroups", "GaussianModel.Foundations.ArtinReciprocity.CongruenceSubgroup", "GaussianModel.Foundations.ArtinReciprocity.NumbersWithLogarithms"], "layer": 11}, {"id": "OtherSubclusters", "files": 7, "code_loc": 623, "theorems": 153, "structs": 21, "monoliths": 4, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Foundations.LinearAlgebra.Rank", "GaussianModel.Foundations.LinearAlgebra.Basic", "GaussianModel.Foundations.LinearAlgebra.Lattice", "GaussianModel.Foundations.LinearAlgebra.Homomorphisms", "GaussianModel.Foundations.Statement.HeckeRiemannHypothesis"], "layer": 10}, {"id": "Graphs", "files": 47, "code_loc": 4977, "theorems": 535, "structs": 28, "monoliths": 0, "is_root": false, "note": "Graph-box and graph-height bounds yielding GoodBump test functions on the flow Z.", "sample_mods": ["GaussianModel.Foundations.Graphs.Boxes.QuantileSheaves", "GaussianModel.Foundations.Graphs.Boxes.LimitFunction", "GaussianModel.Foundations.Graphs.Boxes.LevelLimits", "GaussianModel.Foundations.Graphs.Defs", "GaussianModel.Foundations.Graphs.Boxes.Profile"], "layer": 9}, {"id": "Fibres", "files": 13, "code_loc": 1487, "theorems": 148, "structs": 4, "monoliths": 0, "is_root": false, "note": "Fibre geometry for limit curves.", "sample_mods": ["GaussianModel.Foundations.Fibres.SortedChains", "GaussianModel.Foundations.Fibres.Packings", "GaussianModel.Foundations.Fibres.Overlap", "GaussianModel.Foundations.Fibres.BoundedWidth", "GaussianModel.Foundations.Fibres.Main"], "layer": 8}, {"id": "MovingDivisors", "files": 17, "code_loc": 1900, "theorems": 282, "structs": 10, "monoliths": 0, "is_root": false, "note": "Moving-lemma machinery constructing auxiliary sections disjoint from bad loci.", "sample_mods": ["GaussianModel.Foundations.MovingDivisors.RegularDivisors.Sections", "GaussianModel.Foundations.MovingDivisors.Sheaf", "GaussianModel.Foundations.MovingDivisors.Defs", "GaussianModel.Foundations.MovingDivisors.Vanishing", "GaussianModel.Foundations.MovingDivisors.RegularDivisors.RankOneReduction"], "layer": 7}, {"id": "Curve", "files": 5, "code_loc": 372, "theorems": 91, "structs": 3, "monoliths": 0, "is_root": false, "note": "Core virtual curve structure Curve L Z.", "sample_mods": ["GaussianModel.Foundations.Curve.GenericPointExistence", "GaussianModel.Foundations.Curve.Defs", "GaussianModel.Foundations.Curve.GenericPoint", "GaussianModel.Foundations.Curve.Translation", "GaussianModel.Foundations.Curve.PurePlaces"], "layer": 6}, {"id": "RiemannRoch", "files": 23, "code_loc": 2683, "theorems": 422, "structs": 19, "monoliths": 0, "is_root": false, "note": "Abstract Riemann–Roch for limit codes (Theorem A): H⁰/H¹ generation & slope bounds.", "sample_mods": ["GaussianModel.Foundations.RiemannRoch.Regular", "GaussianModel.Foundations.RiemannRoch.SheafSections", "GaussianModel.Foundations.RiemannRoch.Tower", "GaussianModel.Foundations.RiemannRoch.ConstantLimit", "GaussianModel.Foundations.RiemannRoch.Defs"], "layer": 5}, {"id": "Places", "files": 31, "code_loc": 4231, "theorems": 723, "structs": 22, "monoliths": 1, "is_root": false, "note": "Places, valuations, and divisor order measures on the virtual curve.", "sample_mods": ["GaussianModel.Foundations.Places.Fibre.Values", "GaussianModel.Foundations.Places.Orders.Formula", "GaussianModel.Foundations.Places.Ideal.SmithNormalForm", "GaussianModel.Foundations.Places.Orders.SmithSheafOrder", "GaussianModel.Foundations.Places.Orders.GridRule"], "layer": 4}, {"id": "Limit", "files": 23, "code_loc": 2303, "theorems": 293, "structs": 23, "monoliths": 0, "is_root": false, "note": "Family derivations and limit constructions for sequences of codes.", "sample_mods": ["GaussianModel.Foundations.Limit.Main", "GaussianModel.Foundations.Limit.Divisors", "GaussianModel.Foundations.Limit.StrictConstants", "GaussianModel.Foundations.Limit.DirectLimitDegrees", "GaussianModel.Foundations.Limit.TensorFactor"], "layer": 4}, {"id": "Ultralimits", "files": 11, "code_loc": 1094, "theorems": 243, "structs": 10, "monoliths": 1, "is_root": false, "note": "Model ultralimits ModelUltralimit 𝒰 L c L' preserving World L & completeness.", "sample_mods": ["GaussianModel.Foundations.Ultralimits.Sites", "GaussianModel.Foundations.Ultralimits.Quotient", "GaussianModel.Foundations.Ultralimits.Basic", "GaussianModel.Foundations.Ultralimits.Henkin", "GaussianModel.Foundations.Ultralimits.Product"], "layer": 3}, {"id": "Sites", "files": 8, "code_loc": 1084, "theorems": 312, "structs": 6, "monoliths": 1, "is_root": false, "note": "Permutable Site = ℝ symmetry, countable supports, packing, and independence.", "sample_mods": ["GaussianModel.Foundations.Sites.PermutationStableClasses", "GaussianModel.Foundations.Sites.Product", "GaussianModel.Foundations.Sites.Words", "GaussianModel.Foundations.Sites.Binomial", "GaussianModel.Foundations.Sites.Independence"], "layer": 2}, {"id": "CostComplexityMeasures", "files": 34, "code_loc": 4837, "theorems": 390, "structs": 16, "monoliths": 5, "is_root": false, "note": "34 files of discrete cost/complexity measures feeding the non-vacuous model construction.", "sample_mods": ["GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.GatesAndShifts", "GaussianModel.Foundations.CostComplexityMeasures.ApproximateSpans.BohrTransference", "GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.FunctionalExistence", "GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.ModerateNumbers", "GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.FunnelDirectSums"], "layer": 1}, {"id": "Flag", "files": 14, "code_loc": 1734, "theorems": 475, "structs": 17, "monoliths": 1, "is_root": false, "note": "Subspace flags and filtration invariants.", "sample_mods": ["GaussianModel.Foundations.Flag.Subquotient", "GaussianModel.Foundations.Flag.Integrals", "GaussianModel.Foundations.Flag.Tails", "GaussianModel.Foundations.Flag.Steps", "GaussianModel.Foundations.Flag.MonotoneFunctions"], "layer": 1}, {"id": "Ideles", "files": 13, "code_loc": 1677, "theorems": 299, "structs": 4, "monoliths": 1, "is_root": false, "note": "Idele class group quotients Onto K Z and level subgroups U K N.", "sample_mods": ["GaussianModel.Foundations.Ideles.SiteEquidistribution", "GaussianModel.Foundations.Ideles.Boxes", "GaussianModel.Foundations.Ideles.BoxRadius", "GaussianModel.Foundations.Ideles.UniformDistributionOfSites", "GaussianModel.Foundations.Ideles.TestFunctions"], "layer": 1}, {"id": "Defs", "files": 4, "code_loc": 150, "theorems": 0, "structs": 13, "monoliths": 0, "is_root": false, "note": "Core ontological axioms: Lin, World, Flow, Code, TensorSubobjectAxioms.", "sample_mods": ["GaussianModel.Foundations.Defs.FactorExchange", "GaussianModel.Foundations.Defs.GeneralCode", "GaussianModel.Foundations.Defs.TensorSubobjectAxioms", "GaussianModel.Foundations.Defs.Code"], "layer": 1}, {"id": "PlanarCrossing", "files": 78, "code_loc": 10711, "theorems": 1023, "structs": 66, "monoliths": 2, "is_root": false, "note": "78 files of discrete planar-crossing circuit/machine compression models seeding World L.", "sample_mods": ["GaussianModel.Foundations.PlanarCrossing.Trees.Moves", "GaussianModel.Foundations.PlanarCrossing.Defs", "GaussianModel.Foundations.PlanarCrossing.CompressionStatements", "GaussianModel.Foundations.PlanarCrossing.Compression.Main", "GaussianModel.Foundations.PlanarCrossing.Cut.Tilings"], "layer": 0}, {"id": "Flow", "files": 4, "code_loc": 418, "theorems": 76, "structs": 4, "monoliths": 1, "is_root": false, "note": "Locally compact metric group Z with degree map pos : Z → ℝ, compact kernel, Haar volume.", "sample_mods": ["GaussianModel.Foundations.Flow.LieNoSmallSubgroups", "GaussianModel.Foundations.Flow.Constructions", "GaussianModel.Foundations.Flow.Defs", "GaussianModel.Foundations.Flow.HaarVolume"], "layer": 0}], "edges": [{"from": "Graphs", "to": "Places", "weight": 10, "back_weight": 0}, {"from": "Places", "to": "Sheaves", "weight": 8, "back_weight": 0}, {"from": "Limit", "to": "Slopes", "weight": 8, "back_weight": 0}, {"from": "Sheaves", "to": "Slopes", "weight": 8, "back_weight": 0}, {"from": "CodesAndCurves", "to": "Sheaves", "weight": 7, "back_weight": 0}, {"from": "Sheaves", "to": "Classes", "weight": 7, "back_weight": 0}, {"from": "Cube", "to": "Flag", "weight": 6, "back_weight": 0}, {"from": "Graphs", "to": "MovingDivisors", "weight": 6, "back_weight": 0}, {"from": "Theta", "to": "Sheaves", "weight": 6, "back_weight": 0}, {"from": "Fibres", "to": "Sites", "weight": 5, "back_weight": 0}, {"from": "Graphs", "to": "Curve", "weight": 5, "back_weight": 0}, {"from": "Limit", "to": "Ultralimits", "weight": 5, "back_weight": 0}, {"from": "CategoriesAndStructures", "to": "OtherSubclusters", "weight": 4, "back_weight": 0}, {"from": "Places", "to": "Ultralimits", "weight": 4, "back_weight": 0}, {"from": "ChargedBits", "to": "Ultralimits", "weight": 4, "back_weight": 0}, {"from": "ChargedBits", "to": "Slopes", "weight": 4, "back_weight": 0}, {"from": "RiemannRoch", "to": "Sheaves", "weight": 4, "back_weight": 0}, {"from": "CodesAndCurves", "to": "Defs", "weight": 4, "back_weight": 0}, {"from": "Cube", "to": "Ultralimits", "weight": 4, "back_weight": 0}, {"from": "Graphs", "to": "RiemannRoch", "weight": 4, "back_weight": 0}, {"from": "Theta", "to": "Slopes", "weight": 4, "back_weight": 0}, {"from": "RiemannRoch", "to": "Sites", "weight": 4, "back_weight": 0}, {"from": "RiemannRoch", "to": "Slopes", "weight": 4, "back_weight": 0}, {"from": "Limit", "to": "Classes", "weight": 4, "back_weight": 0}, {"from": "Orbits", "to": "Fibres", "weight": 4, "back_weight": 0}, {"from": "Graphs", "to": "Sites", "weight": 4, "back_weight": 0}, {"from": "CategoriesAndStructures", "to": "Sheaves", "weight": 4, "back_weight": 0}, {"from": "CodesAndCurves", "to": "Limit", "weight": 3, "back_weight": 0}, {"from": "Classes", "to": "OtherSubclusters", "weight": 3, "back_weight": 1}, {"from": "MovingDivisors", "to": "RiemannRoch", "weight": 3, "back_weight": 0}, {"from": "Orbits", "to": "Flow", "weight": 3, "back_weight": 0}, {"from": "CategoriesAndStructures", "to": "Limit", "weight": 3, "back_weight": 0}, {"from": "Fibres", "to": "MovingDivisors", "weight": 3, "back_weight": 0}, {"from": "Limit", "to": "Sites", "weight": 3, "back_weight": 0}, {"from": "Theta", "to": "Hecke", "weight": 3, "back_weight": 0}, {"from": "ChargedBits", "to": "Flag", "weight": 3, "back_weight": 0}, {"from": "Graphs", "to": "Sheaves", "weight": 3, "back_weight": 0}, {"from": "Theta", "to": "Ideles", "weight": 3, "back_weight": 0}, {"from": "Hecke", "to": "Ideles", "weight": 3, "back_weight": 0}, {"from": "Places", "to": "Sites", "weight": 3, "back_weight": 0}, {"from": "Sheaves", "to": "Sites", "weight": 3, "back_weight": 0}, {"from": "Sheaves", "to": "Ultralimits", "weight": 3, "back_weight": 0}, {"from": "Graphs", "to": "Slopes", "weight": 3, "back_weight": 0}, {"from": "MovingDivisors", "to": "Places", "weight": 3, "back_weight": 0}, {"from": "Cube", "to": "ChargedBits", "weight": 3, "back_weight": 0}, {"from": "Cube", "to": "CostComplexityMeasures", "weight": 3, "back_weight": 0}, {"from": "RiemannRoch", "to": "Limit", "weight": 3, "back_weight": 0}, {"from": "Orbits", "to": "Sheaves", "weight": 3, "back_weight": 0}, {"from": "CategoriesAndStructures", "to": "Sites", "weight": 3, "back_weight": 0}, {"from": "Ideles", "to": "Flow", "weight": 3, "back_weight": 0}, {"from": "CodesAndCurves", "to": "RiemannRoch", "weight": 2, "back_weight": 0}, {"from": "CodesAndCurves", "to": "Places", "weight": 2, "back_weight": 0}, {"from": "Sheaves", "to": "Defs", "weight": 2, "back_weight": 0}, {"from": "Orbits", "to": "CodesAndCurves", "weight": 2, "back_weight": 0}, {"from": "Theta", "to": "ChargedBits", "weight": 2, "back_weight": 0}, {"from": "Theta", "to": "Sites", "weight": 2, "back_weight": 0}, {"from": "RiemannRoch", "to": "Classes", "weight": 2, "back_weight": 0}, {"from": "CodesAndCurves", "to": "Curve", "weight": 2, "back_weight": 0}, {"from": "Theta", "to": "Classes", "weight": 2, "back_weight": 0}, {"from": "Curve", "to": "Places", "weight": 2, "back_weight": 0}]}, {"id": "m2", "label": "Cone M2 · Kontorovich Maass RH + Ramanujan", "subtitle": "RankTwoForms.Main.level_one: classical SL(2,ℤ) Maass eigenform → ObeysRiemann a ∧ ∀ p, ‖a p‖ ≤ 2 (5,413 files, 4.18%)", "root_mod": "GaussianModel.RankTwo.Main", "files": 5413, "code_loc": 546506, "theorems": 64072, "structs": 3298, "monoliths": 100, "pct_of_repo": 4.18, "nodes": [{"id": "RankTwo.Main", "files": 1, "code_loc": 12, "theorems": 5, "structs": 0, "monoliths": 0, "is_root": true, "note": "17-line capstone proving riemann_hypothesis_gl2_cusp_forms & level_one (ObeysRiemann ∧ ‖a p‖ ≤ 2).", "sample_mods": ["GaussianModel.RankTwo.Main"], "layer": 16}, {"id": "RankTwo.SignComparison", "files": 106, "code_loc": 8715, "theorems": 540, "structs": 41, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.SignComparison.Places.Covers", "GaussianModel.RankTwo.SignComparison.Twist.SmallDegree", "GaussianModel.RankTwo.SignComparison.Twist.LocalBound.Main", "GaussianModel.RankTwo.SignComparison.Twist.CastelnuovoFrames", "GaussianModel.RankTwo.SignComparison.Cuts.Scaling.ExactLineBundles"], "layer": 15}, {"id": "RankTwo.HybridCorrelationCriterion", "files": 186, "code_loc": 16618, "theorems": 1467, "structs": 95, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.HybridCorrelationCriterion.EigenvalueCorrelation.AlgebraicGerms", "GaussianModel.RankTwo.HybridCorrelationCriterion.Degenerations.Main", "GaussianModel.RankTwo.HybridCorrelationCriterion.Tower.Smoothing.Existence", "GaussianModel.RankTwo.HybridCorrelationCriterion.EigenvalueCorrelation.ReducedRanks", "GaussianModel.RankTwo.HybridCorrelationCriterion.ProductOfSurfaces.ProductMaps"], "layer": 14}, {"id": "RankTwo.Congruence", "files": 167, "code_loc": 13285, "theorems": 940, "structs": 106, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Congruence.Rows.MarkedPoints.SlopeClasses", "GaussianModel.RankTwo.Congruence.Counting.SumOverCells", "GaussianModel.RankTwo.Congruence.Fibre.LeadingTerms.LargePrime", "GaussianModel.RankTwo.Congruence.FibreToQuadrics.Types.Leaves", "GaussianModel.RankTwo.Congruence.Fibre.GaussFibre.Lines.Defs"], "layer": 14}, {"id": "RankTwo.SecondReduction", "files": 481, "code_loc": 47282, "theorems": 4782, "structs": 293, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.SecondReduction.Orbits.Functions.OrbitConditions", "GaussianModel.RankTwo.SecondReduction.LeafDensity.LongPoints.GenericRankBound", "GaussianModel.RankTwo.SecondReduction.Eigenvalues.LatticeCancellation", "GaussianModel.RankTwo.SecondReduction.Jensen.LargePrime.FramesAtPlace", "GaussianModel.RankTwo.SecondReduction.Series.CountableCopies.SmoothedDilation.Main"], "layer": 13}, {"id": "RankTwo.Lift", "files": 149, "code_loc": 15824, "theorems": 1256, "structs": 140, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Lift.MatchedUnits.EquationUnit", "GaussianModel.RankTwo.Lift.FixedFrame.ApproximateSolutionBound", "GaussianModel.RankTwo.Lift.NearModule.Ruzsa.FrameParameters", "GaussianModel.RankTwo.Lift.NearModule.Ruzsa.GeneralSubspaceProduct", "GaussianModel.RankTwo.Lift.Basic.GeneralMatrixBound"], "layer": 12}, {"id": "RankTwo.Leaf", "files": 132, "code_loc": 14997, "theorems": 1668, "structs": 87, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Leaf.Columns.Laplacian", "GaussianModel.RankTwo.Leaf.Columns.GreenMean", "GaussianModel.RankTwo.Leaf.ColumnBlocks.Main", "GaussianModel.RankTwo.Leaf.Tube.LongLeaves", "GaussianModel.RankTwo.Leaf.ColumnBlocks.Frames.Defs"], "layer": 12}, {"id": "RankTwo.Heights", "files": 254, "code_loc": 25802, "theorems": 2172, "structs": 166, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Heights.LimitLinearSeries.CurveMultiples", "GaussianModel.RankTwo.Heights.Frames.Exact.Filters.Generic.FrameExactness", "GaussianModel.RankTwo.Heights.Main", "GaussianModel.RankTwo.Heights.Sections.Square.WidthOneTestElements", "GaussianModel.RankTwo.Heights.Frames.Exact.Filters.HullInvariance.Defs"], "layer": 11}, {"id": "RankTwo.Descent", "files": 155, "code_loc": 13450, "theorems": 1057, "structs": 82, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Descent.Sides.Volumes.FullSystems.TargetSlope", "GaussianModel.RankTwo.Descent.Sides.FibreLowerBounds", "GaussianModel.RankTwo.Descent.Frames.Growth", "GaussianModel.RankTwo.Descent.Classes.OppositeVolume", "GaussianModel.RankTwo.Descent.Frames.RoofEmbedding"], "layer": 10}, {"id": "RankTwo.MainComponent", "files": 97, "code_loc": 9589, "theorems": 1087, "structs": 56, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.MainComponent.RaisingExponents.CutDegree", "GaussianModel.RankTwo.MainComponent.Ruzsa.SectionCount", "GaussianModel.RankTwo.MainComponent.RaisingExponents.Main", "GaussianModel.RankTwo.MainComponent.Lines.Defs", "GaussianModel.RankTwo.MainComponent.Curve.GeneralSublattices"], "layer": 10}, {"id": "RankTwo.Points", "files": 242, "code_loc": 23119, "theorems": 2436, "structs": 111, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Points.FixedPoints.ColumnMean", "GaussianModel.RankTwo.Points.Separation.MeanKernelRank", "GaussianModel.RankTwo.Points.Line.Balanced", "GaussianModel.RankTwo.Points.RandomPoints.Laws", "GaussianModel.RankTwo.Points.Line.Jets"], "layer": 9}, {"id": "RankTwo.Multipliers", "files": 157, "code_loc": 16060, "theorems": 1332, "structs": 80, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Multipliers.Jets.Sections", "GaussianModel.RankTwo.Multipliers.IdealMultipliers.Parameters", "GaussianModel.RankTwo.Multipliers.Balls.ExactPoints.GeneralSection", "GaussianModel.RankTwo.Multipliers.Balls.Divisor.Hamming", "GaussianModel.RankTwo.Multipliers.Balls.Matrix.RandomWalk"], "layer": 8}, {"id": "RankTwo.Square", "files": 127, "code_loc": 12565, "theorems": 1658, "structs": 64, "monoliths": 2, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Square.Kernels.ZerosAndPoles", "GaussianModel.RankTwo.Square.Reciprocity.TaylorLengths", "GaussianModel.RankTwo.Square.Margins.LowerEnvelope", "GaussianModel.RankTwo.Square.FunctionField.PolynomialJets", "GaussianModel.RankTwo.Square.Tilings"], "layer": 8}, {"id": "RankTwo.GenericSurface", "files": 71, "code_loc": 6439, "theorems": 750, "structs": 39, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.GenericSurface.Degree.LatticeEquidistribution", "GaussianModel.RankTwo.GenericSurface.Entropy.FewRowsShortDirections", "GaussianModel.RankTwo.GenericSurface.Bases.Main", "GaussianModel.RankTwo.GenericSurface.GenericLimit.FarLineGenericitySample", "GaussianModel.RankTwo.GenericSurface.FunctionField.GenericValueField"], "layer": 7}, {"id": "RankTwo.Planes", "files": 144, "code_loc": 14494, "theorems": 1866, "structs": 91, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Planes.Codes.AdmissibleFamilies", "GaussianModel.RankTwo.Planes.ColouredLattices.Defs", "GaussianModel.RankTwo.Planes.States.SeparatingSubspace", "GaussianModel.RankTwo.Planes.Polynomials.Defs", "GaussianModel.RankTwo.Planes.Lines.CorrelationTransfer"], "layer": 6}, {"id": "RankTwo.Foundations", "files": 144, "code_loc": 14431, "theorems": 3425, "structs": 53, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Foundations.SampledSystems.Product", "GaussianModel.RankTwo.Foundations.ValuedLimits.TestConditions", "GaussianModel.RankTwo.Foundations.Cuts.Chains", "GaussianModel.RankTwo.Foundations.LatticeBases.IntegralComplements", "GaussianModel.RankTwo.Foundations.ValuedLimits.Submodules"], "layer": 5}, {"id": "Maass.HardSubspace", "files": 109, "code_loc": 9809, "theorems": 1059, "structs": 64, "monoliths": 5, "is_root": false, "note": "", "sample_mods": ["GaussianModel.MaassForms.HardSubspace.NeutralFlag.FlagLimits", "GaussianModel.MaassForms.HardSubspace.Permutations.WidthRetention", "GaussianModel.MaassForms.HardSubspace.Scales.Cube", "GaussianModel.MaassForms.HardSubspace.Charges.Defs", "GaussianModel.MaassForms.HardSubspace.Scales.BlockSwaps"], "layer": 5}, {"id": "OtherSubclusters", "files": 916, "code_loc": 92951, "theorems": 11543, "structs": 531, "monoliths": 34, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.BaseChange.Slopes.Boxes", "GaussianModel.MaassForms.Curve.IsomorphicFrames.ThinDiagonal", "GaussianModel.MaassForms.Reduction.ValuationRanks.TensorOperators", "GaussianModel.RankTwo.Lattices.SmallPrimeSplitting.PolynomialFamily", "GaussianModel.RankTwo.BaseChange.Defs"], "layer": 4}, {"id": "RankTwo.Auto.Core", "files": 152, "code_loc": 14042, "theorems": 1518, "structs": 51, "monoliths": 5, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.Automorphic.Covers.Conductor.MaximumPrinciple", "GaussianModel.RankTwo.Automorphic.Eigenforms.NormalisedForms", "GaussianModel.RankTwo.Automorphic.Measure.Poisson.MajorantEnvelope", "GaussianModel.RankTwo.Automorphic.Eigenforms.Defs", "GaussianModel.RankTwo.Automorphic.Twists.LindelofBound"], "layer": 3}, {"id": "Foundations.Theta&RH", "files": 104, "code_loc": 11221, "theorems": 1352, "structs": 34, "monoliths": 8, "is_root": false, "note": "Faithful codes over Lie flows Z, Weil bound, and _root_.RiemannHypothesis.", "sample_mods": ["GaussianModel.Foundations.ArtinReciprocity.Signs", "GaussianModel.Foundations.ArtinReciprocity.HerbrandQuotient", "GaussianModel.Foundations.Theta.Marks.ShortValue", "GaussianModel.Foundations.Theta.Marks.Bits", "GaussianModel.Foundations.Hecke.Equidistribution"], "layer": 2}, {"id": "RankTwo.TameSystems", "files": 75, "code_loc": 8624, "theorems": 773, "structs": 29, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.RankTwo.TameSystems.Heights.GradedPieceSections", "GaussianModel.RankTwo.TameSystems.GeneralSubspaces.DoublyGeneralSection", "GaussianModel.RankTwo.TameSystems.Sheaf.SlopeBounds", "GaussianModel.RankTwo.TameSystems.RiemannRoch.DivisorIntersections", "GaussianModel.RankTwo.TameSystems.GeneralSubspaces.Defs"], "layer": 2}, {"id": "Foundations.DiscreteModels", "files": 222, "code_loc": 28392, "theorems": 2854, "structs": 167, "monoliths": 13, "is_root": false, "note": "PlanarCrossing + Cube + ChargedBits + Graphs + CostComplexityMeasures (non-vacuous model seed).", "sample_mods": ["GaussianModel.Foundations.ChargedBits.ApproximateActions", "GaussianModel.Foundations.ChargedBits.SitePermutations", "GaussianModel.Foundations.Cube.RankSpaces.RankLattices", "GaussianModel.Foundations.Cube.Volumes.Compactness", "GaussianModel.Foundations.Cube.Centre.LatticeBuilding"], "layer": 1}, {"id": "Maass.Variety", "files": 125, "code_loc": 14856, "theorems": 1770, "structs": 67, "monoliths": 2, "is_root": false, "note": "", "sample_mods": ["GaussianModel.MaassForms.Variety.Divisor.PartialFractionsExistence", "GaussianModel.MaassForms.Variety.Roof.IteratedCuts", "GaussianModel.MaassForms.Variety.Axiomatic.Counting.RandomVariables", "GaussianModel.MaassForms.Variety.Divisor.GapFilling", "GaussianModel.MaassForms.Variety.IntersectionForm.PointCountLinearity"], "layer": 1}, {"id": "Foundations.Slopes&RiemannRoch", "files": 1097, "code_loc": 113929, "theorems": 16762, "structs": 851, "monoliths": 31, "is_root": false, "note": "Arakelov/Harder–Narasimhan slopes, ultralimits, sheaves, moving divisors, Riemann–Roch (Theorem A/B).", "sample_mods": ["GaussianModel.Foundations.Nullstellensatz.RoughLabels.Defs", "GaussianModel.Foundations.Statement.MainTheorems", "GaussianModel.Foundations.Motives.Readings.Values.TypicalRegisters", "GaussianModel.Foundations.Motives.Conductors.GaloisCharacters", "GaussianModel.Foundations.Nullstellensatz.DeFinetti.MixtureOfPoints"], "layer": 0}], "edges": [{"from": "OtherSubclusters", "to": "Foundations.Slopes&RiemannRoch", "weight": 234, "back_weight": 76}, {"from": "RankTwo.SecondReduction", "to": "RankTwo.Foundations", "weight": 124, "back_weight": 0}, {"from": "RankTwo.SecondReduction", "to": "OtherSubclusters", "weight": 116, "back_weight": 1}, {"from": "RankTwo.Points", "to": "RankTwo.Foundations", "weight": 109, "back_weight": 0}, {"from": "RankTwo.Heights", "to": "RankTwo.Foundations", "weight": 91, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "RankTwo.Foundations", "weight": 70, "back_weight": 0}, {"from": "Foundations.DiscreteModels", "to": "Foundations.Slopes&RiemannRoch", "weight": 67, "back_weight": 37}, {"from": "OtherSubclusters", "to": "RankTwo.Auto.Core", "weight": 61, "back_weight": 29}, {"from": "RankTwo.HybridCorrelationCriterion", "to": "OtherSubclusters", "weight": 60, "back_weight": 5}, {"from": "RankTwo.Heights", "to": "RankTwo.Points", "weight": 58, "back_weight": 3}, {"from": "RankTwo.SecondReduction", "to": "RankTwo.Points", "weight": 57, "back_weight": 0}, {"from": "RankTwo.Multipliers", "to": "OtherSubclusters", "weight": 56, "back_weight": 10}, {"from": "RankTwo.Lift", "to": "RankTwo.Heights", "weight": 56, "back_weight": 1}, {"from": "OtherSubclusters", "to": "Maass.Variety", "weight": 54, "back_weight": 16}, {"from": "RankTwo.SecondReduction", "to": "RankTwo.Planes", "weight": 53, "back_weight": 1}, {"from": "RankTwo.MainComponent", "to": "RankTwo.Foundations", "weight": 52, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "RankTwo.Points", "weight": 52, "back_weight": 0}, {"from": "RankTwo.SecondReduction", "to": "RankTwo.Square", "weight": 51, "back_weight": 0}, {"from": "RankTwo.SecondReduction", "to": "Foundations.Slopes&RiemannRoch", "weight": 51, "back_weight": 0}, {"from": "RankTwo.Descent", "to": "OtherSubclusters", "weight": 49, "back_weight": 10}, {"from": "RankTwo.Lift", "to": "RankTwo.Foundations", "weight": 47, "back_weight": 0}, {"from": "RankTwo.Leaf", "to": "RankTwo.Foundations", "weight": 47, "back_weight": 0}, {"from": "Maass.HardSubspace", "to": "Foundations.DiscreteModels", "weight": 45, "back_weight": 0}, {"from": "RankTwo.SignComparison", "to": "RankTwo.Descent", "weight": 43, "back_weight": 0}, {"from": "RankTwo.Multipliers", "to": "RankTwo.TameSystems", "weight": 43, "back_weight": 0}, {"from": "RankTwo.Planes", "to": "Foundations.Slopes&RiemannRoch", "weight": 42, "back_weight": 0}, {"from": "RankTwo.Points", "to": "OtherSubclusters", "weight": 40, "back_weight": 22}, {"from": "OtherSubclusters", "to": "Foundations.Theta&RH", "weight": 40, "back_weight": 3}, {"from": "RankTwo.Multipliers", "to": "Maass.Variety", "weight": 38, "back_weight": 0}, {"from": "RankTwo.HybridCorrelationCriterion", "to": "RankTwo.Multipliers", "weight": 38, "back_weight": 0}, {"from": "RankTwo.Points", "to": "RankTwo.Planes", "weight": 37, "back_weight": 5}, {"from": "RankTwo.Descent", "to": "RankTwo.Foundations", "weight": 37, "back_weight": 0}, {"from": "RankTwo.MainComponent", "to": "RankTwo.Points", "weight": 37, "back_weight": 12}, {"from": "RankTwo.TameSystems", "to": "Maass.Variety", "weight": 36, "back_weight": 0}, {"from": "RankTwo.Points", "to": "RankTwo.GenericSurface", "weight": 36, "back_weight": 0}, {"from": "RankTwo.Heights", "to": "RankTwo.Square", "weight": 35, "back_weight": 0}, {"from": "RankTwo.Auto.Core", "to": "Foundations.Theta&RH", "weight": 33, "back_weight": 0}, {"from": "Foundations.Theta&RH", "to": "Foundations.Slopes&RiemannRoch", "weight": 32, "back_weight": 31}, {"from": "RankTwo.Square", "to": "Foundations.Slopes&RiemannRoch", "weight": 32, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "RankTwo.Heights", "weight": 31, "back_weight": 2}, {"from": "RankTwo.Square", "to": "OtherSubclusters", "weight": 30, "back_weight": 23}, {"from": "RankTwo.Planes", "to": "OtherSubclusters", "weight": 30, "back_weight": 1}, {"from": "RankTwo.Foundations", "to": "OtherSubclusters", "weight": 28, "back_weight": 21}, {"from": "RankTwo.SignComparison", "to": "OtherSubclusters", "weight": 27, "back_weight": 1}, {"from": "RankTwo.Descent", "to": "Maass.Variety", "weight": 27, "back_weight": 0}, {"from": "Maass.HardSubspace", "to": "Foundations.Slopes&RiemannRoch", "weight": 26, "back_weight": 0}, {"from": "RankTwo.GenericSurface", "to": "OtherSubclusters", "weight": 25, "back_weight": 16}, {"from": "RankTwo.SecondReduction", "to": "RankTwo.Leaf", "weight": 24, "back_weight": 3}, {"from": "RankTwo.SignComparison", "to": "RankTwo.Heights", "weight": 23, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "RankTwo.SecondReduction", "weight": 23, "back_weight": 9}, {"from": "RankTwo.Points", "to": "RankTwo.Square", "weight": 22, "back_weight": 1}, {"from": "RankTwo.Heights", "to": "OtherSubclusters", "weight": 22, "back_weight": 0}, {"from": "RankTwo.Heights", "to": "RankTwo.MainComponent", "weight": 22, "back_weight": 7}, {"from": "RankTwo.HybridCorrelationCriterion", "to": "Maass.Variety", "weight": 20, "back_weight": 0}, {"from": "OtherSubclusters", "to": "RankTwo.TameSystems", "weight": 19, "back_weight": 7}, {"from": "RankTwo.Lift", "to": "RankTwo.Descent", "weight": 19, "back_weight": 0}, {"from": "RankTwo.GenericSurface", "to": "RankTwo.Planes", "weight": 18, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "RankTwo.MainComponent", "weight": 18, "back_weight": 0}, {"from": "RankTwo.Lift", "to": "RankTwo.Points", "weight": 17, "back_weight": 0}, {"from": "RankTwo.Congruence", "to": "OtherSubclusters", "weight": 16, "back_weight": 2}]}, {"id": "r1", "label": "Cone R1 · All-GL(n) Ramanujan Conjecture", "subtitle": "RamanujanBound.Main.ramanujan n: GL(2) spine + Hodge-sign Gram intersection matrix + Quadratic Base Change (6,563 files, 5.07%)", "root_mod": "GaussianModel.Ramanujan.Main", "files": 6563, "code_loc": 662953, "theorems": 78215, "structs": 3909, "monoliths": 142, "pct_of_repo": 5.07, "nodes": [{"id": "Ramanujan.Main", "files": 1, "code_loc": 12, "theorems": 5, "structs": 0, "monoliths": 0, "is_root": true, "note": "19-line capstone: beyondDegreeOne + RankTwo GL(2) + QuadraticBaseChange → Ramanujan n for ALL GL(n)!", "sample_mods": ["GaussianModel.Ramanujan.Main"], "layer": 10}, {"id": "Ramanujan.Averaging", "files": 68, "code_loc": 6384, "theorems": 558, "structs": 46, "monoliths": 3, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Averaging.LiftClasses", "GaussianModel.Ramanujan.Averaging.Edge.Main", "GaussianModel.Ramanujan.Averaging.Corner.JetElements", "GaussianModel.Ramanujan.Averaging.DescentVariety.Main", "GaussianModel.Ramanujan.Averaging.LinkedCubes.FaceEdges"], "layer": 8}, {"id": "Ramanujan.GramIntersectionMatrix", "files": 45, "code_loc": 5085, "theorems": 563, "structs": 19, "monoliths": 1, "is_root": false, "note": "Hodge-sign / Gram intersection matrix on p-adic building lattices forcing ‖α i‖ = 1 beyond degree 1.", "sample_mods": ["GaussianModel.Ramanujan.GramIntersectionMatrix.Cocycle.Summand", "GaussianModel.Ramanujan.GramIntersectionMatrix.Cocycle.Bundle", "GaussianModel.Ramanujan.GramIntersectionMatrix.Frames.Smoothness", "GaussianModel.Ramanujan.GramIntersectionMatrix.ComponentIntersection", "GaussianModel.Ramanujan.GramIntersectionMatrix.Chern.Descent"], "layer": 8}, {"id": "Ramanujan.Tube", "files": 56, "code_loc": 5708, "theorems": 768, "structs": 23, "monoliths": 4, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Tube.FormalScheme.QuasiIsogenyAction", "GaussianModel.Ramanujan.Tube.HasseInvariants.QuasiIsogenyRows", "GaussianModel.Ramanujan.Tube.WittVectors.LocalField", "GaussianModel.Ramanujan.Tube.FormalScheme.Foliations.AdjoinRoots", "GaussianModel.Ramanujan.Tube.FormalScheme.Chart"], "layer": 7}, {"id": "Ramanujan.Pairing", "files": 38, "code_loc": 4415, "theorems": 445, "structs": 31, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Pairing.SectionsOnSubscheme", "GaussianModel.Ramanujan.Pairing.Main", "GaussianModel.Ramanujan.Pairing.FlatModules.ColourFractions", "GaussianModel.Ramanujan.Pairing.EulerTorsionSections", "GaussianModel.Ramanujan.Pairing.FreeCovers"], "layer": 7}, {"id": "Ramanujan.FormalSchemes", "files": 74, "code_loc": 7201, "theorems": 858, "structs": 33, "monoliths": 5, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.FormalSchemes.Coverings.TaylorSeries", "GaussianModel.Ramanujan.FormalSchemes.Charts.FrobeniusBasis", "GaussianModel.Ramanujan.FormalSchemes.ProjectiveModel.Main", "GaussianModel.Ramanujan.FormalSchemes.Periodic.TameFrobenius", "GaussianModel.Ramanujan.FormalSchemes.Charts.Families"], "layer": 6}, {"id": "Ramanujan.Lifting", "files": 31, "code_loc": 3290, "theorems": 310, "structs": 27, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Lifting.SpecialFibre.GenericArc", "GaussianModel.Ramanujan.Lifting.Koszul", "GaussianModel.Ramanujan.Lifting.Lattice", "GaussianModel.Ramanujan.Lifting.KanExtension", "GaussianModel.Ramanujan.Lifting.Operation"], "layer": 6}, {"id": "Ramanujan.BaseChange", "files": 97, "code_loc": 9752, "theorems": 1313, "structs": 22, "monoliths": 1, "is_root": false, "note": "Quadratic base change (Kuznetsov/Poincaré series) lifting degree-1 places via α_i ↦ α_i².", "sample_mods": ["GaussianModel.Ramanujan.BaseChange.FundamentalLemma.UnitMatching", "GaussianModel.Ramanujan.BaseChange.SpectralTheory.Moments", "GaussianModel.Ramanujan.BaseChange.Whittaker.EquivariantDistributions", "GaussianModel.Ramanujan.BaseChange.Whittaker.TorusConjugation", "GaussianModel.Ramanujan.BaseChange.ConstantTerm.MeanNormBound"], "layer": 5}, {"id": "Ramanujan.Laminations", "files": 77, "code_loc": 7308, "theorems": 810, "structs": 52, "monoliths": 2, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Laminations.SmallCoverings", "GaussianModel.Ramanujan.Laminations.Theta.Atlas", "GaussianModel.Ramanujan.Laminations.ColouredModule.FrobeniusLimit", "GaussianModel.Ramanujan.Laminations.ColouredModule.Regular", "GaussianModel.Ramanujan.Laminations.Symbols.Construction"], "layer": 5}, {"id": "Ramanujan.Module", "files": 63, "code_loc": 6458, "theorems": 784, "structs": 34, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Module.Scale", "GaussianModel.Ramanujan.Module.ProductOfLines.Beilinson.StandardSlicing", "GaussianModel.Ramanujan.Module.Large.SerreQuotient", "GaussianModel.Ramanujan.Module.Large.Localization", "GaussianModel.Ramanujan.Module.Free.FiniteResolution"], "layer": 5}, {"id": "Ramanujan.HardFields", "files": 32, "code_loc": 2842, "theorems": 211, "structs": 8, "monoliths": 3, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.HardFields.WireCrossingDiagonalArgument.Main", "GaussianModel.Ramanujan.HardFields.Witness.Main", "GaussianModel.Ramanujan.HardFields.FarMatrices.Wires", "GaussianModel.Ramanujan.HardFields.WireCrossingDiagonalArgument.MachinesExponentZero", "GaussianModel.Ramanujan.HardFields.Witness.RankComplexityCost"], "layer": 5}, {"id": "OtherSubclusters", "files": 213, "code_loc": 22146, "theorems": 2695, "structs": 144, "monoliths": 5, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Sheaf.HilbertPolynomial", "GaussianModel.SteinbergRankThree.LineBundles.WildField.SymmetricStates", "GaussianModel.Ramanujan.HodgeSign.ConicBundle.Defs", "GaussianModel.Ramanujan.Lattice.Covering", "GaussianModel.Ramanujan.Field.Brackets.LinearAlgebraOfObject"], "layer": 4}, {"id": "Ramanujan.Automorphic", "files": 41, "code_loc": 3710, "theorems": 442, "structs": 12, "monoliths": 1, "is_root": false, "note": "Bridges adelic GL(n) cusp forms with Satake parameters to the local temperedness law.", "sample_mods": ["GaussianModel.Ramanujan.Automorphic.Spectrum.TranslateAverages", "GaussianModel.Ramanujan.Automorphic.Volume.Main", "GaussianModel.Ramanujan.Automorphic.BoundedForms.SquareIntegrable", "GaussianModel.Ramanujan.Automorphic.Spectrum.Main", "GaussianModel.Ramanujan.Automorphic.Generic.WhittakerLatticeSupport"], "layer": 3}, {"id": "RankTwo (GL2 Spine)", "files": 3298, "code_loc": 319150, "theorems": 33291, "structs": 1774, "monoliths": 16, "is_root": false, "note": "5,413-file GL(2) Maass RH + Ramanujan spine (handles the n = 2 base case).", "sample_mods": ["GaussianModel.RankTwo.Heights.LimitLinearSeries.CurveMultiples", "GaussianModel.RankTwo.Lift.MatchedUnits.EquationUnit", "GaussianModel.RankTwo.BaseChange.Slopes.Boxes", "GaussianModel.RankTwo.SecondReduction.Orbits.Functions.OrbitConditions", "GaussianModel.RankTwo.Heights.Frames.Exact.Filters.Generic.FrameExactness"], "layer": 2}, {"id": "Ramanujan.Labels", "files": 33, "code_loc": 3772, "theorems": 283, "structs": 22, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Labels.Symbols.Limit", "GaussianModel.Ramanujan.Labels.Symbols.OneStage", "GaussianModel.Ramanujan.Labels.Main", "GaussianModel.Ramanujan.Labels.Digits.RealPadicDigits", "GaussianModel.Ramanujan.Labels.Digits.Cells"], "layer": 2}, {"id": "MaassForms (GL2)", "files": 657, "code_loc": 69897, "theorems": 9406, "structs": 453, "monoliths": 28, "is_root": false, "note": "", "sample_mods": ["GaussianModel.MaassForms.Variety.Divisor.PartialFractionsExistence", "GaussianModel.MaassForms.HardSubspace.NeutralFlag.FlagLimits", "GaussianModel.MaassForms.Curve.IsomorphicFrames.ThinDiagonal", "GaussianModel.MaassForms.Reduction.ValuationRanks.TensorOperators", "GaussianModel.MaassForms.HardSubspace.Permutations.WidthRetention"], "layer": 1}, {"id": "Ramanujan.Cycles", "files": 68, "code_loc": 6474, "theorems": 835, "structs": 31, "monoliths": 1, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Cycles.FrobeniusGrading.LeadingTerm", "GaussianModel.Ramanujan.Cycles.BlowUp.FibreDegree", "GaussianModel.Ramanujan.Cycles.Pushforward.NormalBundle", "GaussianModel.Ramanujan.Cycles.Subquotients", "GaussianModel.Ramanujan.Cycles.Tor.Syzygy"], "layer": 1}, {"id": "Foundations (RH & Flow)", "files": 1482, "code_loc": 159462, "theorems": 21662, "structs": 1089, "monoliths": 58, "is_root": false, "note": "Core GaussianModel.Foundations engine (Flow, World, Slopes, Riemann–Roch, RH).", "sample_mods": ["GaussianModel.Foundations.Nullstellensatz.RoughLabels.Defs", "GaussianModel.Foundations.Statement.MainTheorems", "GaussianModel.Foundations.Motives.Readings.Values.TypicalRegisters", "GaussianModel.Foundations.ArtinReciprocity.Signs", "GaussianModel.Foundations.Motives.Conductors.GaloisCharacters"], "layer": 0}, {"id": "Ramanujan.Variety", "files": 160, "code_loc": 16812, "theorems": 2357, "structs": 62, "monoliths": 14, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Variety.GradedModules", "GaussianModel.Ramanujan.Variety.Koszul.Duality.RegularSequences", "GaussianModel.Ramanujan.Variety.Koszul.LocalCohomologyShift", "GaussianModel.Ramanujan.Variety.Smooth.RegularLocal.LocalFlatnessCriterion", "GaussianModel.Ramanujan.Variety.Dimension.FiniteMaps"], "layer": 0}, {"id": "Ramanujan.Stability", "files": 29, "code_loc": 3075, "theorems": 619, "structs": 27, "monoliths": 0, "is_root": false, "note": "", "sample_mods": ["GaussianModel.Ramanujan.Stability.RoughCuts.Aisle", "GaussianModel.Ramanujan.Stability.FiniteSize", "GaussianModel.Ramanujan.Stability.Milnor", "GaussianModel.Ramanujan.Stability.AngleBounds", "GaussianModel.Ramanujan.Stability.Mass"], "layer": 0}], "edges": [{"from": "RankTwo (GL2 Spine)", "to": "MaassForms (GL2)", "weight": 566, "back_weight": 0}, {"from": "RankTwo (GL2 Spine)", "to": "Foundations (RH & Flow)", "weight": 341, "back_weight": 0}, {"from": "MaassForms (GL2)", "to": "Foundations (RH & Flow)", "weight": 270, "back_weight": 0}, {"from": "Ramanujan.Cycles", "to": "Ramanujan.Variety", "weight": 85, "back_weight": 0}, {"from": "Ramanujan.Laminations", "to": "Ramanujan.Variety", "weight": 64, "back_weight": 0}, {"from": "Ramanujan.GramIntersectionMatrix", "to": "Ramanujan.Variety", "weight": 39, "back_weight": 0}, {"from": "OtherSubclusters", "to": "Foundations (RH & Flow)", "weight": 37, "back_weight": 0}, {"from": "OtherSubclusters", "to": "Ramanujan.Variety", "weight": 37, "back_weight": 0}, {"from": "Ramanujan.Laminations", "to": "OtherSubclusters", "weight": 34, "back_weight": 3}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.Variety", "weight": 34, "back_weight": 1}, {"from": "Ramanujan.Averaging", "to": "OtherSubclusters", "weight": 23, "back_weight": 3}, {"from": "OtherSubclusters", "to": "Ramanujan.Cycles", "weight": 20, "back_weight": 0}, {"from": "Ramanujan.HardFields", "to": "Foundations (RH & Flow)", "weight": 20, "back_weight": 0}, {"from": "Ramanujan.Pairing", "to": "OtherSubclusters", "weight": 17, "back_weight": 2}, {"from": "Ramanujan.BaseChange", "to": "Ramanujan.Automorphic", "weight": 16, "back_weight": 0}, {"from": "Ramanujan.Module", "to": "Ramanujan.Variety", "weight": 16, "back_weight": 0}, {"from": "Ramanujan.Lifting", "to": "OtherSubclusters", "weight": 16, "back_weight": 1}, {"from": "Ramanujan.HardFields", "to": "MaassForms (GL2)", "weight": 15, "back_weight": 0}, {"from": "Ramanujan.FormalSchemes", "to": "Ramanujan.Variety", "weight": 14, "back_weight": 0}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Variety", "weight": 13, "back_weight": 0}, {"from": "Ramanujan.Lifting", "to": "Ramanujan.Variety", "weight": 13, "back_weight": 0}, {"from": "Ramanujan.GramIntersectionMatrix", "to": "OtherSubclusters", "weight": 13, "back_weight": 3}, {"from": "Ramanujan.Tube", "to": "OtherSubclusters", "weight": 11, "back_weight": 4}, {"from": "Ramanujan.Labels", "to": "Foundations (RH & Flow)", "weight": 11, "back_weight": 0}, {"from": "OtherSubclusters", "to": "MaassForms (GL2)", "weight": 11, "back_weight": 0}, {"from": "Ramanujan.Lifting", "to": "Ramanujan.Cycles", "weight": 11, "back_weight": 0}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.Laminations", "weight": 10, "back_weight": 1}, {"from": "Ramanujan.Module", "to": "Ramanujan.Stability", "weight": 9, "back_weight": 1}, {"from": "Ramanujan.GramIntersectionMatrix", "to": "Ramanujan.Cycles", "weight": 9, "back_weight": 0}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Module", "weight": 9, "back_weight": 1}, {"from": "Ramanujan.Module", "to": "OtherSubclusters", "weight": 7, "back_weight": 6}, {"from": "Ramanujan.Tube", "to": "Ramanujan.FormalSchemes", "weight": 7, "back_weight": 0}, {"from": "OtherSubclusters", "to": "Ramanujan.Automorphic", "weight": 5, "back_weight": 3}, {"from": "Ramanujan.Labels", "to": "OtherSubclusters", "weight": 5, "back_weight": 1}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Stability", "weight": 5, "back_weight": 0}, {"from": "Ramanujan.Automorphic", "to": "RankTwo (GL2 Spine)", "weight": 5, "back_weight": 0}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.Cycles", "weight": 5, "back_weight": 0}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Lifting", "weight": 5, "back_weight": 3}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Cycles", "weight": 5, "back_weight": 0}, {"from": "Ramanujan.Labels", "to": "MaassForms (GL2)", "weight": 4, "back_weight": 0}, {"from": "Ramanujan.Tube", "to": "Ramanujan.Variety", "weight": 4, "back_weight": 0}, {"from": "Ramanujan.BaseChange", "to": "Foundations (RH & Flow)", "weight": 4, "back_weight": 0}, {"from": "Ramanujan.Lifting", "to": "Ramanujan.Laminations", "weight": 4, "back_weight": 0}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.Lifting", "weight": 4, "back_weight": 2}, {"from": "Ramanujan.GramIntersectionMatrix", "to": "Ramanujan.Tube", "weight": 4, "back_weight": 1}, {"from": "Ramanujan.FormalSchemes", "to": "Ramanujan.Laminations", "weight": 3, "back_weight": 2}, {"from": "Ramanujan.Pairing", "to": "Ramanujan.Laminations", "weight": 3, "back_weight": 0}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.Pairing", "weight": 3, "back_weight": 1}, {"from": "OtherSubclusters", "to": "Ramanujan.Stability", "weight": 3, "back_weight": 1}, {"from": "Ramanujan.Laminations", "to": "Ramanujan.Labels", "weight": 3, "back_weight": 0}, {"from": "Ramanujan.HardFields", "to": "OtherSubclusters", "weight": 3, "back_weight": 0}, {"from": "Ramanujan.Automorphic", "to": "MaassForms (GL2)", "weight": 2, "back_weight": 0}, {"from": "Ramanujan.GramIntersectionMatrix", "to": "Ramanujan.Automorphic", "weight": 2, "back_weight": 0}, {"from": "Ramanujan.Automorphic", "to": "Foundations (RH & Flow)", "weight": 2, "back_weight": 0}, {"from": "Ramanujan.BaseChange", "to": "OtherSubclusters", "weight": 2, "back_weight": 0}, {"from": "Ramanujan.Automorphic", "to": "Ramanujan.Labels", "weight": 2, "back_weight": 0}, {"from": "Ramanujan.Tube", "to": "Ramanujan.Automorphic", "weight": 1, "back_weight": 0}, {"from": "Ramanujan.Tube", "to": "Ramanujan.Laminations", "weight": 1, "back_weight": 0}, {"from": "Ramanujan.Laminations", "to": "Ramanujan.Cycles", "weight": 1, "back_weight": 0}, {"from": "Ramanujan.Averaging", "to": "Ramanujan.HardFields", "weight": 1, "back_weight": 0}]}, {"id": "global", "label": "Global Atlas · All 15 Directories", "subtitle": "All 129,496 Lean 4 files (18.2M raw lines, 16.37M code LOC, 0 sorries, 0 custom axioms)", "root_mod": "Results.All", "files": 129496, "code_loc": 16369609, "theorems": 1193562, "structs": 35495, "monoliths": 19964, "pct_of_repo": 100.0, "nodes": [{"id": "Results", "files": 1742, "code_loc": 167509, "theorems": 12699, "structs": 520, "monoliths": 0, "is_root": true, "is_engine": false, "layer": 5, "note": "1,742 files: Public Results.Main / Results.All wrapper bundling every conjecture together (entangling 586-file RH into 128k files!).", "sample_mods": []}, {"id": "AnabelianGeometry", "files": 42847, "code_loc": 3822743, "theorems": 206859, "structs": 2842, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 4, "note": "42,847 files (33% of entire repo!): Section conjecture, pro-p anabelian reciprocity, covering towers.", "sample_mods": []}, {"id": "ArtinConjecture", "files": 24666, "code_loc": 2528959, "theorems": 183845, "structs": 5600, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 4, "note": "24,666 files: Strong Artin conjecture, soluble layers, Galois field descent.", "sample_mods": []}, {"id": "Motives", "files": 1235, "code_loc": 154375, "theorems": 12584, "structs": 536, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 4, "note": "1,235 files: Chow motives, weight-one systems, Hasse–Weil.", "sample_mods": []}, {"id": "PCurvature", "files": 659, "code_loc": 60797, "theorems": 5982, "structs": 163, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 4, "note": "659 files: Grothendieck–Katz p-curvature conjecture.", "sample_mods": []}, {"id": "AutomorphicForms", "files": 7839, "code_loc": 598537, "theorems": 46071, "structs": 943, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 3, "note": "7,839 files: General linear automorphic forms building on GaussianModel.", "sample_mods": []}, {"id": "Reciprocity", "files": 5016, "code_loc": 1509894, "theorems": 108928, "structs": 2244, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 3, "note": "5,016 files (1.51M LOC): Regular-weight reciprocity, Fontaine–Mazur, de Rham.", "sample_mods": []}, {"id": "AbelianVarieties", "files": 2470, "code_loc": 355115, "theorems": 25133, "structs": 637, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 3, "note": "2,470 files: Abelian varieties, Tate/modularity interface.", "sample_mods": []}, {"id": "ZilberPink", "files": 939, "code_loc": 158620, "theorems": 8872, "structs": 186, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 3, "note": "939 files: Zilber–Pink unlikely intersections.", "sample_mods": []}, {"id": "Functoriality", "files": 6318, "code_loc": 2455518, "theorems": 172180, "structs": 2606, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 2, "note": "6,318 files (2.46M LOC!): Small-rank & general functorial transfers.", "sample_mods": []}, {"id": "AbcConjecture", "files": 5183, "code_loc": 615215, "theorems": 45503, "structs": 1006, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 2, "note": "5,183 files: ABC conjecture subtree feeding AbelianVarieties.", "sample_mods": []}, {"id": "AlgebraicGeometry", "files": 2747, "code_loc": 880912, "theorems": 48078, "structs": 398, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 2, "note": "2,747 files: Curves, abelian schemes, étale cohomology foundations.", "sample_mods": []}, {"id": "PadicHodgeTheory", "files": 160, "code_loc": 31398, "theorems": 2495, "structs": 26, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 2, "note": "160 files: Period rings (Bst, Bcris, BdR) and Fontaine comparisons.", "sample_mods": []}, {"id": "GaussianModel", "files": 26908, "code_loc": 2914985, "theorems": 304469, "structs": 16920, "monoliths": 0, "is_root": false, "is_engine": true, "layer": 1, "note": "26,908 files (21% of repo) — THE CORE ENGINE! Self-contained proofs of _root_.RiemannHypothesis (586 files), GL(2) Maass RH+Ramanujan (5,413 files), and all-GL(n) Ramanujan (6,563 files).", "sample_mods": []}, {"id": "ForMathlib", "files": 767, "code_loc": 88863, "theorems": 9422, "structs": 129, "monoliths": 0, "is_root": false, "is_engine": false, "layer": 0, "note": "767 files: General Mathlib extensions imported across the repo.", "sample_mods": []}], "edges": [{"from": "Reciprocity", "to": "Functoriality", "weight": 4906}, {"from": "ArtinConjecture", "to": "Functoriality", "weight": 2369}, {"from": "AnabelianGeometry", "to": "ForMathlib", "weight": 1110}, {"from": "ArtinConjecture", "to": "ForMathlib", "weight": 1020}, {"from": "ArtinConjecture", "to": "Reciprocity", "weight": 616}, {"from": "Functoriality", "to": "AlgebraicGeometry", "weight": 592}, {"from": "Results", "to": "Reciprocity", "weight": 444}, {"from": "Functoriality", "to": "ForMathlib", "weight": 418}, {"from": "AutomorphicForms", "to": "GaussianModel", "weight": 374}, {"from": "Reciprocity", "to": "ForMathlib", "weight": 357}, {"from": "Results", "to": "Functoriality", "weight": 331}, {"from": "GaussianModel", "to": "ForMathlib", "weight": 306}, {"from": "Motives", "to": "AlgebraicGeometry", "weight": 240}, {"from": "Motives", "to": "Results", "weight": 202}, {"from": "AnabelianGeometry", "to": "AbelianVarieties", "weight": 160}, {"from": "Results", "to": "AlgebraicGeometry", "weight": 126}, {"from": "AbelianVarieties", "to": "AbcConjecture", "weight": 108}, {"from": "Results", "to": "AutomorphicForms", "weight": 103}, {"from": "Motives", "to": "GaussianModel", "weight": 99}, {"from": "AlgebraicGeometry", "to": "ForMathlib", "weight": 98}, {"from": "Results", "to": "GaussianModel", "weight": 90}, {"from": "ZilberPink", "to": "AbelianVarieties", "weight": 85}, {"from": "Functoriality", "to": "Reciprocity", "weight": 80}, {"from": "AbelianVarieties", "to": "ZilberPink", "weight": 75}, {"from": "Results", "to": "AnabelianGeometry", "weight": 59}, {"from": "Reciprocity", "to": "GaussianModel", "weight": 55}, {"from": "PCurvature", "to": "GaussianModel", "weight": 52}, {"from": "Reciprocity", "to": "AlgebraicGeometry", "weight": 52}, {"from": "AnabelianGeometry", "to": "AlgebraicGeometry", "weight": 51}, {"from": "Reciprocity", "to": "AutomorphicForms", "weight": 49}, {"from": "AnabelianGeometry", "to": "Results", "weight": 47}, {"from": "Reciprocity", "to": "PadicHodgeTheory", "weight": 35}, {"from": "ArtinConjecture", "to": "AlgebraicGeometry", "weight": 28}, {"from": "GaussianModel", "to": "Reciprocity", "weight": 26}, {"from": "ZilberPink", "to": "AbcConjecture", "weight": 22}, {"from": "AnabelianGeometry", "to": "AbcConjecture", "weight": 19}, {"from": "PadicHodgeTheory", "to": "Reciprocity", "weight": 18}]}], "entanglement_rows": [{"claim": "_root_.RiemannHypothesis (Mathlib built-in)", "results_files": 128001, "standalone_files": 586, "standalone_loc": 68935, "structs": 423, "monoliths": 31, "entry": "GaussianModel.Foundations.Assembly.RiemannHypothesis"}, {"claim": "Classical SL(2,ℤ) Maass RH + ‖a p‖ ≤ 2 (Kontorovich)", "results_files": 73462, "standalone_files": 5413, "standalone_loc": 546506, "structs": 3298, "monoliths": 100, "entry": "GaussianModel.RankTwo.Main (level_one)"}, {"claim": "Full GL(n) Ramanujan over all number fields", "results_files": 73462, "standalone_files": 6563, "standalone_loc": 662953, "structs": 3909, "monoliths": 142, "entry": "GaussianModel.Ramanujan.Main (ramanujan)"}, {"claim": "Full Results.All (All 3,858 comparator theorems)", "results_files": 129496, "standalone_files": 129496, "standalone_loc": 16369609, "structs": 35495, "monoliths": 19964, "entry": "Results.All"}]};
+  const GRAPHS = Object.fromEntries(DATA.graphs.map(g => [g.id, g]));
+  let activeGid = "a0";
+  let selectedId = "Theta";
+
+  function nodeColor(n, gid) {
+    if (n.is_root) return "#ECC776";
+    if (n.is_engine) return "#58DCE3";
+    const id = n.id;
+    if (id.includes("PlanarCrossing") || id.includes("Cube") || id.includes("ChargedBits") || id.includes("CostComplexity") || id.includes("DiscreteModels")) return "#F0A954";
+    if (id.includes("Theta") || id.includes("Hecke") || id.includes("Riemann") || id.includes("LevelOne") || id.includes("StandardLFunction") || id.includes("RankinSelberg") || id.includes("Adjoint") || id.includes("FourthMoment") || id === "Results") return "#58DCE3";
+    if (id.includes("BaseChange") || id.includes("GramIntersection") || id.includes("HodgeSign") || id.includes("Anabelian") || id.includes("Artin") || id.includes("Functoriality") || id.includes("Reciprocity")) return "#BA8CFF";
+    return "#7AA7FF";
+  }
+
+  function layoutGraph(g, W, H) {
+    const byLayer = new Map();
+    for (const n of g.nodes) {
+      if (!byLayer.has(n.layer)) byLayer.set(n.layer, []);
+      byLayer.get(n.layer).push(n);
+    }
+    const layers = [...byLayer.keys()].sort((a, b) => b - a);
+    const padX = 28, padY = 36;
+    const usableW = W - padX * 2, usableH = H - padY * 2;
+    const pos = {};
+    layers.forEach((lay, idx) => {
+      const row = byLayer.get(lay);
+      row.sort((a, b) => b.files - a.files);
+      const y = layers.length === 1 ? H / 2 : padY + (idx / (layers.length - 1)) * usableH;
+      const step = usableW / (row.length + 1);
+      row.forEach((n, j) => {
+        pos[n.id] = { x: padX + step * (j + 1), y, node: n };
+      });
+    });
+    return { pos, maxRow: Math.max(...[...byLayer.values()].map(r => r.length)), numLayers: layers.length };
+  }
+
+  function renderDag() {
+    const g = GRAPHS[activeGid];
+    document.getElementById("dag-title").textContent = `${g.label} — ${g.subtitle}`;
+    document.getElementById("dag-stat").textContent = `${g.files.toLocaleString()} files · ${g.code_loc.toLocaleString()} LOC · ${g.structs.toLocaleString()} structs (${g.pct_of_repo}% of repo)`;
+
+    const W = 920;
+    const byL = new Set(g.nodes.map(n => n.layer)).size;
+    const H = Math.max(540, Math.min(760, byL * 64 + 60));
+    const { pos, maxRow } = layoutGraph(g, W, H);
+    const boxW = Math.min(168, Math.max(104, Math.floor((W - 60) / Math.max(maxRow, 1)) - 12));
+    const boxH = 40;
+
+    const maxW = Math.max(1, ...g.edges.map(e => e.weight));
+    const edgesSvg = g.edges.map(e => {
+      const a = pos[e.from], b = pos[e.to];
+      if (!a || !b) return "";
+      const y1 = a.y + boxH / 2, y2 = b.y - boxH / 2;
+      const mid = (y1 + y2) / 2;
+      const sw = 1.0 + 2.4 * Math.sqrt(e.weight / maxW);
+      return `<path class="edge-path" data-from="${e.from}" data-to="${e.to}"
+        d="M ${a.x.toFixed(1)} ${y1.toFixed(1)} C ${a.x.toFixed(1)} ${mid.toFixed(1)}, ${b.x.toFixed(1)} ${mid.toFixed(1)}, ${b.x.toFixed(1)} ${y2.toFixed(1)}"
+        stroke="rgba(122,167,255,0.28)" stroke-width="${sw.toFixed(2)}" />`;
+    }).join("");
+
+    const nodesSvg = g.nodes.map(n => {
+      const p = pos[n.id];
+      const col = nodeColor(n, activeGid);
+      const isSel = n.id === selectedId;
+      const maxChars = Math.max(10, Math.floor(boxW / 7.2));
+      const lbl = n.id.length > maxChars ? n.id.slice(0, maxChars - 1) + "…" : n.id;
+      const sub = `${n.files.toLocaleString()}f · ${(n.code_loc / 1000).toFixed(n.code_loc >= 10000 ? 0 : 1)}kL`;
+      const fill = n.is_root ? "rgba(236,199,118,0.16)" : n.is_engine ? "rgba(88,220,227,0.14)" : "rgba(20,30,48,0.92)";
+      const monoDot = n.monoliths > 0
+        ? `<circle cx="${(p.x + boxW/2 - 5).toFixed(1)}" cy="${(p.y - boxH/2 + 5).toFixed(1)}" r="3.5" fill="#F26A6A" />`
+        : "";
+      return `<g class="node-g" data-id="${n.id}">
+        <rect x="${(p.x - boxW/2).toFixed(1)}" y="${(p.y - boxH/2).toFixed(1)}"
+          width="${boxW}" height="${boxH}" rx="8" fill="${fill}"
+          stroke="${isSel ? "#FAF7F0" : col}" stroke-width="${isSel ? 2.4 : 1.35}" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 3).toFixed(1)}" text-anchor="middle"
+          fill="#FAF7F0" font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="600">${lbl}</text>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 11).toFixed(1)}" text-anchor="middle"
+          fill="${col}" font-family="ui-monospace, Menlo, monospace" font-size="9.4">${sub}</text>
+        ${monoDot}
+      </g>`;
+    }).join("");
+
+    document.getElementById("dag-stage").innerHTML = `<svg class="dag-svg" viewBox="0 0 ${W} ${H}">${edgesSvg}${nodesSvg}</svg>`;
+    bindEvents();
+  }
+
+  function bindEvents() {
+    const g = GRAPHS[activeGid];
+    const svg = document.querySelector("#dag-stage svg");
+    svg.querySelectorAll(".node-g").forEach(el => {
+      el.addEventListener("click", () => {
+        selectedId = el.dataset.id;
+        renderDag();
+        renderInspector();
+      });
+      el.addEventListener("mouseenter", () => {
+        const id = el.dataset.id;
+        const rel = new Set([id]);
+        g.edges.forEach(e => { if (e.from === id) rel.add(e.to); if (e.to === id) rel.add(e.from); });
+        svg.querySelectorAll(".node-g").forEach(ng => ng.style.opacity = rel.has(ng.dataset.id) ? "1" : "0.2");
+        svg.querySelectorAll(".edge-path").forEach(ep => {
+          const hit = ep.dataset.from === id || ep.dataset.to === id;
+          ep.style.opacity = hit ? "1" : "0.06";
+          if (hit) ep.setAttribute("stroke", "#ECC776");
+        });
+      });
+      el.addEventListener("mouseleave", () => {
+        svg.querySelectorAll(".node-g").forEach(ng => ng.style.opacity = "");
+        svg.querySelectorAll(".edge-path").forEach(ep => {
+          ep.style.opacity = "";
+          ep.setAttribute("stroke", "rgba(122,167,255,0.28)");
+        });
+      });
+    });
+  }
+
+  function renderInspector() {
+    const g = GRAPHS[activeGid];
+    let n = g.nodes.find(x => x.id === selectedId);
+    if (!n) { n = g.nodes[0]; selectedId = n.id; }
+    document.getElementById("ins-name").textContent = n.id;
+    document.getElementById("ins-note").textContent = n.note || "Module cluster inside this cone.";
+    const badges = [`<span class="badge cyan">${g.label.split("·")[0].trim()}</span>`];
+    if (n.is_root) badges.push(`<span class="badge gold">Target Capstone</span>`);
+    if (n.is_engine) badges.push(`<span class="badge cyan">Core Foundational Engine</span>`);
+    if (n.monoliths > 0) badges.push(`<span class="badge crimson">${n.monoliths} × import Mathlib</span>`);
+    document.getElementById("ins-badges").innerHTML = badges.join("");
+    document.getElementById("ins-kvs").innerHTML = `
+      <div class="kv"><div class="kv-l">Lean Files</div><div class="kv-v">${n.files.toLocaleString()}</div></div>
+      <div class="kv"><div class="kv-l">Code LOC</div><div class="kv-v">${n.code_loc.toLocaleString()}</div></div>
+      <div class="kv"><div class="kv-l">Theorems</div><div class="kv-v">${n.theorems.toLocaleString()}</div></div>
+      <div class="kv"><div class="kv-l">Structs</div><div class="kv-v">${n.structs.toLocaleString()}</div></div>
+    `;
+    const deps = g.edges.filter(e => e.from === n.id).slice(0, 8);
+    const usedBy = g.edges.filter(e => e.to === n.id).slice(0, 8);
+    let extra = "";
+    if (deps.length) {
+      extra += `<div class="ins-list-title">Imports From (${deps.length} shown)</div><ul class="ins-list">${deps.map(e => `<li>${e.to} (${e.weight} edges)</li>`).join("")}</ul>`;
+    }
+    if (usedBy.length) {
+      extra += `<div class="ins-list-title">Imported By (${usedBy.length} shown)</div><ul class="ins-list">${usedBy.map(e => `<li>${e.from} (${e.weight} edges)</li>`).join("")}</ul>`;
+    }
+    if (n.sample_mods && n.sample_mods.length) {
+      extra += `<div class="ins-list-title">Sample Lean Modules</div><ul class="ins-list">${n.sample_mods.map(m => `<li>${m}</li>`).join("")}</ul>`;
+    }
+    document.getElementById("ins-extra").innerHTML = extra;
+  }
+
+  document.getElementById("graph-tabs").addEventListener("click", e => {
+    const btn = e.target.closest("button.tab");
+    if (!btn) return;
+    activeGid = btn.dataset.gid;
+    selectedId = GRAPHS[activeGid].nodes[0].id;
+    document.querySelectorAll("#graph-tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    renderDag();
+    renderInspector();
+  });
+
+  // Entanglement table
+  document.getElementById("entangle-table").innerHTML = `
+    <thead><tr><th>Headline Theorem</th><th>Via Results</th><th>Direct Cone</th><th>Inflation</th><th>Structs</th></tr></thead>
+    <tbody>${DATA.entanglement_rows.map(r => {
+      const ratio = (r.results_files / Math.max(r.standalone_files, 1)).toFixed(1);
+      return `<tr>
+        <td><strong>${r.claim}</strong><div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)">${r.entry}</div></td>
+        <td class="num warn">${r.results_files.toLocaleString()}f</td>
+        <td class="num hi">${r.standalone_files.toLocaleString()}f<div style="font-size:10px;color:var(--ink-dim)">${(r.standalone_loc/1000).toFixed(0)}k LOC</div></td>
+        <td class="num">${ratio}&times;</td>
+        <td class="num">${r.structs.toLocaleString()}</td>
+      </tr>`;
+    }).join("")}</tbody>`;
+
+  // Repeated structs bars
+  const maxSt = Math.max(1, ...DATA.repeated_structs.map(s => s.count));
+  document.getElementById("struct-bars").innerHTML = DATA.repeated_structs.slice(0, 12).map(s => `
+    <div style="margin:7px 0">
+      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;margin-bottom:3px">
+        <span style="color:var(--ink)">structure ${s.name}</span>
+        <span style="color:var(--amber)">${s.count} copies</span>
+      </div>
+      <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.07);overflow:hidden">
+        <div style="height:100%;width:${(100*s.count/maxSt).toFixed(1)}%;background:linear-gradient(90deg,#F0A954,#F26A6A);border-radius:999px"></div>
+      </div>
+    </div>
+  `).join("");
+
+  renderDag();
+  renderInspector();
+
+  // Twinkling night sky stars
+  const skyCv = document.getElementById("sky-stars");
+  const skyCtx = skyCv.getContext("2d");
+  let skyW = 0, skyH = 640, skyStars = [];
+  function initSkyStars() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    skyW = window.innerWidth || 1280;
+    skyCv.width = skyW * dpr; skyCv.height = skyH * dpr;
+    skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let seed = 20261230;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const count = Math.max(130, Math.min(240, Math.round(skyW / 6.8)));
+    const pal = [[242,246,255],[242,246,255],[182,210,255],[247,224,168],[212,238,248]];
+    skyStars = Array.from({ length: count }, () => {
+      const yNorm = Math.pow(rand(), 1.35);
+      const bright = rand() > 0.94;
+      return { x: rand()*skyW, y: 8 + yNorm*(skyH-36), r: bright ? 1.2+rand()*0.7 : 0.45+rand()*0.8,
+        col: pal[Math.floor(rand()*pal.length)], bright,
+        baseA: bright ? 0.55+rand()*0.35 : 0.18+rand()*0.45, amp: bright ? 0.25+rand()*0.25 : 0.12+rand()*0.25,
+        speed: 0.0007+rand()*0.002, phase: rand()*Math.PI*2, phase2: rand()*Math.PI*2 };
+    });
+  }
+  initSkyStars();
+  window.addEventListener("resize", initSkyStars);
+  function renderSky(now) {
+    skyCtx.clearRect(0, 0, skyW, skyH);
+    for (let i = 0; i < skyStars.length; i++) {
+      const s = skyStars[i];
+      const tw = 0.65*Math.sin(now*s.speed+s.phase) + 0.35*Math.sin(now*s.speed*2.3+s.phase2);
+      const a = Math.max(0.05, Math.min(1, s.baseA + s.amp*tw));
+      const [cr, cg, cb] = s.col;
+      if (s.bright) {
+        const arm = s.r * (3.2 + 1.3*Math.max(0, tw));
+        skyCtx.strokeStyle = `rgba(${cr},${cg},${cb},${a*0.4})`;
+        skyCtx.lineWidth = 0.7;
+        skyCtx.beginPath(); skyCtx.moveTo(s.x-arm, s.y); skyCtx.lineTo(s.x+arm, s.y);
+        skyCtx.moveTo(s.x, s.y-arm); skyCtx.lineTo(s.x, s.y+arm); skyCtx.stroke();
+      }
+      skyCtx.fillStyle = `rgba(${cr},${cg},${cb},${a})`;
+      skyCtx.beginPath(); skyCtx.arc(s.x, s.y, s.r, 0, Math.PI*2); skyCtx.fill();
+    }
+    requestAnimationFrame(renderSky);
+  }
+  requestAnimationFrame(renderSky);
+})();
+</script>
+</body>
+</html>

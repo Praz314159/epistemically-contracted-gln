@@ -1,3 +1,5 @@
+import Mathlib.Data.List.GetD
+import Mathlib.GroupTheory.Coxeter.Inversion
 import GaussianModel.Foundations.PlanarCrossing.CompressionStatements
 
 open Classical Finset

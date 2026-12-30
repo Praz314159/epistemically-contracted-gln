@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Field
 import GaussianModel.Foundations.PlanarCrossing.Trees.PlanarNetworks
 import GaussianModel.Foundations.PlanarCrossing.PlaneNetworks
 

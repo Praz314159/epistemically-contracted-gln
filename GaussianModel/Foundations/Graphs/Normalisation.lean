@@ -1,3 +1,4 @@
+import Mathlib.MeasureTheory.Measure.Support
 import GaussianModel.Foundations.Graphs.OrderScale
 import GaussianModel.Foundations.Graphs.Defs
 

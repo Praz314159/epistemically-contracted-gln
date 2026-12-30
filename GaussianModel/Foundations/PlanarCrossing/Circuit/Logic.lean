@@ -1,3 +1,5 @@
+import Mathlib.Data.Nat.Bitwise
+import Mathlib.Data.Nat.Size
 import GaussianModel.Foundations.PlanarCrossing.Circuit.PropertyCircuits
 
 namespace GaussianFoundations.Seed.Circ

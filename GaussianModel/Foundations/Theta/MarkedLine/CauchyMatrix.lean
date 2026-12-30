@@ -1,3 +1,5 @@
+import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.RingTheory.PowerSeries.Basic
 import GaussianModel.Foundations.Theta.MarkedLine.DifferentialOperators
 
 noncomputable section

@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Dist
 import GaussianModel.Foundations.PlanarCrossing.Trees.CrossingHypothesis
 
 open Finset

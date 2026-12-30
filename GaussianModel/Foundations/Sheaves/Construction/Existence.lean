@@ -1,3 +1,7 @@
+import Mathlib.Algebra.Order.Monoid.Prod
+import Mathlib.Data.Prod.Lex
+import Mathlib.Algebra.Order.Monoid.Lex
+import Mathlib.Data.DFinsupp.Lex
 import GaussianModel.Foundations.Sheaves.Construction.FormalImages
 
 noncomputable section

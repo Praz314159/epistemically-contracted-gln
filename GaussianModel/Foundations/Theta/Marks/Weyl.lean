@@ -1,3 +1,19 @@
+import Mathlib.Algebra.Group.Submonoid.Membership
+import Mathlib.Analysis.Normed.Group.AddCircle
+import Mathlib.Analysis.Polynomial.Fourier
+import Mathlib.Data.ZMod.QuotientGroup
+import Mathlib.MeasureTheory.Integral.Regular
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Fourier.AddCircleMulti
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.Convex.StrictConvexSpace
+import Mathlib.Topology.MetricSpace.Equicontinuity
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Topology.Instances.AddCircle.Real
+import Mathlib.Order.Interval.Finset.Nat
 import GaussianModel.Foundations.Theta.Marks.UniformFunctions
 
 noncomputable section
@@ -81,7 +97,7 @@ theorem eventually_uniform (d : ∀ᶠ i in l, Fintype.card (κ → ZMod M) ∣ 
   have gen : AddSubmonoid.closure {a : κ → ZMod M | ∀ j, ‖toAddCircle (a j)‖ ≤ 1 / M} = ⊤ := top_unique fun a _ => by
     rw [← univ_sum_single a]; refine sum_mem fun j _ => ?_
     rw [← (a j).natCast_zmod_val, ← nsmul_one (a j).val, Pi.single_smul]
-    refine nsmul_mem (AddSubmonoid.subset_closure fun k => ?_) _
+    refine nsmul_mem (AddSubmonoid.subset_closure (s := {a : κ → ZMod M | ∀ j, ‖toAddCircle (a j)‖ ≤ 1 / M}) fun k => ?_) _
     rw [Pi.single_apply]; split
     · rw [← Nat.cast_one (R := ZMod M), ZMod.toAddCircle_natCast]; exact QuotientAddGroup.norm_mk_le_norm.trans (by simp)
     · simp

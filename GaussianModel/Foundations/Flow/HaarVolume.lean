@@ -1,3 +1,9 @@
+import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import GaussianModel.Foundations.Flow.Defs
 
 noncomputable section

@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import GaussianModel.Foundations.PlanarCrossing.Trees.Moves
 import GaussianModel.Foundations.PlanarCrossing.Trees.PlaneTreesDigits
 

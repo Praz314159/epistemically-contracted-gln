@@ -1,3 +1,4 @@
+import Mathlib.Data.Finsupp.Encodable
 import GaussianModel.Foundations.LinearAlgebra.Basic
 
 noncomputable section

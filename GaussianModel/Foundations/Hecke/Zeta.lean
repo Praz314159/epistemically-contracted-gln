@@ -1,3 +1,4 @@
+import Mathlib.Order.SuccPred.IntervalSucc
 import GaussianModel.Foundations.Hecke.Characters
 import GaussianModel.Foundations.Hecke.Landau
 import GaussianModel.Foundations.Hecke.Poles

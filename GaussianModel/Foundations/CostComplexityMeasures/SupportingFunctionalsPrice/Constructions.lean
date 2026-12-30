@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.ArrayNetworks
 import GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.FunctionalExistence
 

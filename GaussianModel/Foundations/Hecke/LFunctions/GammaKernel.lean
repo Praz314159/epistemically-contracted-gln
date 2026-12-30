@@ -1,3 +1,9 @@
+import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+import Mathlib.NumberTheory.NumberField.Units.Regulator
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+import Mathlib.NumberTheory.LSeries.ZMod
 import GaussianModel.Foundations.Hecke.LFunctions.Theta
 import GaussianModel.Foundations.Hecke.LFunctions.Laplace
 

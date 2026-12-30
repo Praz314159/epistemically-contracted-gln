@@ -1,3 +1,4 @@
+import Mathlib.Data.Matrix.ColumnRowPartitioned
 import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
 
 noncomputable section

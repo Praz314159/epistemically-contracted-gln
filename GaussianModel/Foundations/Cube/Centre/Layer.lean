@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Module.MinimalAxioms
 import GaussianModel.Foundations.Cube.RingAction
 import GaussianModel.Foundations.Ultralimits.Completeness
 

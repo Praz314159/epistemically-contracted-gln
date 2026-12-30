@@ -1,3 +1,5 @@
+import Mathlib.Analysis.Fourier.AddCircleMulti
+import Mathlib.Topology.Instances.AddCircle.Real
 import GaussianModel.Foundations.Hecke.LFunctions.RapidDecay
 
 noncomputable section

@@ -1,3 +1,6 @@
+import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import GaussianModel.Foundations.CostComplexityMeasures.AuxiliaryRegisters.SingleStep
 
 namespace GaussianFoundations.Cost.Batch

@@ -1,6 +1,8 @@
 import GaussianModel.Foundations.RiemannRoch.Defs
 import GaussianModel.Foundations.Places.Defs
-import GaussianModel.Foundations.Classes.Main
+import GaussianModel.Foundations.Classes.Countable
+import GaussianModel.Foundations.Classes.Extension
+import GaussianModel.Foundations.Ultralimits.LinearEmbeddings
 import GaussianModel.Foundations.Flow.HaarVolume
 
 noncomputable section

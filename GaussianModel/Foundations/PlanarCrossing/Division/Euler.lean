@@ -1,3 +1,5 @@
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import GaussianModel.Foundations.PlanarCrossing.Division.Stage
 import GaussianModel.Foundations.PlanarCrossing.Division.EdgeIncidenceWire
 

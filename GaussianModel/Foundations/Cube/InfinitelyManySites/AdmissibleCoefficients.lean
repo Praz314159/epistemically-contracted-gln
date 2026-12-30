@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.NumberField.ProductFormula
 import GaussianModel.Foundations.ChargedBits.LargeMatrices
 import GaussianModel.Foundations.CostComplexityMeasures.Defs
 

@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Convex.Deriv
 import GaussianModel.Foundations.Cube.Centre.LocalLength
 import GaussianModel.Foundations.Cube.Defs
 

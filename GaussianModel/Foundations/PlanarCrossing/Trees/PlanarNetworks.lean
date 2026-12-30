@@ -1,3 +1,5 @@
+import Mathlib.Data.List.Intervals
+import Mathlib.Order.Interval.Finset.Basic
 import GaussianModel.Foundations.PlanarCrossing.Trees.PatchesWiringsGrids
 
 open Finset

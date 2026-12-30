@@ -1,3 +1,11 @@
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Data.Nat.Choose.Central
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import GaussianModel.Foundations.PlanarCrossing.ApproximateSpans
 
 noncomputable section

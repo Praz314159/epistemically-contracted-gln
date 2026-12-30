@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Convex.Integral
 import GaussianModel.Foundations.Graphs.OrderRatios
 import GaussianModel.Foundations.Sheaves.ExactTensor
 import GaussianModel.Foundations.Classes.PartialEmbeddings

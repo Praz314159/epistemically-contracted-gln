@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Module.LinearMap.Rat
 import GaussianModel.Foundations.Hecke.LFunctions.Poisson
 
 noncomputable section

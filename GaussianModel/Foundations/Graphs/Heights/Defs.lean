@@ -1,3 +1,4 @@
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import GaussianModel.Foundations.Graphs.Heights.WordsCutDivisor
 import GaussianModel.Foundations.Graphs.Defs
 

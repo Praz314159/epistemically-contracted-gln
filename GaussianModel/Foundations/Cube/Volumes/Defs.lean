@@ -1,3 +1,5 @@
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import GaussianModel.Foundations.CostComplexityMeasures.Defs
 
 noncomputable section

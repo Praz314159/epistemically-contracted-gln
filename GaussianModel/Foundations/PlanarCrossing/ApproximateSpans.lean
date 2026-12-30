@@ -1,3 +1,5 @@
+import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.Localization.Integer
 import GaussianModel.Foundations.PlanarCrossing.Defs
 
 namespace GaussianFoundations.Seed

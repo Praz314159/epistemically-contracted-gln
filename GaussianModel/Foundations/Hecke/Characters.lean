@@ -1,3 +1,7 @@
+import Mathlib.Topology.Homotopy.Lifting
+import Mathlib.Analysis.Complex.BranchLogRoot
+import Mathlib.Analysis.Complex.CoveringMap
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import GaussianModel.Foundations.Ideles.Basic
 import GaussianModel.Foundations.Hecke.LFunctions.Basic
 

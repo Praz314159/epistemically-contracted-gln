@@ -1,4 +1,11 @@
-import Mathlib
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Range
+import Mathlib.Data.List.Sort
+import Mathlib.Data.Nat.Bitwise
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 namespace GaussianFoundations.Seed.Sorting
 

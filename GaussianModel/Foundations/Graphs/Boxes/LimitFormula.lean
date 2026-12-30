@@ -1,3 +1,5 @@
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import GaussianModel.Foundations.Graphs.Boxes.LimitFunction
 
 noncomputable section

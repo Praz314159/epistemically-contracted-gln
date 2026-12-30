@@ -1,3 +1,5 @@
+import Mathlib.NumberTheory.NumberField.DedekindZeta
+import Mathlib.Analysis.Normed.Group.Tannery
 import GaussianModel.Foundations.Hecke.LFunctions.PrimePowers
 
 noncomputable section

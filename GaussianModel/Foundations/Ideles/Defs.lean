@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 import GaussianModel.Foundations.Ideles.ArchimedeanComponents
 import GaussianModel.Foundations.Flow.HaarVolume
 

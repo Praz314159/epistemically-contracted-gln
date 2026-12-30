@@ -1,3 +1,5 @@
+import Mathlib.Topology.Baire.BaireMeasurable
+import Mathlib.Topology.ExtremallyDisconnected
 import GaussianModel.Foundations.Places.Kakutani.Defs
 
 namespace GaussianFoundations.Places.Kakutani

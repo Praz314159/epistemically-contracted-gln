@@ -1,3 +1,5 @@
+import Mathlib.MeasureTheory.Group.IntegralConvolution
+import Mathlib.Analysis.Convolution
 import GaussianModel.Foundations.Slopes.StepsUnderIsomorphisms
 
 noncomputable section

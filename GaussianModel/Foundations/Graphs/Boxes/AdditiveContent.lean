@@ -1,3 +1,4 @@
+import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import GaussianModel.Foundations.Graphs.Boxes.Profile
 
 noncomputable section

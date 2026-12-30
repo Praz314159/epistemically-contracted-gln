@@ -1,3 +1,8 @@
+import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
+import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
+import Mathlib.MeasureTheory.Measure.Portmanteau
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import GaussianModel.Foundations.Places.Ideal.IdealsToPlaces
 import GaussianModel.Foundations.Places.Length
 

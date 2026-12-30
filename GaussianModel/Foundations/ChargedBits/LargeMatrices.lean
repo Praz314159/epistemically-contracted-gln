@@ -1,3 +1,7 @@
+import Mathlib.NumberTheory.NumberField.Basic
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import Mathlib.NumberTheory.NumberField.House
 import GaussianModel.Foundations.Defs.Code
 
 noncomputable section

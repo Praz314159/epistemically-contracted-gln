@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Field
 import GaussianModel.Foundations.PlanarCrossing.Compression.FrameSums
 
 open Classical Finset

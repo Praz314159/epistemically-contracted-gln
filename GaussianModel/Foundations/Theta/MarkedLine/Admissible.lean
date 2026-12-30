@@ -1,3 +1,7 @@
+import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.NumberTheory.Height.Basic
+import Mathlib.RingTheory.DedekindDomain.AdicValuation
 import GaussianModel.Foundations.Theta.MatrixAction
 
 noncomputable section

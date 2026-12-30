@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.Chebyshev
 import GaussianModel.Foundations.Hecke.Defs
 import GaussianModel.Foundations.Hecke.LFunctions.PrimePowers
 import GaussianModel.Foundations.Hecke.WienerIkehara

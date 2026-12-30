@@ -1,3 +1,5 @@
+import Mathlib.Analysis.Meromorphic.Order
+import Mathlib.NumberTheory.Chebyshev
 import GaussianModel.Foundations.Hecke.LFunctions.Continuation
 
 noncomputable section

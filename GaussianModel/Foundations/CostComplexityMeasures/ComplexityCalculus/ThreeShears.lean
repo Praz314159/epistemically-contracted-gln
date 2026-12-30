@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.IntegerArrayCostShort
 import GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.RegisterMatrices
 

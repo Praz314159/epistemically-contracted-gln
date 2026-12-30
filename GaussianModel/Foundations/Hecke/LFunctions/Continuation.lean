@@ -1,3 +1,5 @@
+import Mathlib.NumberTheory.LSeries.Injectivity
+import Mathlib.NumberTheory.LSeries.Linearity
 import GaussianModel.Foundations.Hecke.LFunctions.FunctionalEquation
 import GaussianModel.Foundations.Hecke.LFunctions.ExponentialGrowth
 
