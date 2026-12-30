@@ -4,14 +4,14 @@ noncomputable section
 namespace GaussianFoundations.Theta.Jet
 open Polynomial Finset
 open scoped Nat Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {k m D : ℕ} {f g : Pol 𝓜} {a b c : K}
-  {Q R U : Polys K} {S : Finset K} {Y : L.Sub Unit}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {k m D : ℕ} {f g : Pol 𝓜} {a b c : ℚ}
+  {Q R U : Polys} {S : Finset ℚ} {Y : L.Sub Unit}
 
-def T (b : K) : Polys K := pw (X - C b)
+def T (b : ℚ) : Polys := pw (X - C b)
 
-def van (S : Finset K) (m : ℕ) : Polys K := ∏ b ∈ S, T b ^ m
+def van (S : Finset ℚ) (m : ℕ) : Polys := ∏ b ∈ S, T b ^ m
 
-theorem T_pow_val (b : K) (m n) : (T b ^ m).val n = (X - C b) ^ (m * n !) := (pow_mul' ..).symm
+theorem T_pow_val (b : ℚ) (m n) : (T b ^ m).val n = (X - C b) ^ (m * n !) := (pow_mul' ..).symm
 
 theorem isCoprime_van (h : a ∉ S) (m) : IsCoprime (van S m) (T a) := .prod_left fun _ e =>
   (isCoprime_factorialPower (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 (ne_of_mem_of_not_mem e h)).isUnit)).pow_left
@@ -22,7 +22,7 @@ theorem exists_inv (h : IsCoprime Q (T a)) (m : ℕ) : ∃ U, IsCoprime U (T a) 
   obtain ⟨u, v, e⟩ := h.pow_right (n := m + 1)
   exact ⟨u, ⟨Q, v * T a ^ m, by linear_combination e⟩, -v * T a, by linear_combination e⟩
 
-theorem shift_val (m k) (f : Pol 𝓜) : (T (0 : K) ^ m • f).val k = if m ≤ k then f.val (k - m) else 0 := by
+theorem shift_val (m k) (f : Pol 𝓜) : (T (0 : ℚ) ^ m • f).val k = if m ≤ k then f.val (k - m) else 0 := by
   split_ifs with h
   · obtain ⟨j, rfl⟩ := exists_add_of_le h
     refine smul_val_eq (A := times _) (fun n p q => ?_) f
@@ -30,15 +30,15 @@ theorem shift_val (m k) (f : Pol 𝓜) : (T (0 : K) ^ m • f).val k = if m ≤ 
   · refine smul_val_zero (A := times _) (fun n p q => ?_) f
     rw [times_val, T_pow_val]; simp [coeff_X_pow_mul', (index_lt (not_le.1 h) q).not_ge]
 
-theorem aff_aff (a c a' c' : K) (f : Pol 𝓜) : aff a c • aff a' c' • f = aff (a' + c' * a) (c' * c) • f := by
+theorem aff_aff (a c a' c' : ℚ) (f : Pol 𝓜) : aff a c • aff a' c' • f = aff (a' + c' * a) (c' * c) • f := by
   rw [← mul_smul]; exact congrArg (· • f) (ops_ext fun n p => by simp [comp_assoc, mul_add, add_assoc, mul_assoc])
 
-@[simp] theorem aff_id (f : Pol 𝓜) : aff (0 : K) 1 • f = f := by rw [show aff (0 : K) 1 = 1 from ops_ext (by simp), one_smul]
+@[simp] theorem aff_id (f : Pol 𝓜) : aff (0 : ℚ) 1 • f = f := by rw [show aff (0 : ℚ) 1 = 1 from ops_ext (by simp), one_smul]
 
-abbrev back (a c : K) : Ops K := aff (-a / c) c⁻¹
+abbrev back (a c : ℚ) : Ops := aff (-a / c) c⁻¹
 
-theorem back_aff (h : c ≠ 0) (a : K) (f : Pol 𝓜) : back a c • aff a c • f = f := by simp [aff_aff, mul_div_cancel₀, h]
-theorem aff_back (h : c ≠ 0) (a : K) (f : Pol 𝓜) : aff a c • back a c • f = f := by simp [aff_aff, div_eq_inv_mul, h]
+theorem back_aff (h : c ≠ 0) (a : ℚ) (f : Pol 𝓜) : back a c • aff a c • f = f := by simp [aff_aff, mul_div_cancel₀, h]
+theorem aff_back (h : c ≠ 0) (a : ℚ) (f : Pol 𝓜) : aff a c • back a c • f = f := by simp [aff_aff, div_eq_inv_mul, h]
 
 theorem aff_T {z} (h : a + c * b = z) (m : ℕ) (f : Pol 𝓜) : aff a c • T z ^ m • f = T b ^ m • pw (C c) ^ m • aff a c • f := by
   simp only [← times_smul, ← mul_smul]
@@ -47,12 +47,12 @@ theorem aff_T {z} (h : a + c * b = z) (m : ℕ) (f : Pol 𝓜) : aff a c • T z
   change (((X - C z) ^ n !) ^ m * p).comp (C a + C c * X) = ((X - C b) ^ n !) ^ m * ((C c ^ n !) ^ m * p.comp (C a + C c * X))
   simp only [mul_comp, pow_comp, sub_comp, X_comp, C_comp, this, mul_pow, mul_assoc]
 
-theorem aff_below (h : f ∈ below D) (a c : K) : aff a c • f ∈ below D := by
+theorem aff_below (h : f ∈ below D) (a c : ℚ) : aff a c • f ∈ below D := by
   refine smul_below (fun n i e => lt_of_le_of_lt ?_ e) h
   rw [aff_val, X_pow_comp]
   exact (natDegree_pow_le_of_le i (m := 1) (by compute_degree)).trans (by simp)
 
-theorem aff_below_iff (h : c ≠ 0) (a : K) : aff a c • f ∈ below D ↔ f ∈ below D :=
+theorem aff_below_iff (h : c ≠ 0) (a : ℚ) : aff a c • f ∈ below D ↔ f ∈ below D :=
   ⟨fun e => back_aff h a f ▸ aff_below e _ _, fun e => aff_below e _ _⟩
 
 theorem T_below : T a ^ m • f ∈ below D ↔ f ∈ below (D - m) := by
@@ -65,7 +65,7 @@ theorem van_below : van S m • f ∈ below D ↔ f ∈ below (D - m * #S) := by
   | empty => simp [van]
   | cons a S h ih => rw [van, prod_cons, mul_smul, T_below, ← van, ih, card_cons, Nat.sub_sub, mul_add_one, add_comm]
 
-def mult (Q : Polys K) : Submodule (Polys K) (Pol 𝓜) := LinearMap.range (LinearMap.lsmul _ _ Q)
+def mult (Q : Polys) : Submodule Polys (Pol 𝓜) := LinearMap.range (LinearMap.lsmul _ _ Q)
 
 theorem mem_mult : f ∈ mult Q ↔ ∃ g : Pol 𝓜, Q • g = f := .rfl
 theorem mult_of_dvd (h : Q ∣ R) (f : Pol 𝓜) : R • f ∈ mult Q := h.elim fun U e => mem_mult.2 ⟨U • f, by rw [e, mul_smul]⟩
@@ -108,7 +108,7 @@ theorem eq_zero_of_mult (hf : f ∈ below (m * #S)) (h : ∀ a ∈ S, f ∈ mult
   obtain ⟨g, rfl⟩ := mem_mult.1 (mult_van h)
   rw [van_below, Nat.sub_self, below_zero] at hf; rw [hf, smul_zero]
 
-def rem (a c : K) (m : ℕ) (f : Pol 𝓜) : Pol 𝓜 := back a c • poly 𝓜 fun k : Fin m => (aff a c • f).val k
+def rem (a c : ℚ) (m : ℕ) (f : Pol 𝓜) : Pol 𝓜 := back a c • poly 𝓜 fun k : Fin m => (aff a c • f).val k
 
 theorem rem_below : rem a c m f ∈ below m := aff_below (poly_below _) _ _
 theorem rem_sub (hc : c ≠ 0) (a m) (f : Pol 𝓜) : rem a c m f - f ∈ mult (T a ^ m) :=
@@ -131,13 +131,13 @@ theorem hermite (m : ℕ) (g : S → Pol 𝓜) : ∃ h : S → Pol 𝓜, (∀ b,
 theorem exists_numer (hf : f ∈ below (m * #S)) : ∃ h : S → Pol 𝓜, (∀ b, h b ∈ below m) ∧ numer m h = f :=
   (hermite m fun _ => f).imp fun _ h => ⟨h.1, sub_eq_zero.1 (eq_zero_of_mult (sub_mem (numer_below h.1) hf) fun a e => h.2 ⟨a, e⟩)⟩
 
-def valued (Y : L.Sub Unit) : Submodule (Polys K) (Pol 𝓜) where
-  carrier := {f | ∀ (A : Ops K) k, (fun _ => (A • f).val k) ∈ Y}
+def valued (Y : L.Sub Unit) : Submodule Polys (Pol 𝓜) where
+  carrier := {f | ∀ (A : Ops) k, (fun _ => (A • f).val k) ∈ Y}
   zero_mem' := by simp
   add_mem' h h' A k := by rw [smul_add]; exact add_mem (h A k) (h' A k)
   smul_mem' Q f h A k := by rw [← times_smul, ← mul_smul]; exact h _ k
 
-theorem smul_valued (h : f ∈ valued Y) (A : Ops K) : A • f ∈ valued Y := fun B k => by rw [← mul_smul]; exact h _ k
+theorem smul_valued (h : f ∈ valued Y) (A : Ops) : A • f ∈ valued Y := fun B k => by rw [← mul_smul]; exact h _ k
 
 theorem mem_valued (hY : On {𝓜.site}ᶜ Y) : f ∈ valued Y ↔ ∀ k, (fun _ => f.val k) ∈ Y :=
   ⟨fun h => by simpa using h 1, smul_val_mem hY⟩
@@ -146,12 +146,12 @@ theorem poly_valued (hY : On {𝓜.site}ᶜ Y) {x} : poly 𝓜 x ∈ valued Y �
   rw [mem_valued hY, Lin.Sub.mem_pow]
   exact ⟨fun h k => by simpa using h k, fun h k => by by_cases e : k < D <;> simp [poly, e, h]⟩
 
-def obeys (Y : L.Sub Unit) (b : K) (m : ℕ) : Submodule (Polys K) (Pol 𝓜) := valued Y ⊔ mult (T b ^ m)
+def obeys (Y : L.Sub Unit) (b : ℚ) (m : ℕ) : Submodule Polys (Pol 𝓜) := valued Y ⊔ mult (T b ^ m)
 
 @[simp] theorem obeys_top : f ∈ obeys ⊤ b m := Submodule.mem_sup_left fun _ _ => trivial
 theorem obeys_of_mult (h : f ∈ mult (T b ^ m)) : f ∈ obeys Y b m := Submodule.mem_sup_right h
 
-theorem smul_obeys {A : Ops K} (hA : ∀ g : Pol 𝓜, g ∈ mult (T a ^ m) → A • g ∈ mult (T b ^ m)) (h : f ∈ obeys Y a m) : A • f ∈ obeys Y b m := by
+theorem smul_obeys {A : Ops} (hA : ∀ g : Pol 𝓜, g ∈ mult (T a ^ m) → A • g ∈ mult (T b ^ m)) (h : f ∈ obeys Y a m) : A • f ∈ obeys Y b m := by
   obtain ⟨f, hf, g, hg, rfl⟩ := Submodule.mem_sup.1 h
   rw [smul_add]; exact Submodule.add_mem_sup (smul_valued hf A) (hA g hg)
 

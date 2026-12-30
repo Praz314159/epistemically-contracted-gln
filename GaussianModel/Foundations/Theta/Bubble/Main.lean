@@ -5,10 +5,10 @@ namespace GaussianFoundations.Theta
 open Finset
 open Ideles (Place pnorm IsRadius)
 open scoped BigOperators
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L}
 
 namespace Bubble
-variable {X : Line 𝓜} {p : Place K} {θ : ℤ} {ρ : Kˣ} {g k m α l : ℕ} {r s h h' C : ℝ}
+variable {X : Line 𝓜} {p : Place} {θ : ℤ} {ρ : ℚˣ} {g k m α l : ℕ} {r s h h' C : ℝ}
 
 def mean (X : Line 𝓜) (g k : ℕ) (f : ℕ → ℕ → ℝ) : ℝ :=
   (∑ α ∈ range (g * k), ∑ l ∈ range (g + 1), f α (l * k)) / ((g * k) ^ 2 * (g + 1)) / #X.pts
@@ -27,21 +27,21 @@ theorem drop_eq : X.drop g k p θ = mean X g k (loss X p θ (g * k)) := by
   simp only [Line.drop, c, expect_eq_sum_div_card, sum_bubble X p θ f]
   simp only [mean, loss, f, ← sum_div, ← sub_div, sum_sub_distrib, sum_comm (s := univ)]
 
-variable [Lines 𝓜] [Reductions L] (R : IsRadius X.pts ρ r) (hC : 2 * Module.finrank ℚ K + 10 ≤ C)
+variable [Lines 𝓜] [Reductions L] (R : IsRadius X.pts ρ r) (hC : 12 ≤ C)
 include R hC
 
 theorem loss_bounds (H : X.Bubbling ρ p θ m s h) (t : α ≤ m) (hl : l ≤ m) : -loss X p θ m α l ≤ C * h * m * #X.pts ∧
     loss X p θ m α l ≤ defect ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) X ρ m α l + C * h * m * #X.pts := by
   have := H.h_pos
   have a := abs_defect_sub l R H t hl
-  grw [show Module.finrank ℚ K + 4 ≤ C by linarith, abs_le] at a
+  grw [show (5 : ℝ) ≤ C by linarith, abs_le] at a
   constructor <;> linarith [defect_nonneg ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) X ρ m α l]
 
 theorem drop_nonneg (H : X.Bubbling ρ p θ (g * k) s h) : 0 ≤ X.drop g k p θ + C * h := by
   have := mean_le (mul_nonneg (by linarith) H.h_pos.le) fun α t l hl => (loss_bounds R hC H t.le hl).1
   simp only [drop_eq, mean, sum_neg_distrib, neg_div] at this ⊢; linarith
 
-theorem sum_drop {θ : Place K → ℤ} {s : Place K → ℝ} {S : Finset _} (r0 : 0 ≤ r) (H : ∀ p ∈ S, X.Bubbling ρ p (θ p) (g * k) (s p) h) :
+theorem sum_drop {θ : Place → ℤ} {s : Place → ℝ} {S : Finset _} (r0 : 0 ≤ r) (H : ∀ p ∈ S, X.Bubbling ρ p (θ p) (g * k) (s p) h) :
     ∑ p ∈ S, h * s p * Real.log (pnorm p) * (X.drop g k p (θ p) - C * h) ≤ C * r := by
   have c : 0 ≤ C := by linarith
   have w p (m : p ∈ S) : 0 ≤ h * s p * Real.log (pnorm p) := by have := (H p m).h_pos; have := (H p m).s_pos; positivity
@@ -55,9 +55,13 @@ theorem sum_drop {θ : Place K → ℤ} {s : Place K → ℝ} {S : Finset _} (r0
   simp only [mul_add, add_mul, sum_add_distrib, sum_mul, ← mul_assoc, add_le_add_iff_right]
   refine le_of_mul_le_mul_left ?_ (Nat.cast_pos.2 t.pos)
   have := sum_defect (l := l) R r0 t.le S _ fun p m => depth_pos (H p m)
-  grw [show Module.finrank ℚ K ≤ C by linarith] at this
+  have h1C : (1 : ℝ) ≤ C := by linarith
+  have hC_bound : r * m ^ 2 * #X.pts ≤ C * r * m ^ 2 * #X.pts := by
+    calc r * m ^ 2 * #X.pts = 1 * (r * m ^ 2 * #X.pts) := (one_mul _).symm
+      _ ≤ C * (r * m ^ 2 * #X.pts) := mul_le_mul_of_nonneg_right h1C (by positivity)
+      _ = C * r * m ^ 2 * #X.pts := by ring
   rw [mul_sum]
-  exact (sum_congr rfl fun _ _ => by ring).trans_le (this.trans_eq (by ring))
+  exact (sum_congr rfl fun _ _ => by ring).trans_le ((this.trans hC_bound).trans_eq (by ring))
 
 theorem congruent (H : X.Bubbling ρ p θ (g * k) s h) (le : h ≤ h') (sh : ∀ a ∈ X.pts, |(X.bubble p θ a).share - X.share| ≤ (g : ℝ)⁻¹) :
     ∑ a ∈ X.unmarkedPoints, 𝔼 i ∈ range (g * k), distAt ((h' * (g * k) * s * Real.log (pnorm p)) • 𝓜.div (some p))
@@ -102,10 +106,13 @@ end Bubble
 variable (𝓜) in
 open Bubble in
 theorem exists_bubbles [Lines 𝓜] [Reductions L] : ∃ C, Bubbles 𝓜 C := by
-  refine ⟨2 * Module.finrank ℚ K + 10, by linarith, fun X _ _ m R p => ?_, fun X ρ r p θ s h m α R H t => ?_,
+  refine ⟨12, by norm_num, fun X _ r m R p => ?_, fun X ρ r p θ s h m α R H t => ?_,
     fun _ _ _ _ _ _ _ _ _ R => drop_nonneg R le_rfl, fun _ _ _ _ _ _ _ _ _ R => sum_drop R le_rfl, fun _ _ _ _ _ _ _ _ _ _ R => congruent R le_rfl⟩
   · obtain ⟨B, b, d, h⟩ := exists_low X m R p
-    exact ⟨B, b, fun a r => (d a r).trans (by linarith), h.trans (by gcongr; linarith)⟩
+    exact ⟨B, b, fun a r => (d a r).trans (by norm_num), h.trans (by
+      calc r * m ^ 2 * #X.pts = 1 * (r * m ^ 2 * #X.pts) := (one_mul _).symm
+        _ ≤ 12 * (r * m ^ 2 * #X.pts) := mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
+        _ = 12 * r * m ^ 2 * #X.pts := by ring)⟩
   · have := (loss_bounds R le_rfl H t m.zero_le).1
     simp only [loss, show ∀ (X : Line 𝓜) a b, rk (X.sections m (a - 0 * b)) = rk (X.sections m a) from fun _ _ _ => by rw [zero_mul]; rfl] at this
     rw [sum_add_distrib, sum_bubble X p θ fun B => rk (B.sections m (α * #B.pts)), sum_const, nsmul_eq_mul]; linarith

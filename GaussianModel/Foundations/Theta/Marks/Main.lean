@@ -4,10 +4,10 @@ import GaussianModel.Foundations.Theta.Marks.AdditiveCharactersLattices
 noncomputable section
 namespace GaussianFoundations.Theta.Marks
 open Ideles hiding Class
-open Finset Filter Module
+open Finset Filter
 open ZMod (toAddCircle)
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {C C' : ℝ}
+variable {L : Lin} [World L] {C C' : ℝ}
 
 theorem Bits.dist_le {S Ω c ε δ} {M k : ℕ} [NeZero M] (B : Bits L S Ω (ZMod M) c ε (δ / (2 * k + 3))) (p : 0 < δ)
     (θ : Ω → UnitAddCircle) {φ : Ω → UnitAddCircle} {g : Ω → ZMod M} (h : ∀ ω, dist (φ ω) (toAddCircle (g ω)) ≤ k / M) :
@@ -18,22 +18,21 @@ theorem Bits.dist_le {S Ω c ε δ} {M k : ℕ} [NeZero M] (B : Bits L S Ω (ZMo
   refine (dist_triangle_left _ _ (θ ω + φ ω)).trans ?_
   grw [dist_add_add_le, dist_digit, dist_digit, h]; apply le_of_eq; push_cast; ring
 
-variable (K) in
-theorem exists_marks (H : HasCharges L C) (o : Site) : ∃ c > 0, ∃ ε > 0, ∃ B > 0, ∀ δ > 0, ∀ u : Idele K, (u : Ideles.Class K) ≠ 1 →
-    ∀ (W : Set (Idele K)) (F : Finset K), IsCompact W → ∃ (N : ℕ) (y : Adele K → L.Sub Unit), IsTest N y ∧ ∃ s < 1,
+theorem exists_marks (H : HasCharges L C) (o : Site) : ∃ c > 0, ∃ ε > 0, ∃ B > 0, ∀ δ > 0, ∀ u : Idele, (u : Ideles.Class) ≠ 1 →
+    ∀ (W : Set Idele) (F : Finset ℚ), IsCompact W → ∃ (N : ℕ) (y : Adele → L.Sub Unit), IsTest N y ∧ ∃ s < 1,
       (∀ z, On {o}ᶜ (y z) ∧ Neutral (y z) ∧ rk (y z) = s) ∧ ∀ x ∈ W, ∀ z,
         (∀ t ∈ F, t ≠ 0 → 4 * c ≤ dist (y (site (u * x) z t)) (y z)) ∧ ∃ V : Witness L {o}ᶜ c ε B s,
           ∀ t ∈ F, V.Φ - δ ≤ V.Q.meanOn (y (site x z t)) ∧ -δ ≤ V.R.meanOn (y (site (u * x) z t)) := by
   obtain ⟨c, pc, ε, pε, H⟩ := exists_bits H o
-  let B : ℝ := 1 + Fintype.card (Fin (finrank ℚ K))
+  let B : ℝ := 1 + Fintype.card (Fin 1)
   refine ⟨c, pc, ε, pε, B, by positivity, fun δ pδ u n W F cW => ?_⟩
   obtain ⟨η, pη, hη, lη⟩ : ∃ η > 0, B / (δ / 2) * η ≤ δ / 2 ∧ η ≤ c :=
     ⟨min (δ / 2 / (B / (δ / 2))) c, by positivity, (le_div_iff₀' (by positivity)).1 (min_le_left ..), min_le_right ..⟩
   obtain ⟨w, free, k, span⟩ := exists_lattice F
   obtain ⟨T, H⟩ := H (η / (2 * ((k + 1) * 2 : ℕ) + 3)) (by positivity)
-  have : Nontrivial (Adele K) := arch.domain_nontrivial
-  have cont (t : K) : Continuous fun x : Idele K => x.1 * algebraMap K _ t := Units.continuous_val.mul continuous_const
-  have one t (m : t ∈ F.erase 0) := eventually_registers continuous_char exists_char cW (w := fun (x : Idele K) (_ : Unit) => (u * x).1 * algebraMap K _ t)
+  have : Nontrivial Adele := arch.domain_nontrivial
+  have cont (t : ℚ) : Continuous fun x : Idele => x.1 * algebraMap ℚ Adele t := Units.continuous_val.mul continuous_const
+  have one t (m : t ∈ F.erase 0) := eventually_registers continuous_char exists_char cW (w := fun (x : Idele) (_ : Unit) => (u * x).1 * algebraMap ℚ Adele t)
     (fun _ => (cont t).comp (continuous_const_mul u)) (fun x h e => by
       rw [Fintype.sum_unique, ← mul_smul_comm, Units.mul_right_eq_zero, ← map_zsmul, map_eq_zero] at e
       exact funext fun _ => by simpa [ne_of_mem_erase m] using e) T
@@ -43,7 +42,7 @@ theorem exists_marks (H : HasCharges L C) (o : Site) : ∃ c > 0, ∃ ε > 0, �
   obtain ⟨b⟩ := H S
   obtain ⟨N, test⟩ := isTest_digits (2 ^ T) (list S)
   let f z ω := digit (2 ^ T) ((list S ω).1 z)
-  have carry z x t {g : _ → ZMod (2 ^ T)} (h : ∀ ω, dist ((list S ω).1 (x.1 * algebraMap K _ t)) (toAddCircle (g ω)) ≤ (k + 1) * (2 / (2 ^ T : ℕ))) :
+  have carry z x t {g : _ → ZMod (2 ^ T)} (h : ∀ ω, dist ((list S ω).1 (x.1 * algebraMap ℚ Adele t)) (toAddCircle (g ω)) ≤ (k + 1) * (2 / (2 ^ T : ℕ))) :
       dist (b.Y (f z + g)) (b.Y (f (site x z t))) ≤ η := by
     simp only [f, site, map_add]; exact b.dist_le pη _ fun ω => (h ω).trans (by simp [mul_div_assoc])
   refine ⟨N, fun z => b.Y (f z), test.comp b.Y, b.s, b.lt_one, fun _ => ⟨b.off _, b.neutral _, b.rk_eq _⟩, fun x m z => ⟨fun t i n => ?_, ?_⟩⟩
@@ -54,8 +53,8 @@ theorem exists_marks (H : HasCharges L C) (o : Site) : ∃ c > 0, ∃ ε > 0, �
   obtain ⟨V, hV⟩ := b.charge (f z) un
   refine ⟨V, fun t i => ?_⟩
   obtain ⟨l, small, rfl⟩ := span t i
-  have near (x : Idele K) (g : _ → _ → ZMod (2 ^ T)) (Q : GaussianFoundations.Flag (L.Sub Unit)) (n : ‖Q‖ ^ 2 ≤ B)
-      (h : ∀ ω j, dist ((list S ω).1 (x.1 * algebraMap K _ (w j))) (toAddCircle (g ω j)) ≤ 2 / (2 ^ T : ℕ)) :
+  have near (x : Idele) (g : _ → _ → ZMod (2 ^ T)) (Q : GaussianFoundations.Flag (L.Sub Unit)) (n : ‖Q‖ ^ 2 ≤ B)
+      (h : ∀ ω j, dist ((list S ω).1 (x.1 * algebraMap ℚ Adele (w j))) (toAddCircle (g ω j)) ≤ 2 / (2 ^ T : ℕ)) :
       Q.meanOn (b.Y (f z + fun ω => ∑ j, l j • g ω j)) - δ ≤ Q.meanOn (b.Y (f (site x z (∑ j, l j • w j)))) := by
     have := carry z x (∑ j, l j • w j) (g := fun ω => ∑ j, l j • g ω j) fun ω => by
       simp only [map_sum, mul_sum, map_zsmul, mul_smul_comm]
@@ -66,8 +65,8 @@ theorem exists_marks (H : HasCharges L C) (o : Site) : ∃ c > 0, ∃ ε > 0, �
   exact ⟨le_trans (sub_le_sub_right this.1 δ) (near x _ V.Q V.norm_Q fun ω j => h ω (.inl j)),
     le_trans ((zero_sub δ).ge.trans (sub_le_sub_right this.2.ge δ)) (near (u * x) _ V.R V.norm_R fun ω j => h ω (.inr j))⟩
 
-theorem marksSeparate (𝓜 : LargeMatrices K L) [Lines 𝓜] [PrimeFacts K] (bub : Bubbles 𝓜 C) (H : HasCharges L C') : MarksSeparate 𝓜 := by
-  obtain ⟨c, pc, ε, pε, B, pB, H⟩ := exists_marks K H 𝓜.site
+theorem marksSeparate (𝓜 : LargeMatrices L) [Lines 𝓜] [PrimeFacts] (bub : Bubbles 𝓜 C) (H : HasCharges L C') : MarksSeparate 𝓜 := by
+  obtain ⟨c, pc, ε, pε, B, pB, H⟩ := exists_marks H 𝓜.site
   obtain ⟨γ, pγ, m₀, short⟩ := exists_short bub pc
   obtain ⟨μ, pμ, share⟩ := exists_part 𝓜
   obtain ⟨δ, pδ, gain⟩ : ∃ δ > 0, 9 * δ = ε * γ * (μ / 2) := ⟨ε * γ * μ / 18, by positivity, by ring⟩
@@ -81,7 +80,8 @@ theorem marksSeparate (𝓜 : LargeMatrices K L) [Lines 𝓜] [PrimeFacts K] (bu
        off z := by split; exacts [(hy z).1, Class.top _]
        neutral z := by split; exacts [(hy z).2.1, Class.top _]
        eq_top z := by simp [show y z ≠ ⊤ from fun e => lt.ne' (by simpa [e] using (hy z).2.2)] }, by simp +contextual⟩
-  have mark {x z t} (h : (T.line x z).mark t ≠ ⊤) : (T.line x z).mark t = y (site x z t) := by simp [mark_ne_top.1 h, hT]
+  have mark {x z t} (h : (T.line x z).mark t ≠ ⊤) : (T.line x z).mark t = y (site x z t) := by
+    rw [Test.line_mark, if_pos (mark_ne_top.1 h).1, hT _ (mark_ne_top.1 h).2]
   refine ⟨T, ?_⟩
   filter_upwards [eventually_ge_atTop m₀, eventually_gt_atTop 0, (tendsto_const_div_atTop_nhds_zero_nat (B / δ)).eventually_le_const pδ]
     with m l pm big x hx z hz out
@@ -90,7 +90,7 @@ theorem marksSeparate (𝓜 : LargeMatrices K L) [Lines 𝓜] [PrimeFacts K] (bu
   have read x : 0 ∈ (T.line x z).unmarkedPoints := by simpa [hz, T.eq_top]
   obtain ⟨x', i, k, e⟩ := rep x hx
   have e' : u * x' * diag k = u * x := by rw [mul_assoc, e]
-  have mem {x' x a b} (e : x' * diag k = x) (i : a ∈ Ideles.box x z) (j : b ∈ Ideles.box x z) : x'.1 * algebraMap K _ (k * a - k * b) ∈ cube K 2 :=
+  have mem {x' x a b} (e : x' * diag k = x) (i : a ∈ Ideles.box x z) (j : b ∈ Ideles.box x z) : x'.1 * algebraMap ℚ Adele (k * a - k * b) ∈ cube 2 :=
     sub_mem_of_box (mem_box_diag.1 (e ▸ i)) (mem_box_diag.1 (e ▸ j))
   obtain ⟨V, hV⟩ := (H x' i z).2
   rw [div_le_iff₀' (by positivity)]

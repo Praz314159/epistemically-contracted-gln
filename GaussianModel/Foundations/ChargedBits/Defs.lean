@@ -30,7 +30,7 @@ structure Charges (L : Lin) [World L] [Fintype β] (site : β → Site) (C : ℝ
   move_q {γ : Perm (β → Bool)} (σ : Perm β) (ξ t) : (∀ x, γ x = x ∘ σ) → gate γ (q ξ t) = q (ξ ∘ σ) t
 
 class ChargedBitModelsExist : Prop where
-  out (K : Type) [Field K] [NumberField K] : ∃ (L : Lin) (_ : World L) (_ : LargeMatrices K L) (C : ℝ),
+  out : ∃ (L : Lin) (_ : World L) (_ : LargeMatrices L) (C : ℝ),
     ∀ (β : Type) [Fintype β] (site : β → Site), site.Injective → Nonempty (Charges L site C)
 
 end GaussianFoundations

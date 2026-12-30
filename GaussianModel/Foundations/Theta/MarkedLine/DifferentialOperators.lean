@@ -4,22 +4,22 @@ noncomputable section
 namespace GaussianFoundations.Theta.Jet
 open Polynomial Finset
 open scoped Nat Classical
-variable {K : Type} [Field K] {k m D M : ℕ} {a b c z : K} {p : K[X]}
+variable {k m D M : ℕ} {a b c z : ℚ} {p : ℚ[X]}
 
 section
-variable {A : Module.End K K[X]}
+variable {A : Module.End ℚ ℚ[X]}
 
-def diffOp (A : Module.End K K[X]) (M : ℕ) : Module.End K K[X] :=
-  ∑ l ∈ range M, ∑ j ∈ range M, .mulLeft K (part (range M) (A (X ^ l) * (-X) ^ j)) ∘ₗ hasseDeriv j ∘ₗ hasseDeriv l
+def diffOp (A : Module.End ℚ ℚ[X]) (M : ℕ) : Module.End ℚ ℚ[X] :=
+  ∑ l ∈ range M, ∑ j ∈ range M, .mulLeft ℚ (part (range M) (A (X ^ l) * (-X) ^ j)) ∘ₗ hasseDeriv j ∘ₗ hasseDeriv l
 
 theorem diffOp_apply : diffOp A M p = ∑ l ∈ range M, ∑ j ∈ range M, part (range M) (A (X ^ l) * (-X) ^ j) * hasseDeriv j (hasseDeriv l p) := by
   simp only [diffOp, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply]
 
-theorem dvd_part (M) (p : K[X]) : X ^ M ∣ part (range M) p - p := X_pow_dvd_iff.2 fun _ h => by simp [h]
+theorem dvd_part (M) (p : ℚ[X]) : X ^ M ∣ part (range M) p - p := X_pow_dvd_iff.2 fun _ h => by simp [h]
 
-theorem dvd_taylor (M) (p : K[X]) : X ^ M ∣ ∑ j ∈ range M, (-X) ^ j * hasseDeriv j p - C (p.coeff 0) := X_pow_dvd_iff.2 fun i h => by
+theorem dvd_taylor (M) (p : ℚ[X]) : X ^ M ∣ ∑ j ∈ range M, (-X) ^ j * hasseDeriv j p - C (p.coeff 0) := X_pow_dvd_iff.2 fun i h => by
   have e j : ((-X) ^ j * hasseDeriv j p).coeff i = ((-1) ^ j * i.choose j : ℤ) * p.coeff i := by
-    rw [show (-X : K[X]) = C (-1) * X by simp, mul_pow, ← C_pow, mul_assoc, coeff_C_mul, coeff_X_pow_mul']
+    rw [show (-X : ℚ[X]) = C (-1) * X by simp, mul_pow, ← C_pow, mul_assoc, coeff_C_mul, coeff_X_pow_mul']
     split_ifs with e
     exacts [by simp [hasseDeriv_coeff, e, mul_assoc], by simp [Nat.choose_eq_zero_of_lt (not_le.1 e)]]
   simp only [coeff_sub, finsetSum_coeff, e, ← sum_mul, ← Int.cast_sum]
@@ -27,21 +27,29 @@ theorem dvd_taylor (M) (p : K[X]) : X ^ M ∣ ∑ j ∈ range M, (-X) ^ j * hass
   split <;> simp [*]
 
 theorem dvd_diffOp_sub (h : ∀ l p, X ^ l ∣ p → X ^ l ∣ A p) : X ^ M ∣ diffOp A M p - A p := by
-  have e := h _ _ (dvd_part M p)
-  rw [map_sub, ← AdjoinRoot.mk_eq_mk] at e
-  rw [← AdjoinRoot.mk_eq_mk, ← e, diffOp_apply, show part (range M) p = ∑ l ∈ range M, p.coeff l • X ^ l by simp [part, smul_X_eq_monomial]]
-  simp only [map_sum, map_mul, fun p : K[X] => AdjoinRoot.mk_eq_mk.2 (dvd_part M p)]
+  let q := Ideal.Quotient.mk (Ideal.span ({X ^ M} : Set ℚ[X]))
+  have hq {a b : ℚ[X]} : q a = q b ↔ X ^ M ∣ a - b := by
+    rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
+  have e := hq.2 (map_sub A (part (range M) p) p ▸ h _ _ (dvd_part M p))
+  rw [← hq, ← e, diffOp_apply, show part (range M) p = ∑ l ∈ range M, p.coeff l • X ^ l by simp [part, smul_X_eq_monomial]]
+  simp only [map_sum, map_mul, fun p : ℚ[X] => hq.2 (dvd_part M p)]
   refine sum_congr rfl fun l _ => ?_
-  have := AdjoinRoot.mk_eq_mk.2 (dvd_taylor M (hasseDeriv l p))
+  have := hq.2 (dvd_taylor M (hasseDeriv l p))
   simp only [map_sum, map_mul] at this
   simp only [mul_assoc, ← mul_sum, this, A.map_smul]
   simp [hasseDeriv_coeff, smul_eq_C_mul, mul_comm]
 
-theorem dvd_hasseDeriv [CharZero K] {G : K[X]} (h : G ^ m ∣ p) (j) : G ^ (m - j) ∣ hasseDeriv j p := by
+theorem dvd_hasseDeriv {G : ℚ[X]} (h : G ^ m ∣ p) (j) : G ^ (m - j) ∣ hasseDeriv j p := by
   have := pow_sub_dvd_iterate_derivative_of_pow_dvd j h
-  rwa [← factorial_smul_hasseDeriv, LinearMap.smul_apply, nsmul_eq_mul, ← C_eq_natCast, dvd_C_mul (mod_cast j.factorial_ne_zero)] at this
+  rw [← factorial_smul_hasseDeriv, LinearMap.smul_apply, nsmul_eq_mul, ← C_eq_natCast] at this
+  obtain ⟨q, hq⟩ := this
+  refine ⟨C (j ! : ℚ)⁻¹ * q, ?_⟩
+  have hne : (j ! : ℚ) ≠ 0 := mod_cast j.factorial_ne_zero
+  calc hasseDeriv j p = C (j ! : ℚ)⁻¹ * (C (j ! : ℚ) * hasseDeriv j p) := by
+        rw [← mul_assoc, ← C_mul, inv_mul_cancel₀ hne, C_1, one_mul]
+    _ = G ^ (m - j) * (C (j ! : ℚ)⁻¹ * q) := by rw [hq]; ring
 
-theorem dvd_diffOp [CharZero K] {G : K[X]} (h : ∀ l p, X ^ l ∣ p → X ^ l ∣ A p) (e : G ^ m ∣ p) : G ^ (m - M) ∣ diffOp A M p := by
+theorem dvd_diffOp {G : ℚ[X]} (h : ∀ l p, X ^ l ∣ p → X ^ l ∣ A p) (e : G ^ m ∣ p) : G ^ (m - M) ∣ diffOp A M p := by
   rw [diffOp_apply]; refine dvd_sum fun l _ => dvd_sum fun j _ => ?_
   obtain z | z := le_total (l + j) M
   · exact ((pow_dvd_pow G (by omega)).trans (dvd_hasseDeriv (dvd_hasseDeriv e l) j)).mul_left _
@@ -56,26 +64,26 @@ theorem natDegree_diffOp : (diffOp A M p).natDegree ≤ M + p.natDegree := by
 
 end
 
-variable [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {f g : Pol 𝓜} {A B : Ops K}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {f g : Pol 𝓜} {A B : Ops}
 
-def Triangular (a b : K) (A : Ops K) : Prop := ∀ n l p, (X - C a) ^ l ∣ p → (X - C b) ^ l ∣ A.val n p
+def Triangular (a b : ℚ) (A : Ops) : Prop := ∀ n l p, (X - C a) ^ l ∣ p → (X - C b) ^ l ∣ A.val n p
 
 theorem Triangular.trans (h : Triangular a b A) (h' : Triangular b c B) : Triangular a c (B * A) := fun n l p e => h' n l _ (h n l p e)
-theorem triangular_times (Q : Polys K) : Triangular a a (times Q) := fun _ _ _ h => h.mul_left _
+theorem triangular_times (Q : Polys) : Triangular a a (times Q) := fun _ _ _ h => h.mul_left _
 
 theorem triangular_aff (h : a + c * b = z) : Triangular z b (aff a c) := by
   rintro n l _ ⟨p, rfl⟩
   rw [aff_val, mul_comp, pow_comp]
   exact (pow_dvd_pow_of_dvd ⟨C c, by simp [← h]; ring⟩ _).mul_right _
 
-theorem triangular_proj (j) : Triangular (0 : K) 0 (proj j) := fun n l p => by simp +contextual [X_pow_dvd_iff, proj_apply]
+theorem triangular_proj (j) : Triangular (0 : ℚ) 0 (proj j) := fun n l p => by simp +contextual [X_pow_dvd_iff, proj_apply]
 
 theorem smul_mult (h : ∀ n p, (X - C b) ^ (m * n !) ∣ A.val n p) (f : Pol 𝓜) : A • f ∈ mult (T b ^ m) :=
   (mult_iff_jet one_ne_zero).2 fun k e => by
     rw [← mul_smul]; refine smul_val_zero (fun n p q => X_pow_dvd_iff.1 ?_ _ (index_lt e q)) f
     simpa using triangular_aff (a := b) (c := 1) (b := 0) (by simp) n _ _ (h n p)
 
-def diff (A : Ops K) (k : ℕ) : Ops K := ⟨fun n => diffOp (A.val n) (k * n !), fun h => by
+def diff (A : Ops) (k : ℕ) : Ops := ⟨fun n => diffOp (A.val n) (k * n !), fun h => by
   simp only [diffOp_apply]
   exact .sum (.blocks k) fun e l hl => .sum (.blocks k) fun e' j hj =>
     (((TamePoly.pow X (hl.comp e')).op A).mul (.pow _ hj)).part.mul ((((h.comp e).deriv hl).comp e').deriv hj)⟩
@@ -85,7 +93,7 @@ theorem diff_val (n) : (diff A k).val n = diffOp (A.val n) (k * n !) := rfl
 theorem diff_below (h : f ∈ below D) : diff A k • f ∈ below (D + k) :=
   smul_below (fun n i e => by rw [diff_val]; exact natDegree_diffOp.trans_lt (by simp; linarith)) h
 
-theorem diff_sub (h : Triangular 0 0 A) (k) (f : Pol 𝓜) : diff A k • f - A • f ∈ mult (T (0 : K) ^ k) := by
+theorem diff_sub (h : Triangular 0 0 A) (k) (f : Pol 𝓜) : diff A k • f - A • f ∈ mult (T (0 : ℚ) ^ k) := by
   rw [← sub_smul]; refine smul_mult (fun n p => ?_) f
   rw [C_0, sub_zero]; exact dvd_diffOp_sub (A := A.val n) (by simpa using h n)
 
@@ -94,16 +102,16 @@ theorem diff_mult (h : Triangular 0 0 A) (k) (e : f ∈ mult (T b ^ m)) : diff A
   rw [← times_smul, ← mul_smul]; refine smul_mult (fun n p => ?_) g
   rw [Nat.sub_mul, Ops.mul_val, diff_val, times_val, T_pow_val]; exact dvd_diffOp (by simpa using h n) (dvd_mul_right ..)
 
-def Reach (a : K) (f : Pol 𝓜) (b : K) (g : Pol 𝓜) : Prop := ∃ A : Ops K, Triangular a b A ∧ A • f = g
+def Reach (a : ℚ) (f : Pol 𝓜) (b : ℚ) (g : Pol 𝓜) : Prop := ∃ A : Ops, Triangular a b A ∧ A • f = g
 
-theorem Reach.refl (a : K) (f : Pol 𝓜) : Reach a f a f := ⟨1, fun _ _ _ h => h, one_smul ..⟩
+theorem Reach.refl (a : ℚ) (f : Pol 𝓜) : Reach a f a f := ⟨1, fun _ _ _ h => h, one_smul ..⟩
 theorem Reach.op (h : Reach a f b g) (e : Triangular b c A) : Reach a f c (A • g) :=
   h.elim fun _ h => ⟨_, h.1.trans e, by rw [mul_smul, h.2]⟩
-theorem Reach.smul (h : Reach a f b g) (Q : Polys K) : Reach a f b (Q • g) := h.op (triangular_times Q)
-theorem Reach.aff (h : Reach a f b g) (c : K) : Reach a f 0 (aff b c • g) := h.op (triangular_aff (by simp))
-theorem Reach.back (h : Reach a f 0 g) (b c : K) : Reach a f b (back b c • g) := h.op (triangular_aff (by ring))
+theorem Reach.smul (h : Reach a f b g) (Q : Polys) : Reach a f b (Q • g) := h.op (triangular_times Q)
+theorem Reach.aff (h : Reach a f b g) (c : ℚ) : Reach a f 0 (aff b c • g) := h.op (triangular_aff (by simp))
+theorem Reach.back (h : Reach a f 0 g) (b c : ℚ) : Reach a f b (back b c • g) := h.op (triangular_aff (by ring))
 
-def sols (X : Line 𝓜) (m : ℕ) : Submodule (Polys K) (Pol 𝓜) := ⨅ b, obeys (X.mark b) b m
+def sols (X : Line 𝓜) (m : ℕ) : Submodule Polys (Pol 𝓜) := ⨅ b, obeys (X.mark b) b m
 
 theorem mem_sols {X : Line 𝓜} : f ∈ sols X m ↔ ∀ b, f ∈ obeys (X.mark b) b m := Submodule.mem_iInf _
 

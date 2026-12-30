@@ -1,14 +1,12 @@
-import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
-import Mathlib.RingTheory.DedekindDomain.Factorization
-import Mathlib.NumberTheory.Height.Basic
-import Mathlib.RingTheory.DedekindDomain.AdicValuation
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.Algebra.Polynomial.HasseDeriv
 import GaussianModel.Foundations.Theta.MatrixAction
 
 noncomputable section
 namespace GaussianFoundations.Theta.Jet
-open Polynomial Finset NumberField
+open Polynomial Finset
 open scoped Nat
-variable {K : Type} [Field K] [NumberField K] {σ τ : Type} {n k l : σ → ℕ} {f g : σ → K} {p q : σ → K[X]}
+variable {σ τ : Type} {n k l : σ → ℕ} {f g : σ → ℚ} {p q : σ → ℚ[X]}
 
 def Short (n k : σ → ℕ) : Prop := ∃ C : ℕ, ∀ s, k s ≤ C * (n s)!
 
@@ -26,23 +24,29 @@ theorem sub (h : Short n k) : Short n fun s => k s - l s := h.mono fun _ => Nat.
 
 end Short
 
-def Tame (n : σ → ℕ) (f : σ → K) : Prop := ∃ D : Spot K →₀ ℝ, ∀ v s, Spot.abs v (f s) ≤ Real.exp (D v * (n s)!)
+def Tame (n : σ → ℕ) (f : σ → ℚ) : Prop := ∃ D : Spot →₀ ℝ, ∀ v s, Spot.abs v (f s) ≤ Real.exp (D v * (n s)!)
 
-theorem finite_one_lt_abs (c : K) : {v : Spot K | 1 < v.abs c}.Finite := by
-  refine (((IsDedekindDomain.HeightOneSpectrum.Support.finite (𝓞 K) c).image some).insert none).subset ?_
+theorem finite_one_lt_abs (c : ℚ) : {v : Spot | 1 < v.abs c}.Finite := by
+  refine (((c.den.primeFactors.finite_toSet.preimage Subtype.val_injective.injOn).image some).insert none).subset ?_
   rintro (_ | p) h
   · simp
-  refine .inr ⟨p, ?_, rfl⟩
-  have : 1 < HeightOneSpectrum.adicAbv K p c := h
-  rw [HeightOneSpectrum.adicAbv_def] at this
-  exact not_le.1 fun e => this.not_ge (mod_cast (WithZeroMulInt.toNNReal_le_one_iff (HeightOneSpectrum.one_lt_absNorm_nnreal p)).2 e)
+  refine .inr ⟨p, Nat.mem_primeFactors.2 ⟨p.2, by_contra fun hnd => ?_, c.den_nz⟩, rfl⟩
+  have h1 : (padicNorm p.1 c : ℝ) ≤ 1 := by
+    have hq : padicNorm p.1 c ≤ 1 := by
+      rcases eq_or_ne c 0 with rfl | hc0
+      · simp
+      · rw [padicNorm.eq_zpow_of_nonzero hc0, padicValRat, padicValInt,
+          padicValNat.eq_zero_of_not_dvd hnd, Nat.cast_zero, sub_zero]
+        exact zpow_le_one_of_nonpos₀ (mod_cast p.2.one_lt.le) (by omega)
+    exact_mod_cast hq
+  exact not_lt.2 h1 h
 
 namespace Tame
 
 theorem comp (h : Tame n f) (e : τ → σ) : Tame (fun t => n (e t)) fun t => f (e t) := h.imp fun _ h _ _ => h _ _
 theorem congr (h : Tame n f) (e : ∀ s, g s = f s) : Tame n g := funext e ▸ h
 
-theorem pow (c : K) (h : Short n k) : Tame n fun s => c ^ k s := by
+theorem pow (c : ℚ) (h : Short n k) : Tame n fun s => c ^ k s := by
   obtain ⟨C, h⟩ := h
   refine ⟨.ofSupportFinite (fun v => C * max (Spot.abs v c - 1) 0) ((finite_one_lt_abs c).subset fun v h => by simp_all), fun v s => ?_⟩
   have e (j : ℕ) : v.abs (c ^ j) ≤ Real.exp (max (v.abs c - 1) 0) ^ j := by
@@ -55,7 +59,7 @@ theorem pow (c : K) (h : Short n k) : Tame n fun s => c ^ k s := by
   refine (e _).trans ?_
   rw [← Real.exp_nat_mul, Finsupp.ofSupportFinite_coe, mul_right_comm]; gcongr; exact mod_cast h s
 
-theorem const (c : K) : Tame n fun _ => c := (pow c (.const 1)).congr (by simp)
+theorem const (c : ℚ) : Tame n fun _ => c := (pow c (.const 1)).congr (by simp)
 
 theorem mul : Tame n f → Tame n g → Tame n fun s => f s * g s := fun ⟨D, h⟩ ⟨E, h'⟩ => ⟨D + E, fun v s => by
   rw [Finsupp.add_apply, add_mul, Real.exp_add]
@@ -65,17 +69,17 @@ theorem ite {P : σ → Prop} [DecidablePred P] : Tame n f → Tame n g → Tame
   fun ⟨D, h⟩ ⟨E, h'⟩ => ⟨D ⊔ E, fun v s => by
     dsimp only; split; exacts [(h v s).trans (by gcongr; simp), (h' v s).trans (by gcongr; simp)]⟩
 
-theorem long_sum {f : σ → ℕ → K} (hl : Short n l) (hk : ∀ s, k s ≤ 2 ^ l s)
+theorem long_sum {f : σ → ℕ → ℚ} (hl : Short n l) (hk : ∀ s, k s ≤ 2 ^ l s)
     (h : Tame (fun x : Σ s, Fin (k s) => n x.1) fun x => f x.1 x.2) : Tame n fun s => ∑ j ∈ range (k s), f s j := by
   obtain ⟨⟨C, hl⟩, D, h⟩ := And.intro hl h
-  refine ⟨(C : ℝ) • .single none (Module.finrank ℚ K) + D, fun v s => ?_⟩
+  refine ⟨(C : ℝ) • .single none 1 + D, fun v s => ?_⟩
   refine (v.abs_sum_le _ _ (c := C * (n s)!) (d := D v * (n s)!) ?_ fun j hj => h v ⟨s, j, mem_range.1 hj⟩).trans (le_of_eq ?_)
   · calc (#(range (k s)) : ℝ) ≤ 2 ^ l s := by rw [card_range]; exact mod_cast hk s
       _ ≤ Real.exp 1 ^ l s := by gcongr; linarith [Real.add_one_le_exp 1]
       _ ≤ _ := by rw [Real.exp_one_pow]; gcongr; exact mod_cast hl s
   · simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]; ring_nf
 
-theorem sum {f : σ → ℕ → K} (hk : Short n k)
+theorem sum {f : σ → ℕ → ℚ} (hk : Short n k)
     (h : ∀ {τ : Type} (e : τ → σ) j, Short (fun t => n (e t)) j → Tame (fun t => n (e t)) fun t => f (e t) (j t)) :
     Tame n fun s => ∑ j ∈ range (k s), f s j :=
   long_sum hk (fun _ => Nat.lt_two_pow_self.le) (h _ _ ((hk.comp _).mono fun x => x.2.2.le))
@@ -83,19 +87,18 @@ theorem sum {f : σ → ℕ → K} (hk : Short n k)
 theorem add (hf : Tame n f) (hg : Tame n g) : Tame n fun s => f s + g s :=
   (sum (f := fun s j => if j = 0 then f s else g s) (.const 2) fun e _ _ => (hf.comp e).ite (hg.comp e)).congr (by simp [sum_range_succ])
 
-theorem choose (h : Short n k) : Tame n fun s => ((k s).choose (l s) : K) :=
-  (long_sum (f := fun _ _ => (1 : K)) h (fun s => Nat.choose_le_two_pow (k s) (l s)) (const 1)).congr (by simp)
+theorem choose (h : Short n k) : Tame n fun s => ((k s).choose (l s) : ℚ) :=
+  (long_sum (f := fun _ _ => (1 : ℚ)) h (fun s => Nat.choose_le_two_pow (k s) (l s)) (const 1)).congr (by simp)
 
 end Tame
 
-structure TamePoly (n : σ → ℕ) (p : σ → K[X]) : Prop where
+structure TamePoly (n : σ → ℕ) (p : σ → ℚ[X]) : Prop where
   short : Short n fun s => (p s).natDegree
   tame : Tame (fun x : σ × ℕ => n x.1) fun x => (p x.1).coeff x.2
 
-def part (t : Finset ℕ) : K[X] →ₗ[K] K[X] := ∑ i ∈ t, monomial i ∘ₗ lcoeff K i
+def part (t : Finset ℕ) : ℚ[X] →ₗ[ℚ] ℚ[X] := ∑ i ∈ t, monomial i ∘ₗ lcoeff ℚ i
 
-omit [NumberField K] in
-@[simp] theorem coeff_part (t) (p : K[X]) (i) : (part t p).coeff i = if i ∈ t then p.coeff i else 0 := by simp [part, coeff_monomial]
+@[simp] theorem coeff_part (t) (p : ℚ[X]) (i) : (part t p).coeff i = if i ∈ t then p.coeff i else 0 := by simp [part, coeff_monomial]
 
 namespace TamePoly
 
@@ -126,7 +129,7 @@ theorem mul (hp : TamePoly n p) (hq : TamePoly n q) : TamePoly n fun s => p s * 
 
 theorem neg (hp : TamePoly n p) : TamePoly n fun s => -p s := ((C (.const (-1))).mul hp).congr (by simp)
 
-theorem sum {p : σ → ℕ → K[X]} (hk : Short n k)
+theorem sum {p : σ → ℕ → ℚ[X]} (hk : Short n k)
     (h : ∀ {τ : Type} (e : τ → σ) j, Short (fun t => n (e t)) j → TamePoly (fun t => n (e t)) fun t => p (e t) (j t)) :
     TamePoly n fun s => ∑ j ∈ range (k s), p s j := by
   obtain ⟨C, hC⟩ := (h (τ := Σ s, Fin (k s)) _ _ ((hk.comp _).mono fun x => x.2.2.le)).1
@@ -134,9 +137,9 @@ theorem sum {p : σ → ℕ → K[X]} (hk : Short n k)
   simp only [finsetSum_coeff]
   exact .sum (hk.comp e) fun e' j hj => (h _ j hj).coeff
 
-theorem choose (h : Short n k) : TamePoly n fun s => ((k s).choose (l s) : K[X]) := (C (.choose (l := l) h)).congr (by simp)
+theorem choose (h : Short n k) : TamePoly n fun s => ((k s).choose (l s) : ℚ[X]) := (C (.choose (l := l) h)).congr (by simp)
 
-theorem pow (G : K[X]) (h : Short n k) : TamePoly n fun s => G ^ k s := by
+theorem pow (G : ℚ[X]) (h : Short n k) : TamePoly n fun s => G ^ k s := by
   induction G using Polynomial.induction_on' generalizing σ with
   | add G H hG hH =>
     simp only [add_pow]
@@ -145,9 +148,9 @@ theorem pow (G : K[X]) (h : Short n k) : TamePoly n fun s => G ^ k s := by
     simp only [monomial_pow]
     exact monomial (h.elim fun C h => ⟨i * C, fun s => by rw [mul_assoc]; exact Nat.mul_le_mul_left _ (h s)⟩) (.pow c h)
 
-theorem const (G : K[X]) : TamePoly n fun _ => G := (pow G (.const 1)).congr (by simp)
+theorem const (G : ℚ[X]) : TamePoly n fun _ => G := (pow G (.const 1)).congr (by simp)
 
-theorem subst (hp : TamePoly n p) (G : K[X]) : TamePoly n fun s => (p s).comp G := by
+theorem subst (hp : TamePoly n p) (G : ℚ[X]) : TamePoly n fun s => (p s).comp G := by
   simp only [Polynomial.comp, eval₂_eq_sum_range]
   exact sum hp.1.succ fun e j hj => (C (hp.comp e).coeff).mul (pow G hj)
 
@@ -161,8 +164,7 @@ theorem part {t : σ → Finset ℕ} (hp : TamePoly n p) : TamePoly n fun s => p
 
 end TamePoly
 
-variable (K) in
-def polys : Subring (ℕ → K[X]) where
+def polys : Subring (ℕ → ℚ[X]) where
   carrier := {p | TamePoly (fun n => n) p}
   zero_mem' := .const 0
   one_mem' := .const 1
@@ -170,31 +172,30 @@ def polys : Subring (ℕ → K[X]) where
   add_mem' := .add
   mul_mem' := .mul
 
-variable (K) in
-def Polys : Type := polys K
+def Polys : Type := polys
 
-instance : CommRing (Polys K) := inferInstanceAs (CommRing (polys K))
+instance : CommRing Polys := inferInstanceAs (CommRing polys)
 
-def Polys.val (Q : Polys K) : ℕ → K[X] := Subtype.val Q
+def Polys.val (Q : Polys) : ℕ → ℚ[X] := Subtype.val Q
 
-def Polys.mk (p : ℕ → K[X]) (h : TamePoly (fun n => n) p) : Polys K := ⟨p, h⟩
+def Polys.mk (p : ℕ → ℚ[X]) (h : TamePoly (fun n => n) p) : Polys := ⟨p, h⟩
 
-theorem Polys.ext {Q R : Polys K} (h : ∀ n, Q.val n = R.val n) : Q = R := Subtype.ext (_root_.funext h)
-@[simp] theorem Polys.mk_val (p h) : (mk p h : Polys K).val = p := rfl
-@[simp] theorem Polys.add_val (Q R : Polys K) (n) : (Q + R).val n = Q.val n + R.val n := rfl
-@[simp] theorem Polys.mul_val (Q R : Polys K) (n) : (Q * R).val n = Q.val n * R.val n := rfl
+theorem Polys.ext {Q R : Polys} (h : ∀ n, Q.val n = R.val n) : Q = R := Subtype.ext (_root_.funext h)
+@[simp] theorem Polys.mk_val (p h) : (mk p h : Polys).val = p := rfl
+@[simp] theorem Polys.add_val (Q R : Polys) (n) : (Q + R).val n = Q.val n + R.val n := rfl
+@[simp] theorem Polys.mul_val (Q R : Polys) (n) : (Q * R).val n = Q.val n * R.val n := rfl
 
-def Polys.level (n : ℕ) : Polys K →+* K[X] := ⟨⟨⟨(·.val n), rfl⟩, fun _ _ => rfl⟩, rfl, fun _ _ => rfl⟩
+def Polys.level (n : ℕ) : Polys →+* ℚ[X] := ⟨⟨⟨(·.val n), rfl⟩, fun _ _ => rfl⟩, rfl, fun _ _ => rfl⟩
 
-def pw : K[X] →* Polys K where
+def pw : ℚ[X] →* Polys where
   toFun G := ⟨fun n => G ^ n !, .pow G .block⟩
   map_one' := Subtype.ext (funext fun _ => one_pow _)
   map_mul' _ _ := Subtype.ext (funext fun _ => mul_pow ..)
 
-@[simp] theorem factorialPower_val (G : K[X]) (n) : (pw G).val n = G ^ n ! := rfl
+@[simp] theorem factorialPower_val (G : ℚ[X]) (n) : (pw G).val n = G ^ n ! := rfl
 
-theorem isCoprime_factorialPower {G H : K[X]} (h : IsCoprime G H) : IsCoprime (pw G) (pw H) := by
-  suffices ∀ x y : K[X], x + y = 1 → IsCoprime (pw x) (pw y) by
+theorem isCoprime_factorialPower {G H : ℚ[X]} (h : IsCoprime G H) : IsCoprime (pw G) (pw H) := by
+  suffices ∀ x y : ℚ[X], x + y = 1 → IsCoprime (pw x) (pw y) by
     obtain ⟨u, v, h⟩ := h
     replace := this _ _ h
     rw [map_mul, map_mul] at this; exact this.of_mul_left_right.of_mul_right_right
@@ -207,12 +208,11 @@ theorem isCoprime_factorialPower {G H : K[X]} (h : IsCoprime G H) : IsCoprime (p
   rw [h, one_pow, add_assoc, sum_range_add, add_comm] at e
   refine Eq.trans ?_ e.symm
   simp only [Polys.add_val, Polys.mul_val, Polys.mk_val, factorialPower_val, sum_mul]
-  refine congrArg₂ (fun p q : K[X] => p + q) ?_ ?_ <;> refine sum_congr rfl fun j hj => ?_
+  refine congrArg₂ (fun p q : ℚ[X] => p + q) ?_ ?_ <;> refine sum_congr rfl fun j hj => ?_
   · rw [Nat.add_sub_add_left]; ring
   · rw [Nat.add_sub_assoc (mem_range.1 hj).le]; ring
 
-variable (K) in
-def ops : Subring (ℕ → Module.End K K[X]) where
+def ops : Subring (ℕ → Module.End ℚ ℚ[X]) where
   carrier := {A | ∀ {σ : Type} {n : σ → ℕ} {p}, TamePoly n p → TamePoly n fun s => A (n s) (p s)}
   zero_mem' _ := .const 0
   one_mem' h := h
@@ -220,32 +220,31 @@ def ops : Subring (ℕ → Module.End K K[X]) where
   add_mem' a b _ _ _ h := (a h).add (b h)
   mul_mem' a b _ _ _ h := a (b h)
 
-variable (K) in
-def Ops : Type := ops K
+def Ops : Type := ops
 
-instance : Ring (Ops K) := inferInstanceAs (Ring (ops K))
+instance : Ring Ops := inferInstanceAs (Ring ops)
 
-def Ops.val (A : Ops K) : ℕ → Module.End K K[X] := Subtype.val A
+def Ops.val (A : Ops) : ℕ → Module.End ℚ ℚ[X] := Subtype.val A
 
-@[simp] theorem Ops.one_val (n p) : (1 : Ops K).val n p = p := rfl
-@[simp] theorem Ops.add_val (A B : Ops K) (n p) : (A + B).val n p = A.val n p + B.val n p := rfl
-@[simp] theorem Ops.mul_val (A B : Ops K) (n p) : (A * B).val n p = A.val n (B.val n p) := rfl
+@[simp] theorem Ops.one_val (n p) : (1 : Ops).val n p = p := rfl
+@[simp] theorem Ops.add_val (A B : Ops) (n p) : (A + B).val n p = A.val n p + B.val n p := rfl
+@[simp] theorem Ops.mul_val (A B : Ops) (n p) : (A * B).val n p = A.val n (B.val n p) := rfl
 
-theorem TamePoly.op (h : TamePoly n p) (A : Ops K) : TamePoly n fun s => A.val (n s) (p s) := A.2 h
+theorem TamePoly.op (h : TamePoly n p) (A : Ops) : TamePoly n fun s => A.val (n s) (p s) := A.2 h
 
-def times : Polys K →+* Ops K where
-  toFun Q := ⟨fun n => .mulLeft K (Q.val n), fun {_ n _} h => (TamePoly.comp Q.2 n).mul h⟩
+def times : Polys →+* Ops where
+  toFun Q := ⟨fun n => .mulLeft ℚ (Q.val n), fun {_ n _} h => (TamePoly.comp Q.2 n).mul h⟩
   map_one' := Subtype.ext (funext fun _ => LinearMap.ext one_mul)
   map_zero' := Subtype.ext (funext fun _ => LinearMap.ext zero_mul)
   map_mul' _ _ := Subtype.ext (funext fun _ => LinearMap.ext (mul_assoc _ _))
   map_add' _ _ := Subtype.ext (funext fun _ => LinearMap.ext (add_mul _ _))
 
-def aff (a c : K) : Ops K := ⟨fun _ => (aeval (C a + C c * X)).toLinearMap, fun h => h.subst (C a + C c * X)⟩
+def aff (a c : ℚ) : Ops := ⟨fun _ => (aeval (C a + C c * X)).toLinearMap, fun h => h.subst (C a + C c * X)⟩
 
-def proj (j : ℕ) : Ops K := ⟨fun n => part (Ico (j * n !) (j * n ! + n !)), fun h => h.part⟩
+def proj (j : ℕ) : Ops := ⟨fun n => part (Ico (j * n !) (j * n ! + n !)), fun h => h.part⟩
 
-@[simp] theorem times_val (Q : Polys K) (n p) : (times Q).val n p = Q.val n * p := rfl
-@[simp] theorem aff_val (a c : K) (n p) : (aff a c).val n p = p.comp (C a + C c * X) := rfl
-theorem ops_ext {A B : Ops K} (h : ∀ n p, A.val n p = B.val n p) : A = B := Subtype.ext (funext fun n => LinearMap.ext (h n))
+@[simp] theorem times_val (Q : Polys) (n p) : (times Q).val n p = Q.val n * p := rfl
+@[simp] theorem aff_val (a c : ℚ) (n p) : (aff a c).val n p = p.comp (C a + C c * X) := rfl
+theorem ops_ext {A B : Ops} (h : ∀ n p, A.val n p = B.val n p) : A = B := Subtype.ext (funext fun n => LinearMap.ext (h n))
 
 end GaussianFoundations.Theta.Jet

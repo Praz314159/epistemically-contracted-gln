@@ -1,9 +1,10 @@
+import Mathlib.GroupTheory.Perm.ViaEmbedding
 import GaussianModel.Foundations.ChargedBits.OperatorRelations
 
 noncomputable section
 namespace GaussianFoundations.TestsBoundedBy
 open Equiv Finsupp Lin.Sub
-variable {K β ι : Type} [Field K] [NumberField K] [Finite ι] {Γ : Rules} {L : Lin} [World L]
+variable {β ι : Type} [Finite ι] {Γ : Rules} {L : Lin} [World L]
 
 theorem exists_wide {site : β → Site} (inj : site.Injective) : ∃ w : Perm (β → Bool) →* Perm (Site → Bool),
     (∀ γ x b, w γ x (site b) = γ (x ∘ site) b) ∧ ∀ γ x, ∀ s ∉ Set.range site, w γ x s = x s := by
@@ -13,9 +14,9 @@ theorem exists_wide {site : β → Site} (inj : site.Injective) : ∃ w : Perm (
   all_goals funext x s; obtain ⟨b, rfl⟩ | h := em (∃ b, site b = s) <;> simp [w, inj.extend_apply, *]
 
 namespace Action
-variable (ρ : Action Γ L) (O : Operators K Γ) {a b : Γ.R} {I : Finset Site} {γ : Perm (Site → Bool)}
+variable (ρ : Action Γ L) (O : Operators Γ) {a b : Γ.R} {I : Finset Site} {γ : Perm (Site → Bool)}
 
-def large : LargeMatrices K L where
+def large : LargeMatrices L where
   div p := ρ.div (O.div p)
   div_nonneg p := inf_eq_left.1 (by simpa [O.div_nonneg] using (ρ.div_inf 0 (O.div p)).symm)
   divisorDegree_div p := (ρ.divisorDegree_div _).trans (O.degree_div p)
@@ -130,8 +131,8 @@ theorem exists_charges (S : Steps L) (hS : S.Y = fun ξ t => ρ.fixed (O.e ξ t)
 
 end Action
 
-instance [h : FirstChargedBitModelsExist] : ChargedBitModelsExist := ⟨fun K _ _ => by
-  obtain ⟨_, _, _, _, ⟨W⟩⟩ := h.out K
+instance [h : FirstChargedBitModelsExist] : ChargedBitModelsExist := ⟨by
+  obtain ⟨_, _, _, _, ⟨W⟩⟩ := h.out
   obtain ⟨Γ, O, A, good, err, lt⟩ := exists_operators W
   obtain ⟨L, _, ρ, c, sum, le⟩ := exists_tensorDegreeStructure_hasSum_le A good err O.hasUnits
   obtain ⟨S, e⟩ := ρ.exists_steps O sum (le.trans_lt lt)

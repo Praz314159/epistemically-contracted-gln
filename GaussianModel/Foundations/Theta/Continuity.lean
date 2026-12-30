@@ -6,7 +6,7 @@ namespace GaussianFoundations.Theta
 open Finset Filter Topology
 open Ideles hiding Class
 open scoped Classical BigOperators
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {X X' : Line 𝓜} {E : Finset K} {δ ε : ℝ}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {X X' : Line 𝓜} {E : Finset ℚ} {δ ε : ℝ}
 
 theorem Line.rk_sections_le (X : Line 𝓜) {m α : ℕ} (h : α ∈ range m) (t) : rk (X.sections m (α * #X.pts - t)) ≤ m * #X.pts :=
   (rk_le_card _).trans (by rw [Nat.card_fin]; exact_mod_cast (Nat.sub_le ..).trans (Nat.mul_le_mul_right _ (mem_range.1 h).le))
@@ -14,7 +14,7 @@ theorem Line.rk_sections_le (X : Line 𝓜) {m α : ℕ} (h : α ∈ range m) (t
 theorem Line.count_nonneg (X : Line 𝓜) (g k) : 0 ≤ X.count g k :=
   expect_nonneg fun _ _ => expect_nonneg fun _ _ => div_nonneg (rk_nonneg _) (by positivity)
 
-def Differ (X X' : Line 𝓜) (E : Finset K) : Prop := ∀ b ∉ E, (b ∈ X.pts ↔ b ∈ X'.pts) ∧ X.mark b = X'.mark b
+def Differ (X X' : Line 𝓜) (E : Finset ℚ) : Prop := ∀ b ∉ E, (b ∈ X.pts ↔ b ∈ X'.pts) ∧ X.mark b = X'.mark b
 
 namespace Differ
 variable (h : Differ X X' E)
@@ -25,7 +25,7 @@ theorem card_le : #X.pts ≤ #X'.pts + #E := (card_le_card fun b _ => by have :=
 theorem card_unmarkedPoints_le : #X.unmarkedPoints ≤ #X'.unmarkedPoints + #E :=
   (card_le_card fun b _ => by have := h b; by_cases b ∈ E <;> simp_all).trans (card_union_le ..)
 
-theorem sum_le (S : Finset K) : ∑ b ∈ S, dist (X.mark b) (X'.mark b) ≤ #E := by
+theorem sum_le (S : Finset ℚ) : ∑ b ∈ S, dist (X.mark b) (X'.mark b) ≤ #E := by
   grw [sum_le_sum_of_subset_of_nonneg (subset_union_left (s₂ := E)) fun _ _ _ => dist_nonneg,
     ← sum_subset subset_union_right fun b _ n => by simp [(h b n).2]]
   simpa using sum_le_card_nsmul E _ (1 : ℝ) fun b _ => dist_le_one (X.mark b) (X'.mark b)
@@ -84,10 +84,10 @@ theorem count_le (n : X.pts.Nonempty) (n' : X'.pts.Nonempty) (p : 0 ≤ δ) (e :
 
 end Differ
 
-def Similar (X X' : Line 𝓜) (a c : K) : Prop := c ≠ 0 ∧ ∀ b, (b ∈ X'.pts ↔ a + c * b ∈ X.pts) ∧ X'.mark b = X.mark (a + c * b)
+def Similar (X X' : Line 𝓜) (a c : ℚ) : Prop := c ≠ 0 ∧ ∀ b, (b ∈ X'.pts ↔ a + c * b ∈ X.pts) ∧ X'.mark b = X.mark (a + c * b)
 
 namespace Similar
-variable {a c : K} (h : Similar X X' a c)
+variable {a c : ℚ} (h : Similar X X' a c)
 include h
 
 theorem card_eq : #X'.pts = #X.pts := card_equiv ((Equiv.mulLeft₀ c h.1).trans (.addLeft a)) fun b => (h.2 b).1
@@ -105,25 +105,26 @@ theorem value_eq [Lines 𝓜] (h : Similar X X' a 1) (m) : X'.value m 0 = X.valu
 end Similar
 
 namespace Test
-variable (T : Test 𝓜) {x : Idele K} {z : Adele K}
+variable (T : Test 𝓜) {x : Idele} {z : Adele}
 
 theorem mem_unmarkedPoints_line {a} : a ∈ (T.line x z).unmarkedPoints ↔ a ∈ Ideles.box x z ∧ 2⁻¹ < ‖arch (site x z a)‖ := by
   rw [Line.mem_unmarkedPoints]; exact and_congr_right fun (h : a ∈ Ideles.box x z) => by simp [h, T.eq_top]
 
-theorem zero_mem (m : z ∈ cube K 1) (r : 2⁻¹ < ‖arch z‖) (x) : 0 ∈ (T.line x z).unmarkedPoints := T.mem_unmarkedPoints_line.2 (by simp [m, r])
+theorem zero_mem (m : z ∈ cube 1) (r : 2⁻¹ < ‖arch z‖) (x) : 0 ∈ (T.line x z).unmarkedPoints :=
+  T.mem_unmarkedPoints_line.2 ⟨zero_mem_box.2 m, by simpa using r⟩
 
-theorem similar_diag (x z) (b : Kˣ) : Similar (T.line x z) (T.line (x * Ideles.diag b) z) 0 b :=
+theorem similar_diag (x z) (b : ℚˣ) : Similar (T.line x z) (T.line (x * Ideles.diag b) z) 0 b :=
   ⟨b.ne_zero, fun a => by simp only [line_pts, line_mark, zero_add, mem_box_diag, site_mul_diag, and_self]⟩
 
 variable [Reductions L]
 
-def val (m : ℕ) (x : Idele K) (z : Adele K) : L.Sub Unit := if 2⁻¹ < ‖arch z‖ then stack m ((T.line x z).value m 0) else ⊥
+def val (m : ℕ) (x : Idele) (z : Adele) : L.Sub Unit := if 2⁻¹ < ‖arch z‖ then stack m ((T.line x z).value m 0) else ⊥
 
 variable [Lines 𝓜]
 
-theorem dist_val_diag (h : z ∈ cube K 1) (m x) (b : Kˣ) : dist (T.val m (x * Ideles.diag b) z) (T.val m x z) ≤ 2 / m := by
+theorem dist_val_diag (h : z ∈ cube 1) (m x) (b : ℚˣ) : dist (T.val m (x * Ideles.diag b) z) (T.val m x z) ≤ 2 / m := by
   unfold val; split_ifs with r
-  · have (x) (b : Kˣ) := sum_exc_le_of_le_shift (X := (T.line (x * Ideles.diag b) z).value m 0) (Y := (T.line x z).value m 0) (m := m) (c := 1)
+  · have (x) (b : ℚˣ) := sum_exc_le_of_le_shift (X := (T.line (x * Ideles.diag b) z).value m 0) (Y := (T.line x z).value m 0) (m := m) (c := 1)
       (fun i j l => Lines.step_mono _ m _ (by gcongr)) fun i _ => by
         have s := T.similar_diag x z b
         rw [Line.value, Line.value, s.card_eq, add_one_mul]
@@ -131,7 +132,7 @@ theorem dist_val_diag (h : z ∈ cube K 1) (m x) (b : Kˣ) : dist (T.val m (x * 
     simpa using dist_stack_le (this x b) (by simpa using this (x * Ideles.diag b) b⁻¹)
   · rw [dist_self]; positivity
 
-theorem dist_val_le {x'} (D : Differ (T.line x' z) (T.line x z) E) (h : z ∈ cube K 1) (p : 0 ≤ δ) (e : #E ≤ δ * #(Ideles.box x z))
+theorem dist_val_le {x'} (D : Differ (T.line x' z) (T.line x z) E) (h : z ∈ cube 1) (p : 0 ≤ δ) (e : #E ≤ δ * #(Ideles.box x z))
     (e' : #E ≤ δ * #(Ideles.box x' z)) (m) : dist (T.val m x' z) (T.val m x z) ≤ 4 * δ + 4 / m := by
   unfold val; split_ifs with r
   · have a := T.zero_mem h r
@@ -147,20 +148,30 @@ theorem differ (x x' z) : Differ (T.line x' z) (T.line x z) (exceptions T.y x z 
   by_cases k : a ∈ Ideles.box x z ∨ a ∈ Ideles.box x' z
   exacts [by simp [h k], by simp [not_or.1 k]]
 
-theorem exists_near (p : 0 < ε) : ∃ V ∈ 𝓝 (1 : Ideles.Class K), ↑(U K T.N) ⊆ V ∧ ∀ᶠ x in fine K, ∀ x' : Idele K, ↑(x' / x) ∈ V → ∀ z ∈ cube K 1,
+theorem exists_near (p : 0 < ε) : ∃ V ∈ 𝓝 (1 : Ideles.Class), ↑(U T.N) ⊆ V ∧ ∀ᶠ x in fine, ∀ x' : Idele, ↑(x' / x) ∈ V → ∀ z ∈ cube 1,
     (∀ m : ℕ, dist (T.val m x' z) (T.val m x z) ≤ ε + 6 / m) ∧ ∀ g k, (T.line x' z).count g k ≤ (T.line x z).count g k + ε := by
   obtain ⟨C, c, H⟩ := T.isTest.card_exceptions
   obtain ⟨δ, ⟨d1, d2, d3⟩, d⟩ : ∃ δ : ℝ, (δ < 1 ∧ C * δ < 2⁻¹ ∧ C * δ < ε / 8) ∧ 0 < δ := by
     have t := (continuous_const_mul C).tendsto' 0 0 (mul_zero C)
     exact ((((eventually_lt_nhds one_pos).and ((t.eventually_lt_const (by positivity)).and
       (t.eventually_lt_const (by positivity)))).filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi 0))).exists
-  have n : ∀ᶠ u : Idele K in 𝓝 1, u.1 - 1 ∈ small K T.N δ :=
+  have n : ∀ᶠ u : Idele in 𝓝 1, u.1 - 1 ∈ small T.N δ :=
     (Units.continuous_val.sub continuous_const).tendsto' 1 0 (sub_self _) (small_mem_nhds T.isTest.ne_zero d)
-  have l {u} (h : u ∈ level K T.N) := small_mono dvd_rfl d.le (sub_one_of_level h)
-  refine ⟨_, QuotientGroup.isOpenMap_coe.image_mem_nhds (n.and (continuous_inv.tendsto' 1 1 inv_one n)),
-    fun _ ⟨u, h, e⟩ => ⟨u, ⟨l h, l (inv_mem h)⟩, e⟩, (H δ d d1.le).mono fun x H x' ⟨u, k, e⟩ z m => ?_⟩
-  obtain ⟨b, e⟩ := QuotientGroup.eq.1 e
-  obtain rfl : x' = u * x * Ideles.diag b := by rw [e, mul_right_comm]; simp
+  have l {u} (h : u ∈ level T.N) := small_mono dvd_rfl d.le (sub_one_of_level h)
+  let V : Set Ideles.Class := {c | (ofClass c).1 - 1 ∈ small T.N δ ∧ (ofClass c)⁻¹.1 - 1 ∈ small T.N δ}
+  have hV : V ∈ 𝓝 (1 : Ideles.Class) :=
+    Filter.inter_mem (ofClass.continuous.tendsto' 1 1 (map_one ofClass) n)
+      ((continuous_inv.comp ofClass.continuous).tendsto' 1 1 (by simp [map_one ofClass]) n)
+  have hUV : (U T.N : Set Ideles.Class) ⊆ V := fun c hc => by
+    have hmem : ofClass c ∈ level T.N :=
+      ⟨by simp [hc.1], fun p => ⟨by simp [PadicInt.norm_units], by simpa using hc.2 p⟩⟩
+    exact ⟨l hmem, l (inv_mem hmem)⟩
+  refine ⟨V, hV, hUV, (H δ d d1.le).mono fun x H x' hk z m => ?_⟩
+  obtain ⟨u, k, heq⟩ : ∃ u : Idele, (u.1 - 1 ∈ small T.N δ ∧ u⁻¹.1 - 1 ∈ small T.N δ) ∧ toClass u = toClass (x' / x) :=
+    ⟨ofClass ↑(x' / x), hk, toClass_ofClass _⟩
+  obtain ⟨b, e⟩ := (toClass_eq_iff u (x' / x)).1 heq
+  clear hk heq
+  obtain rfl : x' = u * x * Ideles.diag b := by rw [mul_right_comm, ← e, div_mul_cancel]
   specialize H z m z m u (by simpa using l (one_mem _)) k.1 k.2
   have D := T.differ x (u * x) z
   generalize exceptions T.y x z (u * x) z = E at *

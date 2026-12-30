@@ -6,21 +6,21 @@ noncomputable section
 namespace GaussianFoundations.TestsBoundedBy
 open Equiv Filter Finsupp
 open scoped Nat
-variable {K : Type} [Field K] [NumberField K] {Γ : Rules}
+variable {Γ : Rules}
 
 def Rules.Const (Γ : Rules) (I : Finset Site) (a : Γ.R) : Prop := Γ.on I a ∧ Γ.mor a 0
 
-variable (K Γ) in
+variable (Γ) in
 structure Operators where
-  div : Spot K → Γ.𝒟.group
+  div : Spot → Γ.𝒟.group
   div_nonneg (p) : 0 ≤ div p
   degree_div (p) : Γ.𝒟.degree (div p) = 1
   div_inf {p q} : p ≠ q → div p ⊓ div q = 0
   site : Site
-  mat : Large K →+* Γ.R
+  mat : Large →+* Γ.R
   on_mat (a) : Γ.on {site} (mat a)
-  mat_congr {a b : Large K} : (∀ᶠ n in atTop, a.1 n = b.1 n) → mat a = mat b
-  mor_mat {a : Large K} {D} : SizeLe a.1 D → Γ.mor (mat a) (linearCombination ℝ div D)
+  mat_congr {a b : Large} : (∀ᶠ n in atTop, a.1 n = b.1 n) → mat a = mat b
+  mor_mat {a : Large} {D} : SizeLe a.1 D → Γ.mor (mat a) (linearCombination ℝ div D)
   const_swap (s t) : Γ.Const {s, t} (Γ.swap s t)
   swap_swap (s t) : Γ.swap s t * Γ.swap s t = 1
   gate : Perm (Site → Bool) → Γ.R
@@ -42,20 +42,20 @@ structure Operators where
   first : Γ.weight 0 = 1 ∧ ∃ a b, ∃ t > 0, Γ.test 0 = 1 - e (single a 1 + -single b 1) t
   later : ∃ c > 0, ∀ k : ℕ, Γ.weight (k + 1) = c ∧ Γ.test (k + 1) = 1 - e (single site 1) (-√√k) * e (-single site 1) (-√√k)
 
-theorem Operators.hasUnits (O : Operators K Γ) : Γ.HasUnits := fun ι _ _ _ => by
-  have ex (n : ℕ) : ∃ E : ι → ι → Matrix (Fin n !) (Fin n !) K, (∀ i j x y, E i j x y = 0 ∨ E i j x y = 1) ∧
+theorem Operators.hasUnits (O : Operators Γ) : Γ.HasUnits := fun ι _ _ _ => by
+  have ex (n : ℕ) : ∃ E : ι → ι → Matrix (Fin n !) (Fin n !) ℚ, (∀ i j x y, E i j x y = 0 ∨ E i j x y = 1) ∧
       (Fintype.card ι ≤ n → ∑ i, E i i = 1 ∧ ∀ i j k l, E i j * E k l = if j = k then E i l else 0) := by
     by_cases l : Fintype.card ι ≤ n; swap; exact ⟨0, by simp [l]⟩
     obtain ⟨m, h⟩ := Nat.dvd_factorial Fintype.card_pos l
     have e : ι × Fin m ≃ Fin n ! := Fintype.equivOfCardEq (by simp [h])
-    obtain ⟨f, h⟩ : ∃ f : Matrix ι ι K →+* Matrix (Fin n !) (Fin n !) K,
+    obtain ⟨f, h⟩ : ∃ f : Matrix ι ι ℚ →+* Matrix (Fin n !) (Fin n !) ℚ,
         ∀ a x y, f a x y = if (e.symm x).2 = (e.symm y).2 then a (e.symm x).1 (e.symm y).1 else 0 :=
-      ⟨(Matrix.reindexAlgEquiv K K e).toRingHom.comp ((Matrix.blockDiagonalRingHom ι (Fin m) K).comp (Pi.constRingHom _ _)), fun _ _ _ => rfl⟩
+      ⟨(Matrix.reindexAlgEquiv ℚ ℚ e).toRingHom.comp ((Matrix.blockDiagonalRingHom ι (Fin m) ℚ).comp (Pi.constRingHom _ _)), fun _ _ _ => rfl⟩
     refine ⟨fun i j => f (.single i j 1), fun i j x y => by simp only [h, Matrix.single_apply]; split_ifs <;> simp,
       fun _ => ⟨by rw [← map_sum, Matrix.sum_single_one, map_one], fun i j k l => ?_⟩⟩
     rw [← map_mul]; split <;> simp [*]
   choose E z h using ex
-  let F i j : Large K := ⟨(E · i j), .of_zero_one (z · i j)⟩
+  let F i j : Large := ⟨(E · i j), .of_zero_one (z · i j)⟩
   refine ⟨fun i j => O.mat (F i j), fun i j => ?_, ?_, fun i j k l => ?_⟩
   · simpa using O.mor_mat (a := F i j) (D := 0) fun v c (l : 0 < c) => .of_forall fun n x y =>
       le_trans (by obtain h | h := z n i j x y <;> simp [F, h]) (Real.one_le_exp (by positivity))
@@ -63,7 +63,7 @@ theorem Operators.hasUnits (O : Operators K Γ) : Γ.HasUnits := fun ι _ _ _ =>
   · rw [← map_mul, ← O.mat.map_zero, ← apply_ite]
     exact O.mat_congr ((eventually_ge_atTop _).mono fun n m => ((h n m).2 i j k l).trans (by split <;> rfl))
 
-variable {L : Lin} [Ranked L] [Complete L] [Degrees L] (W : FirstWorld K L)
+variable {L : Lin} [Ranked L] [Complete L] [Degrees L] (W : FirstWorld L)
 
 theorem exists_apart_charges : ∃ a b, ∃ t > 0, W.q (single a 1 + -single b 1) t ≠ ⊥ := by
   by_contra! h
@@ -76,7 +76,7 @@ theorem exists_apart_charges : ∃ a b, ∃ t > 0, W.q (single a 1 + -single b 1
   rw [z, Flag.pair_zero_right, sum_single_index (zero_mul _), Finsupp.add_apply, Finsupp.neg_apply] at e; simp [ne, p.ne] at e
 
 include W in
-theorem exists_operators : ∃ (Γ : Rules) (_ : Operators K Γ) (A : Approx Γ), A.Good ∧ Err A.L 0 ∧ ∑' k, A.fine k < 1 := by
+theorem exists_operators : ∃ (Γ : Rules) (_ : Operators Γ) (A : Approx Γ), A.Good ∧ Err A.L 0 ∧ ∑' k, A.fine k < 1 := by
   obtain ⟨a, b, t, p, ne⟩ := exists_apart_charges W
   obtain ⟨m, sum⟩ := (integrable_iff (W.linear.1.add_neg (single a 1))).1 (W.integrable_q a)
   obtain ⟨c, q, lt⟩ := exists_pos_mul_lt ((rk_nonneg _).lt_of_ne' (mt rk_eq_zero.1 ne)) m

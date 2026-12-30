@@ -5,7 +5,7 @@ noncomputable section
 namespace GaussianFoundations.Theta.Marks
 open GaussianFoundations.Flag Finset
 open scoped Classical BigOperators
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} [Lines 𝓜] {X X' : Line 𝓜} {a : K}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} [Lines 𝓜] {X X' : Line 𝓜} {a : ℚ}
   {c ε B s δ γ : ℝ} {m : ℕ}
 
 theorem le_sum_meanOn {Q : Flag (L.Sub Unit)} (on : ∀ t, On {𝓜.site}ᶜ (Q t)) (z : Q.mean = 0) (u : X.mark a = ⊤) (m : ℕ) {v : ℝ}

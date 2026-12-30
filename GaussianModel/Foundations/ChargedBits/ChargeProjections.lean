@@ -35,12 +35,12 @@ theorem isGate_conj_bits (h : IsGate I γ) (σ : Perm β) : IsGate (σ '' I) (bi
 
 end TestsBoundedBy
 
-theorem TestsBoundedBy.exists_size {K : Type} [Field K] [NumberField K] (a : Large K) : ∃ D, SizeLe a.1 D :=
+theorem TestsBoundedBy.exists_size (a : Large) : ∃ D, SizeLe a.1 D :=
   a.2.imp fun _ h v _ l => .of_forall fun n i j => (h v n i j).trans (by gcongr)
 
 namespace FirstWorld
 open TestsBoundedBy Lin.Sub
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [Ranked L] [Complete L] [Degrees L] (W : FirstWorld K L) (ξ η : Site →₀ ℝ) (s t : ℝ)
+variable {L : Lin} [Ranked L] [Complete L] [Degrees L] (W : FirstWorld L) (ξ η : Site →₀ ℝ) (s t : ℝ)
 
 theorem linear : Flag.Additive W.q ∧ ∀ c ≥ (0 : ℝ), ∀ ξ, W.q (c • ξ) = c • W.q ξ :=
   let ⟨c, _, h⟩ := W.pair_q

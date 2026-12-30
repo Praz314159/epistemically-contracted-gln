@@ -6,12 +6,12 @@ namespace GaussianFoundations.Theta.Bubble
 open Lin.Sub Finset
 open Ideles (Place pnorm IsRadius)
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} (X : Line 𝓜) (p : Place K) (θ : ℤ)
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} (X : Line 𝓜) (p : Place) (θ : ℤ)
 
 def bubbles : Finset (Line 𝓜) := X.pts.image (X.bubble p θ)
 
 section
-variable {X p θ} (B : bubbles X p θ) {a : K}
+variable {X p θ} (B : bubbles X p θ) {a : ℚ}
 
 theorem exists_centre : ∃ z ∈ X.pts, X.bubble p θ z = B := Finset.mem_image.1 B.2
 
@@ -49,7 +49,7 @@ theorem sum_bubble (f : Line 𝓜 → ℝ) : ∑ a ∈ X.pts, f (X.bubble p θ a
 def loss (m α l : ℕ) : ℝ :=
   ∑ B : bubbles X p θ, rk (B.1.sections m (α * #B.1.pts - l * #B.1.unmarkedPoints)) - rk (X.sections m (α * #X.pts - l * #X.unmarkedPoints))
 
-variable [Reductions L] (V : L.Div) (ρ : Kˣ) (m α l : ℕ)
+variable [Reductions L] (V : L.Div) (ρ : ℚˣ) (m α l : ℕ)
 
 def far : ℝ := dist (solutions V X ρ m α l) ((parts X p θ).glue fun B => solutions V B.1 ρ m α l)
 
@@ -108,13 +108,13 @@ omit [Reductions L] in
 theorem bubbling_mono (l : h ≤ h') : X.Bubbling ρ p θ m s h' := by
   have := H.s_pos; have := H.h_pos; have := log_pnorm_pos p
   exact ⟨‹_›, H.h_pos.trans_le l, H.one_le.trans (by gcongr), H.valuation_le, H.le_card, fun a m => (H.radius a m).imp fun _ =>
-    .imp_right fun R a ha b hb n => (R a ha b hb n).imp_right fun H w => (H w).trans (by gcongr)⟩
+    .imp_right fun R a ha b hb n => (R a ha b hb n).imp_right fun H => H.trans (by gcongr)⟩
 
 include t
 variable (l)
 
 theorem sum_defect_bubble :
-    ∑ B : bubbles X p θ, defect ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) B.1 ρ m α l ≤ Module.finrank ℚ K * h * m * #X.pts := by
+    ∑ B : bubbles X p θ, defect ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) B.1 ρ m α l ≤ h * m * #X.pts := by
   rw [← sum_card X p θ, mul_sum]
   refine sum_le_sum fun B _ => ?_
   obtain ⟨a, ha, e⟩ := exists_centre B
@@ -141,7 +141,7 @@ theorem far_le : far X p θ ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) ρ
 variable [Lines 𝓜]
 
 theorem abs_defect_sub (hl : l ≤ m) : |defect ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) X ρ m α l - loss X p θ m α l| ≤
-    (Module.finrank ℚ K + 4) * h * m * #X.pts := by
+    5 * h * m * #X.pts := by
   have f := (abs_rk_sub_le ..).trans (far_le l R H t)
   have b := sum_defect_bubble l H t
   have n := sum_nonneg (s := univ) fun (B : bubbles X p θ) _ => defect_nonneg ((h * m * s * Real.log (pnorm p)) • 𝓜.div p) B.1 ρ m α l
@@ -149,7 +149,7 @@ theorem abs_defect_sub (hl : l ≤ m) : |defect ((h * m * s * Real.log (pnorm p)
   constructor <;> linarith
 
 theorem defects_le (hl : l ≤ m) (le : h ≤ h') : defects X p θ ((h' * m * s * Real.log (pnorm p)) • 𝓜.div p) ρ m α l ≤
-    loss X p θ m α l + (2 * Module.finrank ℚ K + 4) * h * m * #X.pts := by
+    loss X p θ m α l + 6 * h * m * #X.pts := by
   have := H.s_pos
   have a (X : Line 𝓜) := defect_anti (X := X) (ρ := ρ) (m := m) (α := α) (l := l) (p := p) (Δ' := h' * m * s * Real.log (pnorm p)) (depth_pos H) (by gcongr)
   refine (add_le_add (a X) (sum_le_sum fun B _ => a B.1)).trans ?_

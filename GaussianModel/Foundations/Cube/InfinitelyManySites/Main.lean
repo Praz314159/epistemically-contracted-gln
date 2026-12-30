@@ -3,10 +3,10 @@ import GaussianModel.Foundations.Cube.InfinitelyManySites.FlagLimits
 
 noncomputable section
 namespace GaussianFoundations.Cube.InfiniteSiteLimit
-open NumberField IsDedekindDomain Filter Topology Lin.Sub Equiv
+open Filter Topology Lin.Sub Equiv
 
-variable {K : Type} [Field K] [NumberField K] {C D : ℝ} {I : Type} {𝒰 : Ultrafilter I} [Unbounded (𝒰 : Filter I)]
-  {T : I → Finset Site} {S : I → Finset (HeightOneSpectrum (𝓞 K))} (W : ∀ i, Stage (T i) (S i) C D) (hD : 0 < D)
+variable {C D : ℝ} {I : Type} {𝒰 : Ultrafilter I} [Unbounded (𝒰 : Filter I)]
+  {T : I → Finset Site} {S : I → Finset Place} (W : ∀ i, Stage (T i) (S i) C D) (hD : 0 < D)
   (hT : ∀ J, ∀ᶠ i in 𝒰, J ⊆ T i) (hS : Tendsto S 𝒰 atTop)
 include hD hT
 
@@ -44,10 +44,10 @@ theorem exists_near {L : I → Lin} [∀ i, Ranked (L i)] {X : ∀ i, (L i).Sub 
 
 set_option maxHeartbeats 800000 in
 include W hS in
-theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld K L) := by
+theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld L) := by
   obtain ⟨L, _, ⟨Λ⟩⟩ := UltraOn.exists 𝒰 (tame 𝒰 fun i => (W i).pre)
   have cpl := Λ.complete closed_tame
-  have hp E : ∀ᶠ i in 𝒰, (W i).pre.degree E = (finsuppDivisors K).degree E := by
+  have hp E : ∀ᶠ i in 𝒰, (W i).pre.degree E = finsuppDivisors.degree E := by
     obtain ⟨E, rfl⟩ := divisor.surjective E; exact (hS.eventually_ge_atTop _).mono fun i => (W i).degree E
   let dg := degrees Λ hp
   obtain ⟨Q, Λ', ext⟩ := exists_extend Λ
@@ -78,16 +78,16 @@ theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete
   clear_value op
   have ne i : Nonempty (Adm (T i) (S i)) := ⟨1⟩
   have ne' : Nonempty (∀ i, Adm (T i) (S i)) := ⟨1⟩
-  have site (x : Site) (a : Large K) : ∃ c : ∀ i, Adm (T i) (S i),
+  have site (x : Site) (a : Large) : ∃ c : ∀ i, Adm (T i) (S i),
       ∀ᶠ i in 𝒰, ∃ m : x ∈ T i, (c i).1 = fun n => onSite ⟨x, m⟩ (a.1 n) := by
     refine (skolem (P := fun i (c : Adm (T i) (S i)) => ∃ m : x ∈ T i, c.1 = fun n => onSite (⟨x, m⟩ : T i) (a.1 n))).1 ?_
     filter_upwards [hT {x}, hS.eventually (eventually_onSite a)] with i m h
     exact ⟨⟨_, h (T i) ⟨x, by simpa using m⟩⟩, _, rfl⟩
   choose c hc using site
-  have size x (a : Large K) {E} (h : SizeLe a.1 E) : ∀ᶠ i in 𝒰, SizeLe (c x a i).1 E :=
+  have size x (a : Large) {E} (h : SizeLe a.1 E) : ∀ᶠ i in 𝒰, SizeLe (c x a i).1 E :=
     (hc x a).mono fun i ⟨_, e⟩ => e ▸ sizeLe_onSite h _
   have index_id i : index (S i) (id : T i → T i) = 1 := Subtype.ext (funext fun _ => moveIndex_id)
-  choose mat tm mm using fun x (a : Large K) => this (fun _ => 1) (c x a) a.2.choose <| size x a
+  choose mat tm mm using fun x (a : Large) => this (fun _ => 1) (c x a) a.2.choose <| size x a
     fun v c l => .of_forall fun n i j => (a.2.choose_spec v n i j).trans (by gcongr)
   choose idx ti mi using fun σ => this (fun _ => 1) (fun i => index (S i) (resPerm (T i) σ)) 0
     (.of_forall fun _ => sizeLe_moveIndex _)
@@ -112,7 +112,7 @@ theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete
     div p := divisor (.single p 1)
     div_nonneg p := (Finsupp.single_nonneg.2 zero_le_one : 0 ≤ Finsupp.single p (1 : ℝ))
     divisorDegree_div p := (degree_divisor _).trans (by simp)
-    div_inf {p p'} h := Subtype.ext <| funext fun r : Spot K =>
+    div_inf {p p'} h := Subtype.ext <| funext fun r : Spot =>
       show min (Finsupp.single p (1 : ℝ) r) (Finsupp.single p' 1 r) = 0 by classical grind
     mat x := RingHom.mk' ⟨⟨mat x, (tm ..).eq_one ?_⟩, fun a b => (tm ..).mul (tm ..) (tm ..) ?_⟩ (add x)
     mat_congr x a b h := ?_
@@ -121,12 +121,12 @@ theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete
     index := idx
     index_one := (ti _).eq_one (.of_forall fun i => ?_)
     index_mul {J σ τ} h h' := (ti _).mul (ti _) (ti _) ((hT J).mono fun i l => ?_)
-    index_morphism _ := map_zero (divisor (K := K)) ▸ mi _ 0 (.of_forall fun _ => sizeLe_moveIndex _)
+    index_morphism _ := map_zero divisor ▸ mi _ 0 (.of_forall fun _ => sizeLe_moveIndex _)
     index_mat {J σ} x a h := (ti _).square (tm ..) (tm ..) (ti _) ?_
     gate := gate
     gate_one := (tg _).eq_one (.of_forall fun i => ?_)
     gate_mul {J γ δ} h h' := (tg _).mul (tg _) (tg _) ((hT J).mono fun i l => ?_)
-    isMorphismGate _ := map_zero (divisor (K := K)) ▸ mg _ 0 size1
+    isMorphismGate _ := map_zero divisor ▸ mg _ 0 size1
     commuteGateMatrix _ _ _ := (tg _).square (tm ..) (tm ..) (tg _) (by simp [op_mul])
     commuteGateIndex _ _ := (tg _).square (ti _) (ti _) (tg _) (by simp [op_mul])
     q := q
@@ -147,7 +147,7 @@ theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete
       simp [e, Real.exp_nonneg])) ((degree_divisor _).trans_lt (by simp [-Finsupp.single_neg]))
     change mat x a = mat x b
     simpa [this] using add x (a - b) b
-  · have e : Finsupp.linearCombination ℝ (fun p => divisor (.single p 1)) = (divisor (K := K)).toLinearMap :=
+  · have e : Finsupp.linearCombination ℝ (fun p => divisor (.single p 1)) = divisor.toLinearMap :=
       Finsupp.lhom_ext' fun p => LinearMap.ext_ring (by simp)
     exact (congrArg (IsMorphism (mat x a)) (DFunLike.congr_fun e E)).mpr (mm x a E (size x a h))
   · filter_upwards [hc x a, hc y b] with i ⟨m, e⟩ ⟨m', f⟩
@@ -178,12 +178,12 @@ theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete
     simp [e', resPerm_apply h l]
 
 omit hD hT in
-theorem exists_initialChargedBitModel_of_fibres (hD : 0 < D) (h : ∀ (T : Finset Site) (S : Finset (HeightOneSpectrum (𝓞 K))), (∃ l : ℕ, T.card = 4 ^ l) →
+theorem exists_initialChargedBitModel_of_fibres (hD : 0 < D) (h : ∀ (T : Finset Site) (S : Finset Place), (∃ l : ℕ, T.card = 4 ^ l) →
       Nonempty (Fibre T (coeffs T S) (places S) C D)) :
-    ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld K L) := by
+    ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld L) := by
   classical
   choose T l e using fun J : Finset Site => Infinite.exists_superset_card_eq J (4 ^ J.card) (Nat.lt_pow_self (by simp)).le
-  let I := Finset Site × Finset (HeightOneSpectrum (𝓞 K))
+  let I := Finset Site × Finset Place
   have : Unbounded (atTop ×ˢ atTop : Filter I) := ⟨_, tendsto_card_atTop_atTop.comp tendsto_fst⟩
   exact exists_initialGateStructure (𝒰 := .of (atTop ×ˢ atTop : Filter I)) (T := fun i => T i.1) (S := Prod.snd)
     (fun i => (nonempty_stage (h _ _ ⟨_, e _⟩).some hD).some) hD

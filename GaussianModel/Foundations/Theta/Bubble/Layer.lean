@@ -5,7 +5,7 @@ namespace GaussianFoundations.Theta.Bubble
 open Lin.Sub Finset
 open Ideles (IsRadius)
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {X : Line 𝓜} {m l k q i : ℕ} {a : K}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {X : Line 𝓜} {m l k q i : ℕ} {a : ℚ}
 
 theorem mem_obey {x} : x ∈ X.obey m l ↔ ∀ p : X.pts × Fin m, (fun _ => x p) ∈ X.mark p.1 ∧ (X.mark p.1 = ⊤ → p.2 < l → x p = 0) := by
   refine Lin.Sub.mem_inter.trans (forall_congr' fun p => ?_)
@@ -35,7 +35,7 @@ theorem exists_fits (X : Line 𝓜) (l : ℕ) (h : 0 < k) : ∃ q, ∀ Y : Line 
   generalize ⌊l * X.share⌋₊ = q at *
   constructor <;> rify <;> rw [e, ← mul_assoc, ← add_mul] <;> gcongr ?_ * _ <;> linarith
 
-def gap (X : Line 𝓜) (m k : ℕ) (a : K) (i : ℕ) : ℝ := rk (X.value m a (i + 5 * k)) - rk (X.value m a i)
+def gap (X : Line 𝓜) (m k : ℕ) (a : ℚ) (i : ℕ) : ℝ := rk (X.value m a (i + 5 * k)) - rk (X.value m a i)
 
 theorem sum_gap (X : Line 𝓜) (m k a) : ∑ i ∈ range m, gap X m k a i ≤ 5 * k := by
   have e := sum_range_add (fun i => rk (X.value m a i)) m (5 * k)
@@ -63,7 +63,7 @@ theorem exists_graded {ι : Type} [Finite ι] (lo hi : ι → L.Sub Unit) (s : F
       exact ⟨Bdl.map b, fun x m => ⟨_, h.1 x m, by simp [f]⟩, map_le_iff.2 fun x m => by simpa [f] using h' x m i⟩
     · rw [sum_insert n, Function.update_self, sum_congr rfl fun j m => by rw [Function.update_of_ne (ne j m)]]; linarith [ht_exact f b]
 
-variable [Lines 𝓜] (ρ : Kˣ)
+variable [Lines 𝓜] (ρ : ℚˣ)
 
 theorem value_le : X.value m a i ≤ X.value m a (i + k) := Lines.step_mono X m a (by gcongr; omega)
 theorem gap_nonneg : 0 ≤ gap X m k a i := sub_nonneg.2 (rk_mono value_le)
@@ -89,9 +89,9 @@ theorem gap_eq (t : m ≤ i + q) (r : a ∈ X.unmarkedPoints) : gap X m k a i = 
 
 end Fits
 
-theorem exists_low (X : Line 𝓜) {ρ r} (m : ℕ) (R : IsRadius X.pts ρ r) (p : 0 ≤ r) : ∃ B : K → ℕ → L.Sub Unit, (∀ a i, Bdl (B a i)) ∧
+theorem exists_low (X : Line 𝓜) {ρ r} (m : ℕ) (R : IsRadius X.pts ρ r) (p : 0 ≤ r) : ∃ B : ℚ → ℕ → L.Sub Unit, (∀ a i, Bdl (B a i)) ∧
     (∀ a ∈ X.unmarkedPoints, ∑ i ∈ range m, dist (B a i) (X.value m a i) ≤ 5) ∧
-    ∑ a ∈ X.unmarkedPoints, ∑ i ∈ range m, ht (B a i) ≤ Module.finrank ℚ K * r * m ^ 2 * #X.pts := by
+    ∑ a ∈ X.unmarkedPoints, ∑ i ∈ range m, ht (B a i) ≤ r * m ^ 2 * #X.pts := by
   obtain rfl | hm := m.eq_zero_or_pos
   · exact ⟨⊤, by simp⟩
   obtain e | ne := X.pts.eq_empty_or_nonempty
@@ -106,7 +106,7 @@ theorem exists_low (X : Line 𝓜) {ρ r} (m : ℕ) (R : IsRadius X.pts ρ r) (p
     have := ht_exact (X.window hl) (b α l); rw [inf_assoc, obey_inf_ker] at this; linarith
   obtain ⟨q, f⟩ := exists_fits X l one_pos
   specialize f X ne (by simp)
-  have H i : ∃ B : K → L.Sub Unit, (∀ a, Bdl (B a)) ∧ (∀ a ∈ X.unmarkedPoints, dist (X.value m a i) (B a) ≤ gap X m 1 a i) ∧
+  have H i : ∃ B : ℚ → L.Sub Unit, (∀ a, Bdl (B a)) ∧ (∀ a ∈ X.unmarkedPoints, dist (X.value m a i) (B a) ≤ gap X m 1 a i) ∧
       ∑ a ∈ X.unmarkedPoints, ht (B a) ≤ if i + q < m then ht ((S (i + q) l).map (X.window hl)) else 0 := by
     split_ifs with t; swap
     · exact ⟨⊤, by simp, fun a r => (f.gap_eq hl (not_lt.1 t) r).ge, by simp⟩

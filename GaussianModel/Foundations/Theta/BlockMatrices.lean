@@ -4,33 +4,33 @@ noncomputable section
 namespace GaussianFoundations.Theta
 open Lin.Sub
 open scoped Nat
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] (𝓜 : LargeMatrices K L) {ι κ : Type}
+variable {L : Lin} [World L] (𝓜 : LargeMatrices L) {ι κ : Type}
 
-abbrev Big (K κ ι : Type) := ∀ n : ℕ, Matrix (κ × Fin n !) (ι × Fin n !) K
+abbrev Big (κ ι : Type) := ∀ n : ℕ, Matrix (κ × Fin n !) (ι × Fin n !) ℚ
 
 def index {m N : ℕ} (i : Fin m × Fin N) : ℕ := i.1 * N + i.2
 
 open Classical in
-def block (a : Big K κ ι) (k : κ) (i : ι) : Large K :=
-  if h : (fun n => (a n).submatrix (k, ·) (i, ·)) ∈ Large K then ⟨_, h⟩ else 0
+def block (a : Big κ ι) (k : κ) (i : ι) : Large :=
+  if h : (fun n => (a n).submatrix (k, ·) (i, ·)) ∈ Large then ⟨_, h⟩ else 0
 
-theorem block_val {a : Big K κ ι} (h : Admissible a) (k i n p q) : (block a k i).1 n p q = a n (k, p) (i, q) := by
+theorem block_val {a : Big κ ι} (h : Admissible a) (k i n p q) : (block a k i).1 n p q = a n (k, p) (i, q) := by
   unfold block; split_ifs with e
   exacts [rfl, (e (h.imp fun _ h v n _ _ => h v n _ _)).elim]
 
-variable [Fintype ι] [Fintype κ] {a : Big K κ ι}
+variable [Fintype ι] [Fintype κ] {a : Big κ ι}
 
-def op (a : Big K κ ι) : (ι → L.M) →+ (κ → L.M) :=
+def op (a : Big κ ι) : (ι → L.M) →+ (κ → L.M) :=
   .mk' (fun x k => ∑ i, 𝓜.act (block a k i) (x i)) fun x y => by ext; simp [Finset.sum_add_distrib]
 
 theorem op_apply (x k) : op 𝓜 a x k = ∑ i, 𝓜.act (block a k i) (x i) := rfl
 
-def plot (a : Big K κ ι) : L.Sub (ι ⊕ κ) :=
+def plot (a : Big κ ι) : L.Sub (ι ⊕ κ) :=
   (inter fun p : κ × ι => (𝓜.graph (block a p.1 p.2)).comap (.pull (Sum.map (fun _ => p.2) fun _ => p))).map
     (.pair .fst (.of fun x k => ∑ i, x (.inr (k, i))))
 
-def image (a : Big K κ ι) (X : L.Sub ι) : L.Sub κ := (plot 𝓜 a ⊓ X.comap .fst).map .snd
-def preimage (a : Big K κ ι) (Y : L.Sub κ) : L.Sub ι := (plot 𝓜 a ⊓ Y.comap .snd).map .fst
+def image (a : Big κ ι) (X : L.Sub ι) : L.Sub κ := (plot 𝓜 a ⊓ X.comap .fst).map .snd
+def preimage (a : Big κ ι) (Y : L.Sub κ) : L.Sub ι := (plot 𝓜 a ⊓ Y.comap .snd).map .fst
 
 variable {𝓜}
 

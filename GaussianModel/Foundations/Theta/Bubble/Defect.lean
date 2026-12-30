@@ -25,8 +25,8 @@ theorem rk_le_of_rel {R : L.Sub (ι ⊕ κ)} {X : L.Sub ι} {Y : L.Sub κ} (h : 
 
 end
 
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] [Reductions L] {𝓜 : LargeMatrices K L}
-  (V : L.Div) (X : Line 𝓜) (ρ : Kˣ) (m α l : ℕ)
+variable {L : Lin} [World L] [Reductions L] {𝓜 : LargeMatrices L}
+  (V : L.Div) (X : Line 𝓜) (ρ : ℚˣ) (m α l : ℕ)
 
 def solutions : (Red V).Sub (X.pts × Fin m) := red V (fractions 𝓜 X.pts ρ m α) ⊓ red V (X.obey m l)
 
@@ -37,7 +37,7 @@ theorem defect_eq : defect V X ρ m α l = exc (solutions V X ρ m α l) (red V 
 
 theorem defect_nonneg : 0 ≤ defect V X ρ m α l := by simp [defect_eq]
 
-variable {V X ρ m α l} {p : Place K} {Δ Δ' r : ℝ} {k : ℕ}
+variable {V X ρ m α l} {p : Place} {Δ Δ' r : ℝ} {k : ℕ}
 
 theorem solutions_inf_ker (h : l + k ≤ m) : solutions V X ρ m α l ⊓ ker (X.window h) = solutions V X ρ m α (l + k) := by
   rw [solutions, solutions, ← obey_inf_ker h, (Neutral.keeps neutral_obey V _).inf_ker, inf_assoc]
@@ -46,22 +46,23 @@ theorem defect_anti (h : 0 < Δ) (le : Δ ≤ Δ') : defect (Δ' • 𝓜.div p)
   simp only [defect, solutions, rk_inf_red (posDiv_prime 𝓜.toPrimeDivisors p h), rk_inf_red (posDiv_prime 𝓜.toPrimeDivisors p (h.trans_le le))]
   grw [distAt_smul_mono _ _ (𝓜.div_nonneg p) h le]
 
-theorem sum_defect (R : IsRadius X.pts ρ r) (r0 : 0 ≤ r) (t : α ≤ m) (S : Finset (Place K)) (Δ : Place K → ℝ) (h : ∀ p ∈ S, 0 < Δ p) :
-    ∑ p ∈ S, Δ p * defect (Δ p • 𝓜.div p) X ρ m α l ≤ Module.finrank ℚ K * r * m ^ 2 * #X.pts := by
-  have H := liouville 𝓜.toPrimeDivisors (s := S.map .some) (Δ := (·.elim 0 Δ)) (by simpa using fun p m => (h p m).le)
-    (bundle_fractions 𝓜 (α := α) (ρ : K)) (neutral_obey (X := X) (m := m) (l := l)).1
+theorem sum_defect (R : IsRadius X.pts ρ r) (r0 : 0 ≤ r) (t : α ≤ m) (S : Finset Place) (Δ : Place → ℝ) (h : ∀ p ∈ S, 0 < Δ p) :
+    ∑ p ∈ S, Δ p * defect (Δ p • 𝓜.div p) X ρ m α l ≤ r * m ^ 2 * #X.pts := by
+  have H := liouville 𝓜.toPrimeDivisors (s := S.map .some) (Δ := (·.elim 0 Δ))
+    (fun v hv => by obtain ⟨p, m, rfl⟩ := mem_map.1 hv; exact (h p m).le)
+    (bundle_fractions 𝓜 (α := α) (ρ : ℚ)) (neutral_obey (X := X) (m := m) (l := l)).1
   rw [sum_map, neutral_obey.2, sum_congr rfl (g := fun p => 2 * (Δ p * defect (Δ p • 𝓜.div p) X ρ m α l)) fun p m => ?_, ← mul_sum] at H
   · linarith [ht_fractions 𝓜 R r0 t]
   · rw [defect, solutions, rk_inf_red (posDiv_prime _ _ (h p m))]; simp; ring
 
-theorem defect_radius {ρ' : Kˣ} (h : 0 < Δ) (e : p.valuation K ρ' = p.valuation K ρ) :
+theorem defect_radius {ρ' : ℚˣ} (h : 0 < Δ) (e : Rat.padicValuation p.1 (ρ' : ℚ) = Rat.padicValuation p.1 (ρ : ℚ)) :
     defect (Δ • 𝓜.div p) X ρ m α l ≤ defect (Δ • 𝓜.div p) X ρ' m α l := by
-  have o (u : K) : ∀ x ∈ X.obey m l, op 𝓜 (rescale X.pts m u) x ∈ X.obey m l := fun x o => mem_obey.2 fun a => by
+  have o (u : ℚ) : ∀ x ∈ X.obey m l, op 𝓜 (rescale X.pts m u) x ∈ X.obey m l := fun x o => mem_obey.2 fun a => by
     have o := mem_obey.1 o a
     rw [op_rescale]; exact ⟨act_mem (X.off _) _ o.1, fun t lt => by rw [o.2 t lt, map_zero]⟩
-  have f (ρ ρ' : Kˣ) : ∀ x ∈ fractions 𝓜 X.pts ρ m α, op 𝓜 (rescale X.pts m (ρ' / ρ : K)) x ∈ fractions 𝓜 X.pts ρ' m α := fun x h => by
-    simpa using rescale_mem 𝓜 (ρ' / ρ : K) _ h
-  have H (u : K) (e : p.valuation K u = 1) := reduces 𝓜 (p := p) (admissible_rescale (T := X.pts) (m := m) u)
+  have f (ρ ρ' : ℚˣ) : ∀ x ∈ fractions 𝓜 X.pts ρ m α, op 𝓜 (rescale X.pts m (ρ' / ρ : ℚ)) x ∈ fractions 𝓜 X.pts ρ' m α := fun x h => by
+    simpa using rescale_mem 𝓜 (ρ' / ρ : ℚ) _ h
+  have H (u : ℚ) (e : Rat.padicValuation p.1 u = 1) := reduces 𝓜 (p := p) (admissible_rescale (T := X.pts) (m := m) u)
     (fun n a b => by obtain rfl | n := eq_or_ne a b <;> simp [rescale, *]) h
   obtain ⟨u, r⟩ := H (ρ' / ρ) (by simp [e])
   obtain ⟨v, s⟩ := H (ρ' / ρ)⁻¹ (by simp [e])

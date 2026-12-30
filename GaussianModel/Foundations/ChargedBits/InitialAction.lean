@@ -7,10 +7,10 @@ open Equiv MeasureTheory Filter
 def IsMorphism {L : Lin} [Ranked L] [Degrees L] (a : AddMonoid.End L.M) (D : L.Div) : Prop :=
   ∃ G : L.Sub (Unit ⊕ Unit), (∀ x, x ∈ G ↔ a (x (.inl ())) = x (.inr ())) ∧ Bdl G ∧ 0 ≤ deg (Sum.elim (fun _ => 0) fun _ => D) G
 
-structure FirstWorld (K : Type) [Field K] [NumberField K] (L : Lin) [Ranked L] [Degrees L] extends PrimeDivisors L (Spot K) where
-  mat : Site → Large K →+* AddMonoid.End L.M
-  mat_congr (s) {a b : Large K} : (∀ᶠ n in atTop, a.1 n = b.1 n) → mat s a = mat s b
-  mat_morphism (s) {a : Large K} {D} : SizeLe a.1 D → IsMorphism (mat s a) (Finsupp.linearCombination ℝ div D)
+structure FirstWorld (L : Lin) [Ranked L] [Degrees L] extends PrimeDivisors L Spot where
+  mat : Site → Large →+* AddMonoid.End L.M
+  mat_congr (s) {a b : Large} : (∀ᶠ n in atTop, a.1 n = b.1 n) → mat s a = mat s b
+  mat_morphism (s) {a : Large} {D} : SizeLe a.1 D → IsMorphism (mat s a) (Finsupp.linearCombination ℝ div D)
   mat_mat {s t} (a b) : s ≠ t → Commute (mat s a) (mat t b)
   index : Perm Site → AddMonoid.End L.M
   index_one : index 1 = 1
@@ -35,6 +35,6 @@ structure FirstWorld (K : Type) [Field K] [NumberField K] (L : Lin) [Ranked L] [
     (∀ s, η s = ξ (σ s)) → ∀ x ∈ q ξ t, (fun i => gate γ (x i)) ∈ q η t
 
 class FirstChargedBitModelsExist : Prop where
-  out (K : Type) [Field K] [NumberField K] : ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld K L)
+  out : ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld L)
 
 end GaussianFoundations

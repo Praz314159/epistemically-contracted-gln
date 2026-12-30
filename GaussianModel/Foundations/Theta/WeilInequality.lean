@@ -4,10 +4,10 @@ noncomputable section
 namespace GaussianFoundations.Theta
 open Filter Topology MeasureTheory
 open Ideles hiding Class
-variable {K : Type} [Field K] [NumberField K] [PrimeFacts K]
+variable [PrimeFacts]
 
 theorem weilBound_of_flows
-    (H : ∀ N ≠ 0, ∃ (Z : Flow) (q : Onto K Z), (primes q (.refl _)).WeilInequality ∧ ∀ u, q.map u = 1 → u ∈ U K N) : WeilBound K := by
+    (H : ∀ N ≠ 0, ∃ (Z : Flow) (q : Onto Z), (primes q (.refl _)).WeilInequality ∧ ∀ u, q.map u = 1 → u ∈ U N) : WeilBound := by
   intro χ ε e
   obtain ⟨N, n, h⟩ := exists_U_le_ker χ
   obtain ⟨Z, q, weil, ker⟩ := H N n

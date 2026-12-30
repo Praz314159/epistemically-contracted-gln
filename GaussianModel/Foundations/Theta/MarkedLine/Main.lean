@@ -5,9 +5,9 @@ noncomputable section
 namespace GaussianFoundations.Theta.Jet
 open Lin.Sub Finset
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {f : Pol 𝓜} {X : Line 𝓜} {k l m α D : ℕ} {a ρ : K}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {f : Pol 𝓜} {X : Line 𝓜} {k l m α D : ℕ} {a ρ : ℚ}
 
-theorem mult_iff_jets (S : Finset K) (m α) (hρ : ρ ≠ 0) : f ∈ mult (T a ^ l) ↔ ∀ k < l, (aff a ρ • unit S m α a • f).val k = 0 := by
+theorem mult_iff_jets (S : Finset ℚ) (m α) (hρ : ρ ≠ 0) : f ∈ mult (T a ^ l) ↔ ∀ k < l, (aff a ρ • unit S m α a • f).val k = 0 := by
   obtain ⟨U, -, e⟩ := exists_inv (unit_spec S m α a).1 l
   rw [← mult_iff_jet hρ]
   exact ⟨Submodule.smul_mem _ _, fun h => by simpa using sub_mem (Submodule.smul_mem _ U h) (inv_smul_sub e f)⟩

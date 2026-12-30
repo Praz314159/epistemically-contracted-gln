@@ -9,28 +9,28 @@ noncomputable section
 namespace GaussianFoundations.Theta
 open Filter
 open Ideles hiding Class
-variable {K : Type} [Field K] [NumberField K] [PrimeFacts K]
+variable [PrimeFacts]
 variable {L : Lin} [World L] {C : ℝ} {P : Type} {N : ℕ} [HasLimits]
 
-theorem exists_code (𝓜 : LargeMatrices K L) (H : Marks.HasCharges L C) (n : N ≠ 0) (e : P ≃ DegOne K) :
-    ∃ (c : ℕ → ℝ) (L' : Lin) (_ : World L') (Λ : ModelUltralimit (.of atTop) (fun _ => L) c L') (Z : Flow) (q : Onto K Z) (A : Code L' (primes q e)),
-      Z.Lie ∧ A.Lipschitz ∧ A.Faithful ∧ (∀ n p, Λ.term n (A.div p) = c n • 𝓜.div (some (e p).1)) ∧ ∀ u, q.map u = 1 → u ∈ U K N := by
+theorem exists_code (𝓜 : LargeMatrices L) (H : Marks.HasCharges L C) (n : N ≠ 0) (e : P ≃ Place) :
+    ∃ (c : ℕ → ℝ) (L' : Lin) (_ : World L') (Λ : ModelUltralimit (.of atTop) (fun _ => L) c L') (Z : Flow) (q : Onto Z) (A : Code L' (primes q e)),
+      Z.Lie ∧ A.Lipschitz ∧ A.Faithful ∧ (∀ n p, Λ.term n (A.div p) = c n • 𝓜.div (some (e p))) ∧ ∀ u, q.map u = 1 → u ∈ U N := by
   obtain ⟨_, B⟩ := exists_bubbles 𝓜
   have := Marks.marksSeparate 𝓜 B H
   obtain ⟨c, h, p⟩ := ((exists_faithful B n e).and (eventually_ge_atTop 1)).exists
   obtain ⟨L', _, ⟨Λ⟩⟩ := HasLimits.out _ (fun _ => L) c (Ultrafilter.of_le atTop) fun n => one_pos.trans_le (p n)
   exact ⟨c, L', _, Λ, h Λ⟩
 
-variable (K) [ChargedBitModelsExist]
+variable [ChargedBitModelsExist]
 
-theorem exists_code_of_level (n : N ≠ 0) : ∃ (L : Lin) (_ : World L) (Z : Flow) (q : Onto K Z) (A : Code L (primes q (.refl _))),
-    Z.Lie ∧ A.Lipschitz ∧ A.Faithful ∧ ∀ u, q.map u = 1 → u ∈ U K N := by
-  obtain ⟨L, _, 𝓜, C, H⟩ := ChargedBitModelsExist.out K
+theorem exists_code_of_level (n : N ≠ 0) : ∃ (L : Lin) (_ : World L) (Z : Flow) (q : Onto Z) (A : Code L (primes q (.refl _))),
+    Z.Lie ∧ A.Lipschitz ∧ A.Faithful ∧ ∀ u, q.map u = 1 → u ∈ U N := by
+  obtain ⟨L, _, 𝓜, C, H⟩ := ChargedBitModelsExist.out
   obtain ⟨c, L', _, Λ, Z, q, A, lie, lip, f, -, ker⟩ := exists_code 𝓜 H n (.refl _)
   exact ⟨L', _, Z, q, A, lie, lip, f, ker⟩
 
-theorem weilBound [CodesGiveWeil] : WeilBound K := weilBound_of_flows fun N n => by
-  obtain ⟨L, _, Z, q, A, lie, lip, f, ker⟩ := exists_code_of_level K n
+theorem weilBound [CodesGiveWeil] : WeilBound := weilBound_of_flows fun N n => by
+  obtain ⟨L, _, Z, q, A, lie, lip, f, ker⟩ := exists_code_of_level n
   have := q.isMulCommutative
   exact ⟨Z, q, CodesGiveWeil.out A lie (independent_primes q _ ker) lip f, ker⟩
 

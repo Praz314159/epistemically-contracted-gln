@@ -5,12 +5,12 @@ import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.NumberTheory.Chebyshev
-import GaussianModel.Foundations.Ideles.FiniteCompletions
+import GaussianModel.Foundations.Ideles.Boxes
 import GaussianModel.Foundations.Hecke.Measures
 
 noncomputable section
 namespace GaussianFoundations.HeckeCharacters₂
-open NumberField Ideles Filter Topology MeasureTheory Set Complex
+open Ideles Filter Topology MeasureTheory Set Complex
 open scoped Classical
 
 theorem exists_linear {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -24,174 +24,146 @@ theorem exists_linear {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     ⟨by simp, by ext1 y; simp [e, f.map_add_eq_mul]⟩
   exact eq_add_of_sub_eq' congr($this y)
 
-def normChar (τ : ℝ) : Class ℚ →ₜ* Circle :=
+def normChar (τ : ℝ) : Class →ₜ* Circle :=
   ⟨.mk' (fun z => Circle.exp (τ * pos z)) (by simp [mul_add]),
     Circle.exp.continuous.comp (continuous_pos.const_mul τ)⟩
 
 @[simp]
-theorem normChar_coe (τ : ℝ) (z : Class ℚ) : normChar τ z = Circle.exp (τ * pos z) := rfl
+theorem normChar_coe (τ : ℝ) (z : Class) : normChar τ z = Circle.exp (τ * pos z) := rfl
 
-theorem normChar_apply (τ : ℝ) (z : Class ℚ) :
+theorem normChar_apply (τ : ℝ) (z : Class) :
     (normChar τ z : ℂ) = exp (τ * I * pos z) :=
   (Circle.coe_exp _).trans (by simp [mul_right_comm])
 
-theorem normChar_primeClass (τ : ℝ) (v : Place ℚ) :
-    (normChar τ (primeClass v) : ℂ) = (pnorm v : ℂ) ^ (τ * I) := by
+theorem normChar_primeClass (τ : ℝ) (p : Place) :
+    (normChar τ (primeClass p) : ℂ) = (pnorm p : ℂ) ^ (τ * I) := by
   rw [normChar_apply, pos_primeClass,
-    cpow_def_of_ne_zero (Nat.cast_ne_zero.2 (one_lt_pnorm v).ne_bot), natCast_log, mul_comm]
+    cpow_def_of_ne_zero (Nat.cast_ne_zero.2 (one_lt_pnorm p).ne_bot), natCast_log, mul_comm]
 
-private theorem norm_nat_eq_zpow (v : Place ℚ) {n : ℕ} (hn : n ≠ 0) :
-    ‖(n : v.adicCompletion ℚ)‖ = (pnorm v : ℝ) ^ (-(n.factorization (pnorm v) : ℤ)) := by
-  let p := pnorm v
-  let k := n.factorization p
-  have hmem (j : ℕ) : (n : 𝓞 ℚ) ∈ v.asIdeal ^ j ↔ p ^ j ∣ n := by
-    rw [asIdeal_eq_span_natGenerator, ← pnorm_eq_natGenerator, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton]
-    refine ⟨fun h => Int.ofNat_dvd.1 ?_, fun ⟨c, hc⟩ => ⟨c, by rw [hc]; push_cast; ring⟩⟩
-    simpa using map_dvd (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)) h
-  obtain ⟨m, hm⟩ := exists_norm_eq_zpow (v := v) (y := (n : v.adicCompletion ℚ))
-    (Nat.cast_ne_zero.2 hn)
-  have hle : ‖(n : v.adicCompletion ℚ)‖ ≤ (p : ℝ)⁻¹ ^ k := by
-    simpa using (norm_le_pow_iff v (n : 𝓞 ℚ) k).2 ((hmem k).2 (Nat.ordProj_dvd n p))
-  have hnot : ¬‖(n : v.adicCompletion ℚ)‖ ≤ (p : ℝ)⁻¹ ^ (k + 1) := fun h =>
-    Nat.pow_succ_factorization_not_dvd hn (prime_pnorm v)
-      ((hmem (k + 1)).1 ((norm_le_pow_iff v (n : 𝓞 ℚ) (k + 1)).1 (by simpa using h)))
-  have hm1 : m ≤ -(k : ℤ) :=
-    (zpow_le_zpow_iff_right₀ (one_lt_pnorm' v)).1 <| by
-      simpa [hm, inv_pow, ← zpow_natCast, ← zpow_neg] using hle
-  have hm2 : ¬m ≤ -((k + 1 : ℕ) : ℤ) := fun h => hnot <| by
-    rw [hm, inv_pow, ← zpow_natCast, ← zpow_neg]
-    exact (zpow_le_zpow_iff_right₀ (one_lt_pnorm' v)).2 h
-  have hmeq : m = -(k : ℤ) := by omega
-  simpa [hmeq] using hm
+private theorem norm_nat_eq_zpow (p : Place) {n : ℕ} (hn : n ≠ 0) :
+    ‖(n : ℚ_[p.1])‖ = (pnorm p : ℝ) ^ (-(n.factorization p.1 : ℤ)) := by
+  rw [Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.2 hn), Padic.valuation_natCast,
+    ← Nat.factorization_def n p.2]
 
-private theorem norm_nat_eq_one_of_not_dvd (v : Place ℚ) {m : ℕ} (h : ¬(pnorm v ∣ m)) :
-    ‖(m : v.adicCompletion ℚ)‖ = 1 := by
-  have hm : m ≠ 0 := fun e => h (e ▸ dvd_zero _)
-  rw [norm_nat_eq_zpow v hm, Nat.factorization_eq_zero_of_not_dvd h]
-  simp
+private theorem norm_nat_eq_one_of_not_dvd (p : Place) {m : ℕ} (h : ¬(p.1 ∣ m)) :
+    ‖(m : ℚ_[p.1])‖ = 1 :=
+  Padic.norm_natCast_eq_one_iff.2 (p.2.coprime_iff_not_dvd.2 h)
+
+private def natIdele (a : ℕ) (ha : 0 < a) : Idele :=
+  diag (.mk0 (a : ℚ) (Nat.cast_ne_zero.2 ha.ne')) * realIdele (Real.log a) *
+    ∏ p ∈ (finite_pnorm_le a).toFinset, primeIdele p ^ (-(a.factorization p.1 : ℤ))
+
+private theorem ev_natIdele (a : ℕ) (ha : 0 < a) (p : Place) :
+    ev p (natIdele a ha).1 = (a : ℚ_[p.1]) * (p.1 : ℚ_[p.1]) ^ (-(a.factorization p.1 : ℤ)) := by
+  let S := (finite_pnorm_le a).toFinset
+  have hprod : ev p (∏ q ∈ S, primeIdele q ^ (-(a.factorization q.1 : ℤ))).1 =
+      (p.1 : ℚ_[p.1]) ^ (-(a.factorization p.1 : ℤ)) := by
+    rw [Units.coe_prod, map_prod]
+    by_cases hp : p ∈ S
+    · rw [Finset.prod_eq_single p]
+      · simp
+      · intro q _ hne; simp [ev_primeIdele_ne hne.symm]
+      · exact fun h => absurd hp h
+    · have hndvd : ¬(p.1 ∣ a) := fun hd => hp <|
+        (finite_pnorm_le a).mem_toFinset.2 (mod_cast Nat.le_of_dvd ha hd)
+      rw [Nat.factorization_eq_zero_of_not_dvd hndvd, Nat.cast_zero, neg_zero, zpow_zero]
+      exact Finset.prod_eq_one fun q hq => by
+        have hne : p ≠ q := fun e => hp (e ▸ hq)
+        simp [ev_primeIdele_ne hne]
+  dsimp only [S] at hprod
+  simp only [natIdele, Units.val_mul, map_mul, diag_val, ev_algebraMap, Units.val_mk0,
+    Rat.cast_natCast, ev_realIdele, mul_one, hprod]
+
+private theorem arch_natIdele (a : ℕ) (ha : 0 < a) : arch (natIdele a ha).1 = 1 := by
+  simp only [natIdele, Units.val_mul, Units.coe_prod, map_mul, map_prod, diag_val, arch_algebraMap,
+    Units.val_mk0, Rat.cast_natCast, arch_realIdele, Real.exp_neg, Real.exp_log (Nat.cast_pos.2 ha)]
+  have hprod : ∏ p ∈ (finite_pnorm_le a).toFinset, arch (primeIdele p ^ (-(a.factorization p.1 : ℤ))).1 = 1 :=
+    Finset.prod_eq_one fun p _ => by
+      have : arch (primeIdele p ^ (-(a.factorization p.1 : ℤ))).1 = arch (primeIdele p).1 ^ (-(a.factorization p.1 : ℤ)) := by
+        change ((Units.map arch.toMonoidHom (primeIdele p ^ _)) : ℝ) = _
+        rw [map_zpow, Units.val_zpow_eq_zpow_val]; rfl
+      rw [this, arch_primeIdele, one_zpow]
+  rw [hprod, mul_one, mul_inv_cancel₀ (Nat.cast_ne_zero.2 ha.ne')]
+
+private theorem norm_ev_natIdele (a : ℕ) (ha : 0 < a) (p : Place) : ‖ev p (natIdele a ha).1‖ = 1 := by
+  rw [ev_natIdele, norm_mul, norm_nat_eq_zpow p ha.ne', norm_zpow, Padic.norm_p, inv_zpow', neg_neg,
+    ← zpow_add₀ (pnorm_pos p).ne', neg_add_cancel, zpow_zero]
 
 private theorem mem_level_of_modEq {N a : ℕ} [NeZero N] (ha : 0 < a) (hmod : (a : ZMod N) = 1) :
-    diag (.mk0 (a : ℚ) (Nat.cast_ne_zero.2 ha.ne')) * realIdele ℚ (Real.log a) *
-      ∏ v ∈ (finite_pnorm_le ℚ a).toFinset,
-        primeIdele v.1 ^ (-(a.factorization (pnorm v.1) : ℤ)) ∈ level ℚ N := by
-  let ua : ℚˣ := .mk0 (a : ℚ) (Nat.cast_ne_zero.2 ha.ne')
-  let S := (finite_pnorm_le ℚ a).toFinset
-  let P : Idele ℚ := ∏ v ∈ S, primeIdele v.1 ^ (-(a.factorization (pnorm v.1) : ℤ))
-  have hfinP (v : Place ℚ) :
-      fin v P = fin v (primeIdele v) ^ (-(a.factorization (pnorm v) : ℤ)) := by
-    rw [map_prod]
-    by_cases hv : ⟨v, prime_pnorm v⟩ ∈ S
-    · rw [Finset.prod_eq_single ⟨v, prime_pnorm v⟩]
-      · simp
-      · intro w _ hne
-        rw [map_zpow, primeIdele, fin_ne (fun e => hne (Subtype.ext e.symm)), one_zpow]
-      · exact fun h => absurd hv h
-    · have hndvd : ¬(pnorm v ∣ a) := fun hd => hv <|
-        (finite_pnorm_le ℚ a).mem_toFinset.2 (mod_cast Nat.le_of_dvd ha hd)
-      rw [Nat.factorization_eq_zero_of_not_dvd hndvd, Nat.cast_zero, neg_zero, zpow_zero]
-      refine Finset.prod_eq_one fun w hw => ?_
-      have hne : v ≠ w.1 := fun e => hv ((Subtype.ext e : (⟨v, prime_pnorm v⟩ : DegOne ℚ) = w) ▸ hw)
-      rw [map_zpow, primeIdele, fin_ne hne, one_zpow]
-  have hnorm (v : Place ℚ) : ‖(fin v (diag ua * realIdele ℚ (Real.log a) * P)).1‖ = 1 := by
-    simp only [map_mul, fin_realIdele, mul_one, Units.val_mul, norm_mul, hfinP v,
-      Units.val_zpow_eq_zpow_val, norm_zpow]
-    have ha_val : (fin v (diag ua)).1 = (a : v.adicCompletion ℚ) := by simp [fin_diag, ua]
-    rw [ha_val, fin_eq_ev, norm_ev_primeIdele, norm_nat_eq_zpow v ha.ne', inv_zpow', neg_neg,
-      ← zpow_add₀ (pnorm_pos v).ne', neg_add_cancel, zpow_zero]
-  refine ⟨fun w => ?_, fun v => ⟨hnorm v, ?_⟩⟩
-  · apply Units.ext
-    apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-    simp only [map_mul, map_prod, map_zpow, inf_primeIdele, one_zpow, Finset.prod_const_one,
-      mul_one, Units.val_mul, map_one]
-    rw [inf_realIdele, Module.finrank_self, Nat.cast_one, div_one, Real.exp_neg,
-      Real.exp_log (Nat.cast_pos.2 ha)]
-    have hdiag : InfinitePlace.Completion.extensionEmbedding w (inf w (diag ua)).1 = (a : ℂ) := by
-      simp [inf_diag, ua]
-    rw [hdiag]
-    push_cast
-    exact (mul_inv_cancel₀ (Nat.cast_ne_zero.2 ha.ne')).trans (map_one _).symm
-  · by_cases hd : pnorm v ∣ N
-    · have hdvdN : N ∣ a - 1 := by
-        rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub ha, hmod, Nat.cast_one, sub_self]
-      have hndvd : ¬(pnorm v ∣ a) := fun da => by
-        have d2 : pnorm v ∣ a - (a - 1) := Nat.dvd_sub da (hd.trans hdvdN)
-        have h1 : a - (a - 1) = 1 := by omega
-        exact (prime_pnorm v).not_dvd_one (h1 ▸ d2)
-      have hval : (fin v (diag ua * realIdele ℚ (Real.log a) * P)).1 =
-          (a : v.adicCompletion ℚ) := by
-        simp [map_mul, fin_realIdele, hfinP v, Nat.factorization_eq_zero_of_not_dvd hndvd,
-          fin_diag, ua]
-      rw [hval, show (a : v.adicCompletion ℚ) - 1 = ((a - 1 : ℕ) : v.adicCompletion ℚ) by
-        rw [Nat.cast_sub ha, Nat.cast_one]]
-      exact norm_nat_le_of_dvd v hdvdN
-    · rw [norm_nat_eq_one_of_not_dvd v hd]
-      exact (norm_sub_le_max _ _).trans (max_le (hnorm v).le (by simp))
+    natIdele a ha ∈ level N := by
+  refine ⟨arch_natIdele a ha, fun p => ⟨norm_ev_natIdele a ha p, ?_⟩⟩
+  by_cases hd : p.1 ∣ N
+  · have hdvdN : N ∣ a - 1 := by
+      rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub ha, hmod, Nat.cast_one, sub_self]
+    have hndvd : ¬(p.1 ∣ a) := fun da => by
+      have d2 : p.1 ∣ a - (a - 1) := Nat.dvd_sub da (hd.trans hdvdN)
+      have h1 : a - (a - 1) = 1 := by omega
+      exact p.2.not_dvd_one (h1 ▸ d2)
+    rw [ev_natIdele, Nat.factorization_eq_zero_of_not_dvd hndvd, Nat.cast_zero, neg_zero, zpow_zero,
+      mul_one, show (a : ℚ_[p.1]) - 1 = ((a - 1 : ℕ) : ℚ_[p.1]) by rw [Nat.cast_sub ha, Nat.cast_one]]
+    exact norm_nat_le_of_dvd p hdvdN
+  · rw [norm_nat_eq_one_of_not_dvd p hd, sub_eq_add_neg]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (norm_ev_natIdele a ha p).le (by simp))
 
-theorem exists_dirichletCharacter [Facts ℚ] (χ : Class ℚ →ₜ* Circle) :
+theorem exists_dirichletCharacter [Facts] (χ : Class →ₜ* Circle) :
     ∃ (N : ℕ) (_ : NeZero N) (ψ : DirichletCharacter ℂ N) (τ : ℝ),
-      (∀ v : Place ℚ, ¬(pnorm v ∣ N) →
-        (χ (primeClass v) : ℂ) = ψ (pnorm v) * (pnorm v : ℂ) ^ (τ * I)) ∧
+      (∀ p : Place, ¬(pnorm p ∣ N) →
+        (χ (primeClass p) : ℂ) = ψ (pnorm p) * (pnorm p : ℂ) ^ (τ * I)) ∧
       (ψ = 1 ↔ χ = normChar τ) ∧
-      (ψ = 1 ↔ ∀ z : Class ℚ, pos z = 0 → χ z = 1) := by
+      (ψ = 1 ↔ ∀ z : Class, pos z = 0 → χ z = 1) := by
   obtain ⟨l, hl⟩ := exists_linear
-    ⟨fun t => χ (real ℚ t), by simp, by simp [real_add]⟩
+    ⟨fun t => χ (real t), by simp, by simp [real_add]⟩
     (χ.continuous.comp continuous_real)
-  have hl' (t : ℝ) : χ (real ℚ t) = Circle.exp (l t) := hl t
+  have hl' (t : ℝ) : χ (real t) = Circle.exp (l t) := hl t
   let τ : ℝ := l 1
-  let χ₀ : Class ℚ →ₜ* Circle := χ * (normChar τ)⁻¹
-  have hχ₀_real (t : ℝ) : χ₀ (real ℚ t) = 1 := by
-    change χ (real ℚ t) * (normChar τ (real ℚ t))⁻¹ = 1
+  let χ₀ : Class →ₜ* Circle := χ * (normChar τ)⁻¹
+  have hχ₀_real (t : ℝ) : χ₀ (real t) = 1 := by
+    change χ (real t) * (normChar τ (real t))⁻¹ = 1
     rw [mul_inv_eq_one, hl' t, normChar_coe, pos_real]
     exact congrArg Circle.exp (by simpa [τ, mul_comm] using l.map_smul t 1)
-  have hχ_eq (z : Class ℚ) : χ z = χ₀ z * normChar τ z := by
+  have hχ_eq (z : Class) : χ z = χ₀ z * normChar τ z := by
     change χ z = χ z * (normChar τ z)⁻¹ * normChar τ z
     simp
   obtain ⟨N, hN, hker⟩ := Facts.exists_U_le_ker χ₀
   haveI : NeZero N := ⟨hN⟩
   let F (m : ℕ) : Circle :=
-    ∏ v ∈ (finite_pnorm_le ℚ m).toFinset, χ₀ (primeClass v.1) ^ m.factorization (pnorm v.1)
-  have hF_sub {x : ℕ} (hx : x ≠ 0) {S : Finset (DegOne ℚ)}
-      (hS : (finite_pnorm_le ℚ x).toFinset ⊆ S) :
-      F x = ∏ v ∈ S, χ₀ (primeClass v.1) ^ x.factorization (pnorm v.1) := by
-    refine Finset.prod_subset hS fun v _ hv => ?_
-    have hndvd : ¬(pnorm v.1 ∣ x) := fun hd => hv <|
-      (finite_pnorm_le ℚ x).mem_toFinset.2 (mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hx) hd)
+    ∏ p ∈ (finite_pnorm_le m).toFinset, χ₀ (primeClass p) ^ m.factorization p.1
+  have hF_sub {x : ℕ} (hx : x ≠ 0) {S : Finset Place}
+      (hS : (finite_pnorm_le x).toFinset ⊆ S) :
+      F x = ∏ p ∈ S, χ₀ (primeClass p) ^ x.factorization p.1 := by
+    refine Finset.prod_subset hS fun p _ hp => ?_
+    have hndvd : ¬(p.1 ∣ x) := fun hd => hp <|
+      (finite_pnorm_le x).mem_toFinset.2 (mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hx) hd)
     simp [Nat.factorization_eq_zero_of_not_dvd hndvd]
   have hF_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) : F (a * b) = F a * F b := by
     have hmono {x y : ℕ} (hxy : x ≤ y) :
-        (finite_pnorm_le ℚ (x : ℝ)).toFinset ⊆ (finite_pnorm_le ℚ (y : ℝ)).toFinset := fun v hv => by
-      have hv' : (pnorm v.1 : ℝ) ≤ x := (finite_pnorm_le ℚ _).mem_toFinset.1 hv
-      exact (finite_pnorm_le ℚ _).mem_toFinset.2 (hv'.trans (Nat.cast_le.2 hxy))
+        (finite_pnorm_le (x : ℝ)).toFinset ⊆ (finite_pnorm_le (y : ℝ)).toFinset := fun p hp => by
+      have hp' : (p.1 : ℝ) ≤ x := (finite_pnorm_le _).mem_toFinset.1 hp
+      exact (finite_pnorm_le _).mem_toFinset.2 (hp'.trans (Nat.cast_le.2 hxy))
     rw [hF_sub ha (hmono (Nat.le_mul_of_pos_right a (Nat.pos_of_ne_zero hb))),
       hF_sub hb (hmono (Nat.le_mul_of_pos_left b (Nat.pos_of_ne_zero ha))),
       ← Finset.prod_mul_distrib]
     dsimp only [F]
-    refine Finset.prod_congr rfl fun v _ => ?_
+    refine Finset.prod_congr rfl fun p _ => ?_
     rw [Nat.factorization_mul ha hb, Finsupp.add_apply, pow_add]
-  have hF_prime (v : Place ℚ) : F (pnorm v) = χ₀ (primeClass v) := by
+  have hF_prime (p : Place) : F p.1 = χ₀ (primeClass p) := by
     dsimp only [F]
-    rw [Finset.prod_eq_single ⟨v, prime_pnorm v⟩]
-    · rw [(prime_pnorm v).factorization_self, pow_one]
-    · intro w _ hne
-      have hne' : pnorm w.1 ≠ pnorm v := fun e => hne (Subtype.ext (pnorm_rat_injective e))
-      have hndvd : ¬(pnorm w.1 ∣ pnorm v) := fun hd =>
-        hne' (((prime_pnorm v).dvd_iff_eq w.2.ne_one).1 hd).symm
+    rw [Finset.prod_eq_single p]
+    · rw [p.2.factorization_self, pow_one]
+    · intro q _ hne
+      have hne' : q.1 ≠ p.1 := fun e => hne (Subtype.ext e)
+      have hndvd : ¬(q.1 ∣ p.1) := fun hd => hne' ((p.2.dvd_iff_eq q.2.ne_one).1 hd).symm
       rw [Nat.factorization_eq_zero_of_not_dvd hndvd, pow_zero]
     · intro h
       rw [Set.Finite.mem_toFinset] at h
-      exact (h (show (pnorm v : ℝ) ≤ pnorm v from le_rfl)).elim
+      exact (h (show (p.1 : ℝ) ≤ p.1 from le_rfl)).elim
   have hF_mod1 {a : ℕ} (ha : 0 < a) (hmod : (a : ZMod N) = 1) : F a = 1 := by
-    have hy := hker _ ⟨_, mem_level_of_modEq ha hmod, rfl⟩
-    simp only [QuotientGroup.mk'_apply, QuotientGroup.mk_mul, QuotientGroup.mk_prod,
-      QuotientGroup.mk_zpow, map_mul, map_prod, map_zpow] at hy
-    have hdiag : ((diag (.mk0 (a : ℚ) (Nat.cast_ne_zero.2 ha.ne')) : Idele ℚ) : Class ℚ) = 1 :=
-      (QuotientGroup.eq_one_iff _).2 ⟨_, rfl⟩
-    rw [hdiag, map_one, one_mul,
-      show ((realIdele ℚ (Real.log a) : Idele ℚ) : Class ℚ) = real ℚ (Real.log a) from rfl,
-      hχ₀_real, one_mul] at hy
-    have hprod : ∏ v ∈ (finite_pnorm_le ℚ a).toFinset,
-        (χ₀ (primeClass v.1) ^ a.factorization (pnorm v.1))⁻¹ = 1 := by
+    have hy : χ₀ (toClass (natIdele a ha)) = 1 :=
+      hker _ (U_eq_map_level N ▸ ⟨_, mem_level_of_modEq ha hmod, rfl⟩)
+    simp only [natIdele, map_mul, map_prod, map_zpow, toClass_diag, one_mul,
+      toClass_realIdele, hχ₀_real] at hy
+    have hprod : ∏ p ∈ (finite_pnorm_le a).toFinset,
+        (χ₀ (primeClass p) ^ a.factorization p.1)⁻¹ = 1 := by
       simpa only [zpow_neg, zpow_natCast, primeClass] using hy
     rwa [Finset.prod_inv_distrib, inv_eq_one] at hprod
   let rep (u : (ZMod N)ˣ) : ℕ := u.val.val + N
@@ -225,56 +197,78 @@ theorem exists_dirichletCharacter [Facts ℚ] (χ : Class ℚ →ₜ* Circle) :
         · rw [hrep_cast]; exact Units.isUnit _
         · simp [hrep_cast] }
   let ψ : DirichletCharacter ℂ N := MulChar.ofUnitHom g
-  have hψ_prime (v : Place ℚ) (hnd : ¬(pnorm v ∣ N)) :
-      ψ (pnorm v) = (χ₀ (primeClass v) : ℂ) := by
-    have hu : IsUnit ((pnorm v : ℕ) : ZMod N) :=
-      (ZMod.isUnit_iff_coprime _ _).2 ((prime_pnorm v).coprime_iff_not_dvd.2 hnd)
+  have hψ_prime (p : Place) (hnd : ¬(p.1 ∣ N)) :
+      ψ p.1 = (χ₀ (primeClass p) : ℂ) := by
+    have hu : IsUnit ((p.1 : ℕ) : ZMod N) :=
+      (ZMod.isUnit_iff_coprime _ _).2 (p.2.coprime_iff_not_dvd.2 hnd)
     rw [← hu.unit_spec, MulChar.ofUnitHom_coe]
     change (F (rep hu.unit) : ℂ) = _
-    rw [hF_congr (hrep_pos _) (prime_pnorm v).pos (by rw [hrep_cast]; exact Units.isUnit _)
-      (by rw [hrep_cast, hu.unit_spec]), hF_prime v]
-  have hχ_match (v : Place ℚ) (hnd : ¬(pnorm v ∣ N)) :
-      (χ (primeClass v) : ℂ) = ψ (pnorm v) * (pnorm v : ℂ) ^ (τ * I) := by
-    rw [hχ_eq, Circle.coe_mul, hψ_prime v hnd, normChar_primeClass]
+    rw [hF_congr (hrep_pos _) p.2.pos (by rw [hrep_cast]; exact Units.isUnit _)
+      (by rw [hrep_cast, hu.unit_spec]), hF_prime p]
+  have hχ_match (p : Place) (hnd : ¬(p.1 ∣ N)) :
+      (χ (primeClass p) : ℂ) = ψ p.1 * (p.1 : ℂ) ^ (τ * I) := by
+    rw [hχ_eq, Circle.coe_mul, hψ_prime p hnd, normChar_primeClass]
   have htriv_iff : ψ = 1 ↔ χ = normChar τ := by
     constructor
     · intro hψ1
-      have hχ₀1 : ∀ z : Class ℚ, χ₀ z = 1 := by
-        let pullχ₀ : Idele ℚ →ₜ* Circle := χ₀.comp ⟨QuotientGroup.mk' _, continuous_quot_mk⟩
-        have hdiag (a : ℚˣ) : pullχ₀ (diag a) = 1 :=
-          (congrArg χ₀ ((QuotientGroup.eq_one_iff _).2 ⟨a, rfl⟩)).trans (map_one χ₀)
-        let T : Finset (Place ℚ) := (finite_pnorm_le ℚ N).toFinset.image Subtype.val
-        have hnotT (v : Place ℚ) (hv : v ∉ T) : ¬(pnorm v ∣ N) := fun hd => hv <|
-          Finset.mem_image.2 ⟨⟨v, prime_pnorm v⟩,
-            (finite_pnorm_le ℚ N).mem_toFinset.2 (mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hN) hd),
-            rfl⟩
-        refine QuotientGroup.mk_surjective.forall.2 (Ideles.eq_one pullχ₀ hdiag T fun v hv u => ?_)
-        have hnd : ¬(pnorm v ∣ N) := hnotT v hv
-        obtain ⟨n, hn⟩ := exists_norm_eq_zpow u.ne_zero
-        let ϖ : (v.adicCompletion ℚ)ˣ := fin v (primeIdele v)
-        let u₀ : (v.adicCompletion ℚ)ˣ := u * ϖ ^ n
-        have hu₀_norm : ‖u₀.1‖ = 1 := by
-          simp only [u₀, Units.val_mul, Units.val_zpow_eq_zpow_val, norm_mul, norm_zpow,
-            hn, ϖ, fin_eq_ev, norm_ev_primeIdele, inv_zpow', ← zpow_add₀ (pnorm_pos v).ne',
-            add_neg_cancel, zpow_zero]
-        have hu₀_mem : atFin v u₀ ∈ level ℚ N := by
-          refine ⟨fun w => inf_atFin _, fun v' => ?_⟩
-          by_cases hvv' : v' = v
-          · subst hvv'
-            rw [fin_self, norm_nat_eq_one_of_not_dvd v' hnd]
-            exact ⟨hu₀_norm, (norm_sub_le_max _ _).trans (max_le hu₀_norm.le (by simp))⟩
-          · rw [fin_ne hvv']; simp
-        have h1 : pullχ₀ (atFin v u₀) = 1 := hker _ ⟨_, hu₀_mem, rfl⟩
-        have h2 : pullχ₀ (atFin v ϖ) = 1 := by
-          change χ₀ (atFin v ϖ : Class ℚ) = 1
-          rw [show atFin v ϖ = primeIdele v by simp [ϖ, primeIdele]]
-          change χ₀ (primeClass v) = 1
-          apply Circle.ext
-          rw [Circle.coe_one, ← hψ_prime v hnd, hψ1]
-          exact MulChar.one_apply ((ZMod.isUnit_iff_coprime _ _).2
-            ((prime_pnorm v).coprime_iff_not_dvd.2 hnd))
-        rw [show u = u₀ * ϖ ^ (-n) by simp [u₀, mul_assoc, ← zpow_add],
-          map_mul, map_mul, map_zpow, map_zpow, h1, h2, one_zpow, mul_one]
+      have hχ₀_prime (p : Place) (hnd : ¬(p.1 ∣ N)) : χ₀ (primeClass p) = 1 := by
+        apply Circle.ext
+        rw [Circle.coe_one, ← hψ_prime p hnd, hψ1]
+        exact MulChar.one_apply ((ZMod.isUnit_iff_coprime _ _).2 (p.2.coprime_iff_not_dvd.2 hnd))
+      have hχ₀1 (z : Class) : χ₀ z = 1 := by
+        have hsplit : z = real (pos z) * (1, z.2) := Prod.ext (by simp [real, pos]) (by simp [real])
+        rw [hsplit, map_mul, hχ₀_real, one_mul]
+        let S : Finset Place := N.primeFactors.attach.image fun ⟨q, hq⟩ => ⟨q, (Nat.mem_primeFactors.1 hq).1⟩
+        obtain ⟨a, ha_pos, ha_approx⟩ := exists_nat_approx S (fun p => N.factorization p.1) (fun p => (z.2 p : ℤ_[p.1]))
+        have hcop (p : Place) (hpN : p.1 ∣ N) : ¬(p.1 ∣ a) := by
+          intro hpa
+          have hpS : p ∈ S := Finset.mem_image.2 ⟨⟨p.1, Nat.mem_primeFactors.2 ⟨p.2, hpN, hN⟩⟩, Finset.mem_attach _ _, rfl⟩
+          have h1 : 1 ≤ N.factorization p.1 := Nat.Prime.factorization_pos_of_dvd p.2 hN hpN
+          have ha1 : 1 ≤ a.factorization p.1 := Nat.Prime.factorization_pos_of_dvd p.2 ha_pos.ne' hpa
+          have ha_lt : ‖(a : ℚ_[p.1])‖ < 1 := by
+            rw [norm_nat_eq_zpow p ha_pos.ne']
+            exact zpow_lt_one_of_neg₀ (one_lt_pnorm' p) (by omega)
+          have hdiff_lt : ‖(a : ℚ_[p.1]) - ((z.2 p : ℤ_[p.1]) : ℚ_[p.1])‖ < 1 :=
+            (ha_approx p hpS).trans_lt (zpow_lt_one_of_neg₀ (one_lt_pnorm' p) (by omega))
+          have hu1 : ‖((z.2 p : ℤ_[p.1]) : ℚ_[p.1])‖ = 1 := PadicInt.norm_units (z.2 p)
+          have hle := IsUltrametricDist.norm_add_le_max (a : ℚ_[p.1]) (-((a : ℚ_[p.1]) - ((z.2 p : ℤ_[p.1]) : ℚ_[p.1])))
+          rw [show (a : ℚ_[p.1]) + -((a : ℚ_[p.1]) - ((z.2 p : ℤ_[p.1]) : ℚ_[p.1])) =
+            ((z.2 p : ℤ_[p.1]) : ℚ_[p.1]) by abel, norm_neg, hu1] at hle
+          exact not_lt.2 hle (max_lt ha_lt hdiff_lt)
+        let y : Idele := natIdele a ha_pos
+        have hy_class : χ₀ (toClass y) = 1 := by
+          simp only [y, natIdele, map_mul, map_prod, map_zpow, toClass_diag, one_mul,
+            toClass_realIdele, hχ₀_real]
+          refine Finset.prod_eq_one fun p _ => ?_
+          by_cases hd : p.1 ∣ a
+          · have hndN : ¬(p.1 ∣ N) := fun hN' => hcop p hN' hd
+            rw [show toClass (primeIdele p) = primeClass p from rfl, hχ₀_prime p hndN, one_zpow]
+          · rw [Nat.factorization_eq_zero_of_not_dvd hd, Nat.cast_zero, neg_zero, zpow_zero]
+        have hy_level : (toClass y)⁻¹ * (1, z.2) ∈ U N := by
+          rw [U_eq_map_level]
+          refine ⟨y⁻¹ * ofClass (1, z.2), ⟨?_, fun p => ?_⟩, by simp⟩
+          · simp [y, Units.val_mul, arch_natIdele, pos]
+          · have hy1 : ‖ev p y.1‖ = 1 := norm_ev_natIdele a ha_pos p
+            have hu1 : ‖((z.2 p : ℤ_[p.1]) : ℚ_[p.1])‖ = 1 := PadicInt.norm_units (z.2 p)
+            refine ⟨by simp [Units.val_mul, hy1, hu1], ?_⟩
+            have hmul : ‖ev p y.1‖ * ‖ev p (y⁻¹ * ofClass (1, z.2)).1 - 1‖ =
+                ‖((z.2 p : ℤ_[p.1]) : ℚ_[p.1]) - ev p y.1‖ := by
+              rw [← norm_mul, Units.val_mul, map_mul, ev_inv, ev_ofClass, mul_sub_one, ← mul_assoc,
+                mul_inv_cancel₀ (norm_pos_iff.1 (by linarith)), one_mul]
+            rw [hy1, one_mul] at hmul
+            rw [hmul, norm_sub_rev]
+            by_cases hpN : p.1 ∣ N
+            · have hpS : p ∈ S := Finset.mem_image.2 ⟨⟨p.1, Nat.mem_primeFactors.2 ⟨p.2, hpN, hN⟩⟩, Finset.mem_attach _ _, rfl⟩
+              have hnd : ¬(p.1 ∣ a) := hcop p hpN
+              rw [show ev p y.1 = (a : ℚ_[p.1]) by
+                rw [ev_natIdele, Nat.factorization_eq_zero_of_not_dvd hnd, Nat.cast_zero, neg_zero, zpow_zero, mul_one],
+                norm_nat_eq_zpow p hN]
+              exact ha_approx p hpS
+            · rw [norm_nat_eq_one_of_not_dvd p hpN, sub_eq_add_neg]
+              exact (IsUltrametricDist.norm_add_le_max ..).trans (max_le hy1.le (by simpa using hu1.le))
+        have hquot := hker _ hy_level
+        rw [map_mul, map_inv, hy_class, inv_one, one_mul] at hquot
+        exact hquot
       exact ContinuousMonoidHom.ext fun z => by rw [hχ_eq, hχ₀1, one_mul]
     · intro hχ_norm
       have hχ₀1 : χ₀ = 1 := by simp [χ₀, hχ_norm]
@@ -283,10 +277,10 @@ theorem exists_dirichletCharacter [Facts ℚ] (χ : Class ℚ →ₜ* Circle) :
       rw [MulChar.ofUnitHom_coe, MulChar.one_apply x.isUnit]
       change (F (rep x) : ℂ) = 1
       simp [hF1]
-  have hnorm_iff : χ = normChar τ ↔ ∀ z : Class ℚ, pos z = 0 → χ z = 1 := by
+  have hnorm_iff : χ = normChar τ ↔ ∀ z : Class, pos z = 0 → χ z = 1 := by
     refine ⟨by rintro rfl z hz; simp [hz], fun hz => ContinuousMonoidHom.ext fun z => ?_⟩
-    have h1 : χ₀ (z / real ℚ (pos z)) = 1 := by
-      change χ (z / real ℚ (pos z)) * (normChar τ (z / real ℚ (pos z)))⁻¹ = 1
+    have h1 : χ₀ (z / real (pos z)) = 1 := by
+      change χ (z / real (pos z)) * (normChar τ (z / real (pos z)))⁻¹ = 1
       rw [hz _ (by simp), one_mul, normChar_coe]
       simp
     rw [map_div, div_eq_one, hχ₀_real] at h1
@@ -338,38 +332,38 @@ theorem analyticAt_LSeries_dirichletRest {N : ℕ} (ψ : DirichletCharacter ℂ 
     (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable (x := 1 / 2)
       fun _ h => summable_dirichletRest ψ h).trans_lt (EReal.coe_lt_coe hs)
 
-theorem Tame.converges_char [Facts ℚ] {μ : Measure (Class ℚ)} (h : Tame μ pos)
-    (χ : Class ℚ →ₜ* Circle) : Converges μ pos (χ ·) 0 :=
+theorem Tame.converges_char [Facts] {μ : Measure Class} (h : Tame μ pos)
+    (χ : Class →ₜ* Circle) : Converges μ pos (χ ·) 0 :=
   h.converges (Continuous.measurable (by fun_prop)) (by simp)
 
-theorem hasSum_laplace [Facts ℚ] (χ : Class ℚ →ₜ* Circle) {s : ℂ} (l : 1 < s.re) :
-    HasSum (fun v : DegOne ℚ =>
-        Real.log (pnorm v.1) * exp (-s * Real.log (pnorm v.1)) * χ (primeClass v.1))
-      (laplace (primes ℚ) pos (χ ·) (s - 1)) :=
-  (hasSum_primes (tame_primes.converges_char χ (s - 1) (by simpa))).congr_fun fun v => by
-    have : (pnorm v.1 : ℂ) ≠ 0 := mod_cast v.2.ne_zero
+theorem hasSum_laplace [Facts] (χ : Class →ₜ* Circle) {s : ℂ} (l : 1 < s.re) :
+    HasSum (fun p : Place =>
+        Real.log (pnorm p) * exp (-s * Real.log (pnorm p)) * χ (primeClass p))
+      (laplace primes pos (χ ·) (s - 1)) :=
+  (hasSum_primes (tame_primes.converges_char χ (s - 1) (by simpa))).congr_fun fun p => by
+    have : (pnorm p : ℂ) ≠ 0 := mod_cast p.2.ne_zero
     rw [pos_primeClass, neg_sub, sub_eq_add_neg, add_mul, exp_add, one_mul, real_smul]
     push_cast
     rw [exp_log this]
     field_simp
 
-private def badPrimeSum (N : ℕ) (χ : Class ℚ →ₜ* Circle) (s : ℂ) : ℂ :=
-  ∑ v ∈ (finite_pnorm_le ℚ N).toFinset,
-    if pnorm v.1 ∣ N then
-      Real.log (pnorm v.1) * exp (-(s + 1) * Real.log (pnorm v.1)) * χ (primeClass v.1)
+private def badPrimeSum (N : ℕ) (χ : Class →ₜ* Circle) (s : ℂ) : ℂ :=
+  ∑ p ∈ (finite_pnorm_le N).toFinset,
+    if pnorm p ∣ N then
+      Real.log (pnorm p) * exp (-(s + 1) * Real.log (pnorm p)) * χ (primeClass p)
     else 0
 
-private theorem continuous_badPrimeSum (N : ℕ) (χ : Class ℚ →ₜ* Circle) :
+private theorem continuous_badPrimeSum (N : ℕ) (χ : Class →ₜ* Circle) :
     Continuous (badPrimeSum N χ) := by
-  refine continuous_finset_sum _ fun v _ => ?_
+  refine continuous_finset_sum _ fun p _ => ?_
   split_ifs <;> fun_prop
 
-private theorem laplace_primes_eq_dirichlet [Facts ℚ] {N : ℕ} [NeZero N]
-    {χ : Class ℚ →ₜ* Circle} {ψ : DirichletCharacter ℂ N} {τ : ℝ}
-    (hmatch : ∀ v : Place ℚ, ¬(pnorm v ∣ N) →
-      (χ (primeClass v) : ℂ) = ψ (pnorm v) * (pnorm v : ℂ) ^ (τ * I))
+private theorem laplace_primes_eq_dirichlet [Facts] {N : ℕ} [NeZero N]
+    {χ : Class →ₜ* Circle} {ψ : DirichletCharacter ℂ N} {τ : ℝ}
+    (hmatch : ∀ p : Place, ¬(pnorm p ∣ N) →
+      (χ (primeClass p) : ℂ) = ψ (pnorm p) * (pnorm p : ℂ) ^ (τ * I))
     {s : ℂ} (hs : 0 < s.re) :
-    laplace (primes ℚ) pos (χ ·) s =
+    laplace primes pos (χ ·) s =
       badPrimeSum N χ s - LSeries (dirichletRest ψ) (s + 1 - τ * I) +
         (-deriv (DirichletCharacter.LFunction ψ) (s + 1 - τ * I) /
           DirichletCharacter.LFunction ψ (s + 1 - τ * I)) := by
@@ -384,47 +378,42 @@ private theorem laplace_primes_eq_dirichlet [Facts ℚ] {N : ℕ} [NeZero N]
     ext n
     simp [twist, dirichletRest]
   have hsumP : LSeriesSummable (primed (ψ ·)) w := hEq ▸ hsumΛ.sub hsumR
-  let f (v : DegOne ℚ) : ℂ :=
-    Real.log (pnorm v.1) * exp (-(s + 1) * Real.log (pnorm v.1)) * χ (primeClass v.1)
-  have hf : HasSum f (laplace (primes ℚ) pos (χ ·) s) := by
+  let f (p : Place) : ℂ :=
+    Real.log (pnorm p) * exp (-(s + 1) * Real.log (pnorm p)) * χ (primeClass p)
+  have hf : HasSum f (laplace primes pos (χ ·) s) := by
     simpa [f] using hasSum_laplace χ (s := s + 1) (by simpa using hs)
-  have hbad_sum : HasSum (fun v : DegOne ℚ => if pnorm v.1 ∣ N then f v else 0)
+  have hbad_sum : HasSum (fun p : Place => if pnorm p ∣ N then f p else 0)
       (badPrimeSum N χ s) :=
-    hasSum_sum_of_ne_finset_zero fun v hv => if_neg fun hd => hv <|
-      (finite_pnorm_le ℚ N).mem_toFinset.2 (mod_cast Nat.le_of_dvd (NeZero.pos N) hd)
-  have hgood_sum : HasSum (fun v : DegOne ℚ => if pnorm v.1 ∣ N then 0 else f v)
+    hasSum_sum_of_ne_finset_zero fun p hp => if_neg fun hd => hp <|
+      (finite_pnorm_le N).mem_toFinset.2 (mod_cast Nat.le_of_dvd (NeZero.pos N) hd)
+  have hgood_sum : HasSum (fun p : Place => if pnorm p ∣ N then 0 else f p)
       (LSeries (primed (ψ ·)) w) := by
-    have hinj : Function.Injective (fun v : DegOne ℚ => pnorm v.1) := fun _ _ h =>
-      Subtype.ext (pnorm_rat_injective h)
-    have hzero : ∀ n ∉ Set.range (fun v : DegOne ℚ => pnorm v.1),
+    have hinj : Function.Injective (fun p : Place => pnorm p) := fun _ _ h => Subtype.ext h
+    have hzero : ∀ n ∉ Set.range (fun p : Place => pnorm p),
         LSeries.term (primed (ψ ·)) w n = 0 := by
       intro n hn
-      have hnp : ¬n.Prime := fun hp => by
-        let v := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨n, hp⟩
-        have hv : pnorm v = n := (pnorm_eq_natGenerator v).trans <|
-          congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply ⟨n, hp⟩)
-        exact hn ⟨⟨v, hv.symm ▸ hp⟩, hv⟩
+      have hnp : ¬n.Prime := fun hp => hn ⟨⟨n, hp⟩, rfl⟩
       rw [LSeries.term]
       split_ifs <;> simp [primed, hnp]
-    refine ((hinj.hasSum_iff hzero).2 hsumP.hasSum).congr_fun fun v => ?_
+    refine ((hinj.hasSum_iff hzero).2 hsumP.hasSum).congr_fun fun p => ?_
     symm
     dsimp only [Function.comp_apply]
-    rw [LSeries.term_of_ne_zero v.2.ne_zero, primed, if_pos v.2]
-    by_cases hd : pnorm v.1 ∣ N
+    rw [LSeries.term_of_ne_zero p.2.ne_zero, primed, if_pos p.2]
+    by_cases hd : pnorm p ∣ N
     · rw [if_pos hd]
-      have hnu : ¬IsUnit ((pnorm v.1 : ℕ) : ZMod N) := by
+      have hnu : ¬IsUnit ((pnorm p : ℕ) : ZMod N) := by
         rw [ZMod.isUnit_iff_coprime]
-        exact mt (v.2.coprime_iff_not_dvd.1) (not_not.2 hd)
+        exact mt (p.2.coprime_iff_not_dvd.1) (not_not.2 hd)
       simp [MulChar.map_nonunit ψ hnu]
     · rw [if_neg hd]
       dsimp only [f]
-      rw [hmatch v.1 hd,
-        cpow_def_of_ne_zero (Nat.cast_ne_zero.2 v.2.ne_zero),
-        cpow_def_of_ne_zero (Nat.cast_ne_zero.2 v.2.ne_zero), natCast_log,
+      rw [hmatch p hd,
+        cpow_def_of_ne_zero (Nat.cast_ne_zero.2 p.2.ne_zero),
+        cpow_def_of_ne_zero (Nat.cast_ne_zero.2 p.2.ne_zero), natCast_log,
         div_eq_mul_inv, ← exp_neg]
       have hexp :
-          exp (-(log (pnorm v.1) * w)) =
-            exp (-(s + 1) * log (pnorm v.1)) * exp (log (pnorm v.1) * (τ * I)) := by
+          exp (-(log (pnorm p) * w)) =
+            exp (-(s + 1) * log (pnorm p)) * exp (log (pnorm p) * (τ * I)) := by
         rw [← exp_add]
         congr 1
         simp only [w]
@@ -439,29 +428,29 @@ private theorem laplace_primes_eq_dirichlet [Facts ℚ] {N : ℕ} [NeZero N]
     rw [DirichletCharacter.LFunction_eq_LSeries ψ hw,
       DirichletCharacter.deriv_LFunction_eq_deriv_LSeries ψ hw]
     exact DirichletCharacter.LSeries_twist_vonMangoldt_eq ψ hw
-  have htot := hf.unique (hbad_sum.add hgood_sum |>.congr_fun fun v => by split_ifs <;> simp)
+  have htot := hf.unique (hbad_sum.add hgood_sum |>.congr_fun fun p => by split_ifs <;> simp)
   rw [htot, hL_eq]
   ring
 
-theorem laplace_half_normChar [Facts ℚ] (τ : ℝ) {s : ℂ} (hs : 0 < s.re) :
-    laplace (half ℚ) pos (normChar τ ·) s = (s - τ * I)⁻¹ := by
-  have p := (Facts.measurePreserving_pos (K := ℚ)).restrict_preimage (measurableSet_Ioi (a := 0))
+theorem laplace_half_normChar [Facts] (τ : ℝ) {s : ℂ} (hs : 0 < s.re) :
+    laplace half pos (normChar τ ·) s = (s - τ * I)⁻¹ := by
+  have p := Facts.measurePreserving_pos.restrict_preimage (measurableSet_Ioi (a := 0))
   simp only [laplace, normChar_apply, ← exp_add, ← add_mul]
   rw [half, ← integral_map (f := fun x : ℝ => exp ((-s + τ * I) * x)) p.aemeasurable (by fun_prop),
     p.map_eq, integral_exp_mul_complex_Ioi (by simp [hs]), neg_div, ← div_neg]
   simp [sub_eq_add_neg, add_comm]
 
-theorem laplace_half_eq_zero_of_ne_one [Facts ℚ] (χ : Class ℚ →ₜ* Circle) {u : Class ℚ}
+theorem laplace_half_eq_zero_of_ne_one [Facts] (χ : Class →ₜ* Circle) {u : Class}
     (hu : pos u = 0) (hne : χ u ≠ 1) (s : ℂ) :
-    laplace (half ℚ) pos (χ ·) s = 0 := by
+    laplace half pos (χ ·) s = 0 := by
   have hn : (χ u : ℂ) ≠ 1 := mt Circle.coe_eq_one.1 hne
   rw [laplace, half, ← integral_indicator (continuous_pos.measurable measurableSet_Ioi)]
   refine eq_zero_of_mul_eq_self_left hn (.trans ?_ (integral_mul_left_eq_self _ u))
   simp [← integral_const_mul, indicator, hu, mul_left_comm]
 
-theorem exists_continuousOn_laplace_sub [Facts ℚ] (χ : Class ℚ →ₜ* Circle) :
+theorem exists_continuousOn_laplace_sub [Facts] (χ : Class →ₜ* Circle) :
     ∃ G : ℂ → ℂ, ContinuousOn G {s | 0 ≤ s.re} ∧
-      ∀ s, 0 < s.re → G s = laplace (primes ℚ) pos (χ ·) s - laplace (half ℚ) pos (χ ·) s := by
+      ∀ s, 0 < s.re → G s = laplace primes pos (χ ·) s - laplace half pos (χ ·) s := by
   obtain ⟨N, hN, ψ, τ, hmatch, htriv, hker0⟩ := exists_dirichletCharacter χ
   let shift (s : ℂ) : ℂ := s + 1 - τ * I
   have hshift_re (s : ℂ) : (shift s).re = s.re + 1 := by simp [shift]
@@ -505,7 +494,7 @@ theorem exists_continuousOn_laplace_sub [Facts ℚ] (χ : Class ℚ →ₜ* Circ
       rw [hsub]
       simp only [shift, DirichletCharacter.LFunctionTrivChar]
       ring
-  · have ⟨u, hu, hne⟩ : ∃ u : Class ℚ, pos u = 0 ∧ χ u ≠ 1 := by
+  · have ⟨u, hu, hne⟩ : ∃ u : Class, pos u = 0 ∧ χ u ≠ 1 := by
       by_contra! hall
       exact hψ (hker0.2 hall)
     refine ⟨fun s => badPrimeSum N χ s - LSeries (dirichletRest ψ) (shift s) +
@@ -538,14 +527,14 @@ theorem analyticOrderNatAt_zetaCleared_eq_zero {s : ℂ} :
   simp [analyticOrderNatAt, analyticOrderAt_zetaCleared_ne_top,
     (differentiable_zetaCleared.analyticAt s).analyticOrderAt_eq_zero]
 
-theorem residues_primes_one [Facts ℚ] :
-    Residues (fun s => laplace (primes ℚ) pos (fun _ => (1 : ℂ)) (s - 1))
+theorem residues_primes_one [Facts] :
+    Residues (fun s => laplace primes pos (fun _ => (1 : ℂ)) (s - 1))
       (fun s => (if s = 1 then 1 else 0) - analyticOrderNatAt zetaCleared s) := by
-  have hmatch : ∀ v : Place ℚ, ¬(pnorm v ∣ 1) →
-      (((1 : Class ℚ →ₜ* Circle) (primeClass v)) : ℂ) =
-        (1 : DirichletCharacter ℂ 1) (pnorm v) * (pnorm v : ℂ) ^ ((0 : ℝ) * I) := by
-    intro v _
-    have h1 : ((pnorm v : ℕ) : ZMod 1) = 1 := Subsingleton.elim _ _
+  have hmatch : ∀ p : Place, ¬(pnorm p ∣ 1) →
+      (((1 : Class →ₜ* Circle) (primeClass p)) : ℂ) =
+        (1 : DirichletCharacter ℂ 1) (pnorm p) * (pnorm p : ℂ) ^ ((0 : ℝ) * I) := by
+    intro p _
+    have h1 : ((pnorm p : ℕ) : ZMod 1) = 1 := Subsingleton.elim _ _
     simp [h1]
   have hres := ((Residues.pole 1).sub
     (Residues.logDeriv differentiable_zetaCleared analyticOrderAt_zetaCleared_ne_top)).sub
@@ -554,7 +543,7 @@ theorem residues_primes_one [Facts ℚ] :
   refine hres.congr (fun s hs => ?_) (fun s _ => by simp)
   have hsub : 0 < (s - 1).re := by simpa using hs
   have hbad1 : badPrimeSum 1 1 (s - 1) = 0 :=
-    Finset.sum_eq_zero fun v _ => if_neg v.2.not_dvd_one
+    Finset.sum_eq_zero fun p _ => if_neg p.2.not_dvd_one
   have hlap := laplace_primes_eq_dirichlet (N := 1) (χ := 1) (ψ := 1) (τ := 0) hmatch hsub
   rw [hbad1] at hlap
   simp only [ContinuousMonoidHom.coe_one, Pi.one_apply, Circle.coe_one, ofReal_zero, zero_mul,
@@ -574,8 +563,8 @@ theorem residues_primes_one [Facts ℚ] :
   rw [hlap, hld]
   ring
 
-theorem residues_half_one [Facts ℚ] {c : ℂ} (le : c.re ≤ 1) :
-    Residues (fun s => laplace (half ℚ) pos (fun _ => (1 : ℂ)) (s - c))
+theorem residues_half_one [Facts] {c : ℂ} (le : c.re ≤ 1) :
+    Residues (fun s => laplace half pos (fun _ => (1 : ℂ)) (s - c))
       (fun s => if s = c then 1 else 0) := by
   refine (Residues.pole c).congr (fun s hs => ?_) (fun _ _ => rfl)
   have h := laplace_half_normChar (τ := 0) (s := s - c) (by simp; linarith)

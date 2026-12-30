@@ -4,8 +4,8 @@ noncomputable section
 namespace GaussianFoundations.Theta
 open Lin.Sub
 open scoped Nat
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {ι κ μ : Type} [Fintype ι] [Fintype κ]
-  {a a' : Big K κ ι} {b : Big K μ κ}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {ι κ μ : Type} [Fintype ι] [Fintype κ]
+  {a a' : Big κ ι} {b : Big μ κ}
 
 theorem admissible_mul (hb : Admissible b) (ha : Admissible a) : Admissible fun n => b n * a n :=
   hb.mul ha (Fintype.card κ) fun n => by simp; linarith [Real.add_one_le_exp (Fintype.card κ * n !)]
@@ -25,7 +25,7 @@ theorem op_add (ha : Admissible a) (ha' : Admissible a') (x) : op 𝓜 (a + a') 
   ext k
   simp only [op_apply, e, map_add, Pi.add_apply, ← Finset.sum_add_distrib]; rfl
 
-theorem act_mem {Y : L.Sub Unit} (h : On {𝓜.site}ᶜ Y) (a : Large K) {x : L.M} (hx : (fun _ => x) ∈ Y) : (fun _ => 𝓜.act a x) ∈ Y := by
+theorem act_mem {Y : L.Sub Unit} (h : On {𝓜.site}ᶜ Y) (a : Large) {x : L.M} (hx : (fun _ => x) ∈ Y) : (fun _ => 𝓜.act a x) ∈ Y := by
   let f : Mat ((Unit ⊕ Unit) × Unit) Unit := .pull fun _ => (.inl (), ())
   have e : ((𝓜.graph a).tens Y).map f = Y := by
     refine eq_of_le_of_rk_le (map_le_iff.2 fun y hy => by simpa [f] using (mem_tens.1 hy).2 (.inl ())) ?_
@@ -39,7 +39,7 @@ theorem act_mem {Y : L.Sub Unit} (h : On {𝓜.site}ᶜ Y) (a : Large K) {x : L.
   rw [show x = y (.inl (), ()) by simpa [f] using (congrFun z ()).symm, g]
   exact (mem_tens.1 hy).2 (.inr ())
 
-theorem op_mem {Y : L.Sub Unit} (h : On {𝓜.site}ᶜ Y) (a : Big K κ ι) {x} (hx : x ∈ Y.pow ι) : op 𝓜 a x ∈ Y.pow κ :=
+theorem op_mem {Y : L.Sub Unit} (h : On {𝓜.site}ᶜ Y) (a : Big κ ι) {x} (hx : x ∈ Y.pow ι) : op 𝓜 a x ∈ Y.pow κ :=
   mem_pow.2 fun k => by
     convert sum_mem (t := .univ) fun i _ => act_mem h (block a k i) (mem_pow.1 hx i); simp [op_apply]
 

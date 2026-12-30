@@ -4,10 +4,10 @@ noncomputable section
 namespace GaussianFoundations.Theta.Jet
 open Lin.Sub Finset
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} {f g : Pol 𝓜} {X X' : Line 𝓜} {j k m D E : ℕ} {a b c : K}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} {f g : Pol 𝓜} {X X' : Line 𝓜} {j k m D E : ℕ} {a b c : ℚ}
 
 section
-variable {ι κ : Type} [Fintype ι] [Fintype κ] (A : Big K κ ι) (W : L.Sub ι) (Y : L.Sub κ)
+variable {ι κ : Type} [Fintype ι] [Fintype κ] (A : Big κ ι) (W : L.Sub ι) (Y : L.Sub κ)
 
 theorem excess_comap₃ (f : Mat ι κ) : exc W (Y.comap f) = exc (W.map f) Y := by
   have h := rk_exact f (W ⊓ Y.comap f)
@@ -33,7 +33,7 @@ end
 
 theorem poly_eq_zero {x : Fin D → L.M} (h : poly 𝓜 x = 0) : x = 0 := funext fun k => by simpa using congrArg (Pol.val · k) h
 
-theorem rk_eq_of_smul {W : L.Sub (Fin D)} {W' : L.Sub (Fin E)} (P P' : Pol 𝓜 → Prop) (A : Ops K) (h : ∀ x, x ∈ W ↔ P (poly 𝓜 x))
+theorem rk_eq_of_smul {W : L.Sub (Fin D)} {W' : L.Sub (Fin E)} (P P' : Pol 𝓜 → Prop) (A : Ops) (h : ∀ x, x ∈ W ↔ P (poly 𝓜 x))
     (h' : ∀ x, x ∈ W' ↔ P' (poly 𝓜 x)) (inj : ∀ f : Pol 𝓜, A • f ∈ below 0 → f ∈ below 0) (hD : ∀ f : Pol 𝓜, A • f ∈ below E ↔ f ∈ below D)
     (e : ∀ g, P' g ↔ ∃ f, P f ∧ A • f = g) : rk W' = rk W := by
   have z x : poly 𝓜 (op 𝓜 (mat (fun _ : Fin E => A) Fin.val D) x) = A • poly 𝓜 x := by
@@ -60,7 +60,7 @@ theorem mem_step {v} : v ∈ X.step m a D ↔ ∃ f ∈ sols X m, f ∈ below (D
     obtain ⟨x, rfl⟩ := exists_poly d
     exact ⟨_, ⟨x, h, rfl⟩, by simp [e]⟩
 
-theorem van_sols {S : Finset K} (h : ∀ a ∈ S, X.mark a = ⊤) : van S k • f ∈ sols X m ↔ f ∈ sols X m := by
+theorem van_sols {S : Finset ℚ} (h : ∀ a ∈ S, X.mark a = ⊤) : van S k • f ∈ sols X m ↔ f ∈ sols X m := by
   simp only [mem_sols]; refine forall_congr' fun b => ?_
   by_cases e : b ∈ S
   exacts [by simp [h b e], smul_obeys_iff (isCoprime_van e k)]
@@ -156,7 +156,7 @@ theorem sum_rk_jets (W : ∀ D, L.Sub (Fin D)) (P : Pol 𝓜 → Prop) (h : ∀ 
 theorem sum_rk_step (X : Line 𝓜) (m D) (h : X.mark a = ⊤) : ∑ j ∈ range D, rk (X.step m a j) = rk (X.sections m D) :=
   sum_rk_jets (X.sections m) (· ∈ sols X m) (fun _ _ => mem_sections) (fun _ => T_sols h) D
 
-theorem rk_le_sum (ha : X.mark a = ⊤) (W : ∀ D, L.Sub (Fin D)) (P : Pol 𝓜 → Prop) (V : ℕ → L.Sub Unit) (Z : K → L.Sub Unit)
+theorem rk_le_sum (ha : X.mark a = ⊤) (W : ∀ D, L.Sub (Fin D)) (P : Pol 𝓜 → Prop) (V : ℕ → L.Sub Unit) (Z : ℚ → L.Sub Unit)
     (h : ∀ D x, x ∈ W D ↔ P (poly 𝓜 x)) (hP : ∀ f, P (T a ^ 1 • f) ↔ P f)
     (hV : ∀ j f, P f → f ∈ below (j + 1) → (fun _ => (aff a 1 • f).val 0) ∈ V j)
     (hZ : ∀ b f, P f → ∀ k < m, (fun _ => (aff b 1 • f).val k) ∈ Z b) (D) :

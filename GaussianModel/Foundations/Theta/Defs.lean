@@ -7,38 +7,38 @@ namespace GaussianFoundations.Theta
 open Lin.Sub Finset
 open Ideles (Place pnorm IsRadius)
 open scoped Classical BigOperators Nat
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] (𝓜 : LargeMatrices K L)
+variable {L : Lin} [World L] (𝓜 : LargeMatrices L)
 
 @[ext] structure Line where
-  pts : Finset K
-  mark : K → L.Sub Unit
+  pts : Finset ℚ
+  mark : ℚ → L.Sub Unit
   off (b) : On {𝓜.site}ᶜ (mark b)
   neutral (b) : Neutral (mark b)
   mark_eq_top {b} : b ∉ pts → mark b = ⊤
 
-def taylor (b : K) (m D : ℕ) : Big K (Fin m) (Fin D) := fun _ => .of fun k l => (index l).choose (index k) * b ^ (index l - index k)
+def taylor (b : ℚ) (m D : ℕ) : Big (Fin m) (Fin D) := fun _ => .of fun k l => (index l).choose (index k) * b ^ (index l - index k)
 
-def cauchy (X : Finset K) (ρ : K) (m α : ℕ) : Big K (X × Fin m) (X × Fin α) := fun n => .of fun a b =>
+def cauchy (X : Finset ℚ) (ρ : ℚ) (m α : ℕ) : Big (X × Fin m) (X × Fin α) := fun n => .of fun a b =>
   let k := index (a.1.2, a.2)
   let l := index (b.1.2, b.2)
   if a.1.1 = b.1.1 then if k = l then 1 else 0 else if k < α * n ! then 0
   else (-1) ^ (k - α * n !) * (k - l - 1).choose (k - α * n !) * (ρ / (a.1.1 - b.1.1)) ^ (k - l)
 
-def fractions (X : Finset K) (ρ : K) (m α : ℕ) : L.Sub (X × Fin m) := image 𝓜 (cauchy X ρ m α) ⊤
+def fractions (X : Finset ℚ) (ρ : ℚ) (m α : ℕ) : L.Sub (X × Fin m) := image 𝓜 (cauchy X ρ m α) ⊤
 
 namespace Line
 variable {𝓜} (X : Line 𝓜)
 
-def unmarkedPoints : Finset K := {a ∈ X.pts | X.mark a = ⊤}
+def unmarkedPoints : Finset ℚ := {a ∈ X.pts | X.mark a = ⊤}
 
 @[simp] theorem mem_unmarkedPoints {a} : a ∈ X.unmarkedPoints ↔ a ∈ X.pts ∧ X.mark a = ⊤ := mem_filter
 theorem unmarkedPoints_subset : X.unmarkedPoints ⊆ X.pts := filter_subset ..
 
 def sections (m D : ℕ) : L.Sub (Fin D) := X.pts.inf fun b => preimage 𝓜 (taylor b m D) ((X.mark b).pow (Fin m))
 
-def step (m : ℕ) (a : K) (D : ℕ) : L.Sub Unit := (image 𝓜 (taylor a 1 (D + 1)) (X.sections m (D + 1))).map (.pull fun _ => 0)
+def step (m : ℕ) (a : ℚ) (D : ℕ) : L.Sub Unit := (image 𝓜 (taylor a 1 (D + 1)) (X.sections m (D + 1))).map (.pull fun _ => 0)
 
-def value (m : ℕ) (a : K) (i : ℕ) : L.Sub Unit := X.step m a (i * #X.pts)
+def value (m : ℕ) (a : ℚ) (i : ℕ) : L.Sub Unit := X.step m a (i * #X.pts)
 
 theorem class_step {P : Class L} (h : ∀ a, P (𝓜.graph a)) (h' : ∀ b, P (X.mark b)) (m a D) : P (X.step m a D) :=
   P.map (class_image h (P.finsetInf fun b _ => class_preimage h (P.pow (h' b))))
@@ -54,25 +54,25 @@ def count (g k : ℕ) : ℝ :=
 
 def share : ℝ := #X.unmarkedPoints / #X.pts
 
-@[simps] def restrict (P : K → Prop) : Line 𝓜 where
+@[simps] def restrict (P : ℚ → Prop) : Line 𝓜 where
   pts := X.pts.filter P
   mark b := if P b then X.mark b else ⊤
   off b := by split; exacts [X.off b, Class.top _]
   neutral b := by split; exacts [X.neutral b, Class.top _]
   mark_eq_top {b} h := ite_eq_right_iff.2 fun p => X.mark_eq_top fun m => h (mem_filter.2 ⟨m, p⟩)
 
-def bubble (p : Place K) (θ : ℤ) (a : K) : Line 𝓜 := X.restrict fun b => p.valuation K (b - a) ≤ .exp θ
+def bubble (p : Place) (θ : ℤ) (a : ℚ) : Line 𝓜 := X.restrict fun b => Rat.padicValuation p.1 (b - a) ≤ .exp θ
 
-structure Bubbling (ρ : Kˣ) (p : Place K) (θ : ℤ) (m : ℕ) (s h : ℝ) : Prop where
+structure Bubbling (ρ : ℚˣ) (p : Place) (θ : ℤ) (m : ℕ) (s h : ℝ) : Prop where
   s_pos : 0 < s
   h_pos : 0 < h
   one_le : 1 ≤ h * m * s
-  valuation_le : p.valuation K ρ ≤ .exp θ
+  valuation_le : Rat.padicValuation p.1 (ρ : ℚ) ≤ .exp θ
   le_card : ∀ a ∈ X.pts, s ≤ #(X.bubble p θ a).pts
-  radius : ∀ a ∈ X.pts, ∃ ρ' : Kˣ, p.valuation K ρ' = p.valuation K ρ ∧
+  radius : ∀ a ∈ X.pts, ∃ ρ' : ℚˣ, Rat.padicValuation p.1 (ρ' : ℚ) = Rat.padicValuation p.1 (ρ : ℚ) ∧
     IsRadius (X.bubble p θ a).pts ρ' (h ^ 2 * s * Real.log (pnorm p))
 
-def drop (g k : ℕ) (p : Place K) (θ : ℤ) : ℝ := 𝔼 a ∈ X.pts, (X.bubble p θ a).count g k - X.count g k
+def drop (g k : ℕ) (p : Place) (θ : ℤ) : ℝ := 𝔼 a ∈ X.pts, (X.bubble p θ a).count g k - X.count g k
 
 end Line
 
@@ -100,13 +100,13 @@ class Lines : Prop where
 
 structure Bubbles (C : ℝ) : Prop where
   one_le : 1 ≤ C
-  exists_low (X : Line 𝓜) {ρ r} (m : ℕ) : IsRadius X.pts ρ r → 0 ≤ r → ∃ B : K → ℕ → L.Sub Unit, (∀ a i, Bdl (B a i)) ∧
+  exists_low (X : Line 𝓜) {ρ r} (m : ℕ) : IsRadius X.pts ρ r → 0 ≤ r → ∃ B : ℚ → ℕ → L.Sub Unit, (∀ a i, Bdl (B a i)) ∧
     (∀ a ∈ X.unmarkedPoints, ∑ i ∈ range m, dist (B a i) (X.value m a i) ≤ C) ∧
     ∑ a ∈ X.unmarkedPoints, ∑ i ∈ range m, ht (B a i) ≤ C * r * m ^ 2 * #X.pts
   rk_le (X : Line 𝓜) {ρ r p θ s h m α} : IsRadius X.pts ρ r → X.Bubbling ρ p θ m s h → α ≤ m → rk (X.sections m (α * #X.pts)) ≤
     ∑ a ∈ X.pts, (rk ((X.bubble p θ a).sections m (α * #(X.bubble p θ a).pts)) / #(X.bubble p θ a).pts + C * h * m)
   drop_nonneg (X : Line 𝓜) {ρ r p θ s h} (g k) : IsRadius X.pts ρ r → X.Bubbling ρ p θ (g * k) s h → 0 ≤ X.drop g k p θ + C * h
-  sum_drop (X : Line 𝓜) {ρ r h} {θ : Place K → ℤ} {s : Place K → ℝ} (g k) (S : Finset _) : IsRadius X.pts ρ r → 0 ≤ r →
+  sum_drop (X : Line 𝓜) {ρ r h} {θ : Place → ℤ} {s : Place → ℝ} (g k) (S : Finset _) : IsRadius X.pts ρ r → 0 ≤ r →
     (∀ p ∈ S, X.Bubbling ρ p (θ p) (g * k) (s p) h) → ∑ p ∈ S, h * s p * Real.log (pnorm p) * (X.drop g k p (θ p) - C * h) ≤ C * r
   congruent (X : Line 𝓜) {ρ r p θ s h h'} {g k : ℕ} : IsRadius X.pts ρ r → X.Bubbling ρ p θ (g * k) s h → h ≤ h' →
     (∀ a ∈ X.pts, |(X.bubble p θ a).share - X.share| ≤ (g : ℝ)⁻¹) →

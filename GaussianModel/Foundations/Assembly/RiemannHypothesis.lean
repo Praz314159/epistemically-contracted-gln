@@ -24,6 +24,6 @@ instance : CurvesHaveGraphs :=
 
 /-- Direct, zero-drift proof of Mathlib's built-in `_root_.RiemannHypothesis`. -/
 theorem riemann : _root_.RiemannHypothesis :=
-  HeckeCharacters₂.riemannHypothesis_of_weilBound (Theta.weilBound ℚ)
+  HeckeCharacters₂.riemannHypothesis_of_weilBound Theta.weilBound
 
 end GaussianFoundations

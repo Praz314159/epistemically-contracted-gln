@@ -6,7 +6,7 @@ namespace GaussianFoundations.Theta.Marks
 open Finset Filter Topology MeasureTheory
 open Ideles hiding Class
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} (X : Line 𝓜) {a b : K} {C : ℝ}
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} (X : Line 𝓜) {a b : ℚ} {C : ℝ}
 
 def marked : Line 𝓜 := X.restrict (X.mark · ≠ ⊤)
 
@@ -24,15 +24,12 @@ theorem card_marked : #(marked X).pts = #X.pts - #X.unmarkedPoints := by
 theorem mark_ne_top {T : Test 𝓜} {x z} : (T.line x z).mark a ≠ ⊤ ↔ a ∈ Ideles.box x z ∧ ‖arch (site x z a)‖ ≤ 2⁻¹ := by simp [T.eq_top]
 
 variable (𝓜) in
-theorem exists_part : ∃ μ > 0, ∀ δ > 0, ∀ᶠ x in fine K, ∀ (T : Test 𝓜) z, |part (T.line x z) - μ| < δ := by
-  refine ⟨(law K).real {z | ‖arch z - 0‖ ≤ 2⁻¹}, ?_, fun δ p =>
-    ((IsTest.ball one_ne_zero 0 (ρ := 2⁻¹) (by simp)).proportion_near (fun p => p) p).mono fun x h T z => ?_⟩
-  · have p {s} (n : s ∈ 𝓝 0) (l : s ⊆ cube K 1) : 0 < volume.real s :=
-      ENNReal.toReal_pos (Measure.measure_pos_of_mem_nhds _ n).ne' (measure_ne_top_of_subset l isCompact_cube.measure_ne_top)
-    rw [law_real]
-    exact div_pos (p (inter_mem (cube_mem_nhds one_pos) (mem_of_superset (cube_mem_nhds (r := 2⁻¹) (by simp)) fun z h => by simpa using h.1))
-      Set.inter_subset_left) (p (cube_mem_nhds one_pos) le_rfl)
-  · rw [part, Test.line_pts]; convert h z using 6; ext; rw [mem_marked, mark_ne_top]; simp
+theorem exists_part : ∃ μ > 0, ∀ δ > 0, ∀ᶠ x in fine, ∀ (T : Test 𝓜) z, |part (T.line x z) - μ| < δ := by
+  refine ⟨1 / 2, by norm_num, fun δ p => (proportion_near_half_le p).mono fun x h T z => ?_⟩
+  have hpts : (marked (T.line x z)).pts = {a ∈ Ideles.box x z | ‖arch (site x z a)‖ ≤ 2⁻¹} := by
+    ext a; rw [mem_marked, mark_ne_top, Finset.mem_filter]
+  rw [part, hpts, Test.line_pts]
+  convert h z
 
 theorem rk_sections_le [Lines 𝓜] {m D : ℕ} (l : D ≤ m) (a b) : rk (X.sections m D) ≤ D * rk (X.mark a ⊓ X.mark b) := by
   obtain ⟨o, h⟩ := Infinite.exists_notMem_finset X.pts
@@ -40,23 +37,20 @@ theorem rk_sections_le [Lines 𝓜] {m D : ℕ} (l : D ≤ m) (a b) : rk (X.sect
   refine (sum_le_card_nsmul _ _ _ fun j k => rk_mono (le_inf (Lines.step_le_mark X o a ?_) (Lines.step_le_mark X o b ?_))).trans (by simp) <;>
     exact (mem_range.1 k).trans_le l
 
-variable [PrimeFacts K]
+variable [PrimeFacts]
 
 variable (𝓜) in
-theorem exists_bubbles : ∃ k > 0, ∀ h > (0 : ℝ), ∀ᶠ x in fine K, ∀ (T : Test 𝓜) z, let X := marked (T.line x z)
+theorem exists_bubbles : ∃ k > 0, ∀ h > (0 : ℝ), ∀ᶠ x in fine, ∀ (T : Test 𝓜) z, let X := marked (T.line x z)
     ∃ ρ r p θ, IsRadius X.pts ρ r ∧ (∀ a ∈ X.pts, #(X.bubble p θ a).pts ≤ k) ∧ ∀ m : ℕ, 1 ≤ h * m * 2 → X.Bubbling ρ p θ m 2 h := by
-  obtain ⟨t, pt, lt⟩ := exists_between (a₁ := 0) (a₂ := volume.real (interior (cube K 2⁻¹))) (ENNReal.toReal_pos
-    (Measure.measure_pos_of_mem_nhds _ (interior_mem_nhds.2 (cube_mem_nhds (by simp)))).ne'
-    (measure_ne_top_of_subset interior_subset isCompact_cube.measure_ne_top))
-  obtain ⟨d, pd, H⟩ := eventually_fine.1 ((lt_sites isCompact_cube le_rfl lt).and ((card_box_bounds K).and
-    ((tendsto_inorm.eventually_le_const pt).and (tendsto_inorm.eventually_le_const one_pos))))
-  obtain ⟨A, pA, S, ρ, hρ⟩ := exists_radii K
-  obtain ⟨k, hk⟩ := exists_nat_ge (2 * volume.real (cube K 1) / (d / 2))
+  obtain ⟨d, pd, H⟩ := eventually_fine.1 ((lt_sites_cube (r := 2⁻¹) (by norm_num) (t := 1 / 2) (by norm_num)).and (card_box_bounds.and
+    ((tendsto_inorm.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)).and (tendsto_inorm.eventually_le_const one_pos))))
+  obtain ⟨A, pA, S, ρ, hρ⟩ := exists_radii
+  obtain ⟨k, hk⟩ := exists_nat_ge (2 * volume.real (cube 1) / (d / 2))
   refine ⟨k + 1, by simp, fun h ph => ?_⟩
-  have big : Tendsto (fun x => (inorm x)⁻¹ * (d / 2)) (fine K) atTop :=
+  have big : Tendsto (fun x => (inorm x)⁻¹ * (d / 2)) fine atTop :=
     (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨tendsto_inorm, .of_forall inorm_pos⟩)).atTop_mul_const (by positivity)
-  filter_upwards [big.eventually (PrimeFacts.exists_prime (K := K) 2 one_lt_two), S.eventually_all.2 fun v _ => big.eventually_ge_atTop (pnorm v),
-    big.eventually_ge_atTop (Real.exp (A / (d / 2) / (h ^ 2 * 2))), tendsto_inorm.eventually_le_const one_pos] with x ⟨⟨v, _⟩, lo, hi⟩ out log one T z X
+  filter_upwards [big.eventually (PrimeFacts.exists_prime 2 one_lt_two), S.eventually_all.2 fun v _ => big.eventually_ge_atTop (pnorm v),
+    big.eventually_ge_atTop (Real.exp (A / (d / 2) / (h ^ 2 * 2))), tendsto_inorm.eventually_le_const one_pos] with x ⟨v, lo, hi⟩ out log one T z X
   obtain ⟨y, rfl⟩ := mul_right_surjective (primeIdele v ^ 1) x
   dsimp only at *
   have e : inorm (y * primeIdele v ^ 1) * pnorm v = inorm y := by simp [(pnorm_pos v).ne']
@@ -65,7 +59,7 @@ theorem exists_bubbles : ∃ k > 0, ∀ h > (0 : ℝ), ∀ᶠ x in fine K, ∀ (
   rw [inv_mul_lt_iff₀ (inorm_pos _), e] at lo; rw [mul_left_comm, le_inv_mul_iff₀ (inorm_pos _), e] at hi
   obtain ⟨two, few, small, one'⟩ := H y (by linarith)
   obtain ⟨rad, val, same⟩ := hρ y one'
-  have mem {a} (m : a ∈ X.pts) b : b ∈ (X.bubble v (ord v y) a).pts ↔ site y (site (y * primeIdele v ^ 1) z a) (b - a) ∈ cube K 2⁻¹ := by
+  have mem {a} (m : a ∈ X.pts) b : b ∈ (X.bubble v (ord v y) a).pts ↔ site y (site (y * primeIdele v ^ 1) z a) (b - a) ∈ cube 2⁻¹ := by
     have i := mem_bubble (b := b - a) (mark_ne_top.1 (mem_marked.1 m)).1
     have e : arch (site (y * primeIdele v ^ 1) z b) = arch (site y (site (y * primeIdele v ^ 1) z a) (b - a)) := by simp [site]; ring
     rw [add_sub_cancel] at i
@@ -81,11 +75,11 @@ theorem exists_bubbles : ∃ k > 0, ∀ h > (0 : ℝ), ∀ᶠ x in fine K, ∀ (
     obtain ⟨b, i, c, j, n⟩ := (Set.one_lt_ncard (finite_sites isCompact_cube ..)).1 this
     exact_mod_cast one_lt_card.2 ⟨b + a, (mem m _).2 (by rwa [add_sub_cancel_right]), c + a, (mem m _).2 (by rwa [add_sub_cancel_right]), by simpa⟩
   · have := rad _ _ (sub m b i) _ (sub m c j) (by simpa)
-    rw [sub_sub_sub_cancel_right] at this
-    refine ⟨this.1, fun w => (this.2 w).trans ?_⟩
+    simp only [Rat.cast_sub, sub_sub_sub_cancel_right] at this
+    refine ⟨this.1, this.2.trans ?_⟩
     gcongr; exact le_trans (by gcongr) ((div_le_iff₀' (by positivity)).1 log)
 
-theorem exists_short [Lines 𝓜] (B : Bubbles 𝓜 C) {c : ℝ} (pc : 0 < c) : ∃ γ > 0, ∃ m₀, ∀ᶠ x in fine K, ∀ (T : Test 𝓜) z s, let X := T.line x z
+theorem exists_short [Lines 𝓜] (B : Bubbles 𝓜 C) {c : ℝ} (pc : 0 < c) : ∃ γ > 0, ∃ m₀, ∀ᶠ x in fine, ∀ (T : Test 𝓜) z s, let X := T.line x z
     (∀ a b, X.mark a ≠ ⊤ → X.mark b ≠ ⊤ → a ≠ b → rk (X.mark a ⊓ X.mark b) ≤ s - c) → ∀ m ≥ m₀, Short X m s γ := by
   obtain ⟨k, pk, H⟩ := exists_bubbles 𝓜
   have := B.one_le

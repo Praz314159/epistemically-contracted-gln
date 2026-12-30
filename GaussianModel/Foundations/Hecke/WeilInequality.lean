@@ -4,12 +4,12 @@ noncomputable section
 namespace GaussianFoundations.HeckeCharacters₂
 open Ideles Filter Topology MeasureTheory Set Complex
 
-variable (f : Class ℚ → ℝ) (C : ℝ) {s : ℂ}
+variable (f : Class → ℝ) (C : ℝ) {s : ℂ}
 
-def primeSum (z : Class ℚ) : ℝ :=
-  ∑' v : DegOne ℚ, Real.log (pnorm v.1) * f (primeClass v.1 * z⁻¹)
+def primeSum (z : Class) : ℝ :=
+  ∑' p : Place, Real.log (pnorm p) * f (primeClass p * z⁻¹)
 
-def slack (z : Class ℚ) : ℝ :=
+def slack (z : Class) : ℝ :=
   Real.exp (pos z) * (∫ u, Real.exp (pos u) * f u) + C * Real.exp (pos z / 2) - primeSum f z
 
 def mellinTransform (s : ℂ) : ℂ :=
@@ -26,12 +26,12 @@ structure Bounds : Prop where
 variable {f C}
 
 theorem hasSum_primeSum (k : HasCompactSupport f) (z) :
-    HasSum (fun v : DegOne ℚ => Real.log (pnorm v.1) * f (primeClass v.1 * z⁻¹))
+    HasSum (fun p : Place => Real.log (pnorm p) * f (primeClass p * z⁻¹))
       (primeSum f z) :=
   (summable_of_hasFiniteSupport
     ((finite_support k z).subset fun _ h => right_ne_zero_of_mul h)).hasSum
 
-theorem _root_.GaussianFoundations.WeilBound.exists_bounds (W : WeilBound ℚ) {P : ℝ → Prop}
+theorem _root_.GaussianFoundations.WeilBound.exists_bounds (W : WeilBound) {P : ℝ → Prop}
     (near : ∀ᶠ x in 𝓝 (0 : ℝ), P x) :
     ∃ f C, Bounds f C ∧ ∀ u, f u ≠ 0 → P (pos u) := by
   obtain ⟨ε, p, near⟩ :=
@@ -40,8 +40,8 @@ theorem _root_.GaussianFoundations.WeilBound.exists_bounds (W : WeilBound ℚ) {
   have near (u h) := @near (pos u) (by simpa [Real.dist_eq] using (small u h).2)
   obtain ⟨B, b⟩ := c.bddAbove_range_of_hasCompactSupport k
   have B₀ : 0 ≤ B := (f₀ 1).trans (b ⟨1, rfl⟩)
-  let T := (finite_log_le ℚ (y + ε)).toFinset
-  let A := ∑ v ∈ T, Real.log (pnorm v.1) * B
+  let T := (finite_log_le (y + ε)).toFinset
+  let A := ∑ v ∈ T, Real.log (pnorm v) * B
   refine ⟨f, max C A, ⟨c, k, f₀, n, fun u h => (near u h).2, fun z => sub_nonneg.2 ?_⟩,
     fun u h => (near u h).1⟩
   obtain l | l := le_total y (pos z)
@@ -52,10 +52,10 @@ theorem _root_.GaussianFoundations.WeilBound.exists_bounds (W : WeilBound ℚ) {
       (integral_nonneg fun u => mul_nonneg (Real.exp_nonneg _) (f₀ u))) ?_
   grw [← le_max_right, primeSum, tsum_eq_sum' (s := T) fun v n => ?_, Finset.sum_mul]
   · refine Finset.sum_le_sum fun v _ => ?_
-    by_cases e : f (primeClass v.1 * z⁻¹) = 0
+    by_cases e : f (primeClass v * z⁻¹) = 0
     · rw [e, mul_zero]
       positivity
-    have : Real.log 2 ≤ Real.log (pnorm v.1) := by
+    have : Real.log 2 ≤ Real.log (pnorm v) := by
       gcongr
       exact mod_cast v.2.two_le
     have lt := (near _ e).2
@@ -69,13 +69,13 @@ theorem mellinTransform_ofReal (σ : ℝ) :
     mellinTransform f σ = (∫ u, Real.exp (σ * pos u) * f u : ℝ) := by
   simp [mellinTransform, ← integral_complex_ofReal]
 
-variable [Facts ℚ]
+variable [Facts]
 
 namespace Bounds
 variable (h : Bounds f C)
 include h
 
-theorem integrable {w : Class ℚ → ℂ} (c : Continuous w) : Integrable fun u => w u * f u :=
+theorem integrable {w : Class → ℂ} (c : Continuous w) : Integrable fun u => w u * f u :=
   (c.mul (continuous_ofReal.comp h.continuous)).integrable_of_hasCompactSupport
     (h.compact.comp_left ofReal_zero).mul_left
 
@@ -90,19 +90,19 @@ theorem re_mellin_pos (p : ∀ u, f u ≠ 0 → 0 < (exp (s * pos u)).re) :
   re_integral_pos h.continuous h.compact h.nonneg h.ne_zero (by fun_prop) p
 
 theorem laplace_primeSum (l : 1 < s.re) :
-    Integrable (fun z => exp (-s * pos z) * primeSum f z) (half ℚ) ∧
-    laplace (half ℚ) pos (fun z => (primeSum f z : ℂ)) s =
-      mellinTransform f s * laplace (primes ℚ) pos (fun _ => (1 : ℂ)) (s - 1) := by
+    Integrable (fun z => exp (-s * pos z) * primeSum f z) half ∧
+    laplace half pos (fun z => (primeSum f z : ℂ)) s =
+      mellinTransform f s * laplace primes pos (fun _ => (1 : ℂ)) (s - 1) := by
   let g (u) : ℂ := exp (s * pos u) * f u
-  let c (v : DegOne ℚ) : ℂ := Real.log (pnorm v.1) * exp (-s * Real.log (pnorm v.1))
+  let c (v : Place) : ℂ := Real.log (pnorm v) * exp (-s * Real.log (pnorm v))
   have ig : Integrable g := h.integrable (by fun_prop)
-  have iv (v : DegOne ℚ) := (ig.comp_div_left (primeClass v.1)).const_mul (c v)
-  have hL : HasSum c (laplace (primes ℚ) pos (fun _ => (1 : ℂ)) (s - 1)) := by
+  have iv (v : Place) := (ig.comp_div_left (primeClass v)).const_mul (c v)
+  have hL : HasSum c (laplace primes pos (fun _ => (1 : ℂ)) (s - 1)) := by
     simpa [c] using hasSum_laplace 1 l
-  have sum : Summable fun v => ∫ z, ‖c v * g (primeClass v.1 / z)‖ := by
+  have sum : Summable fun v => ∫ z, ‖c v * g (primeClass v / z)‖ := by
     simp only [norm_mul (c _), integral_const_mul, integral_div_left_eq_self (‖g ·‖)]
     exact hL.summable.norm.mul_right _
-  have H (z) : HasSum (fun v => c v * g (primeClass v.1 / z)) (exp (-s * pos z) * primeSum f z) :=
+  have H (z) : HasSum (fun v => c v * g (primeClass v / z)) (exp (-s * pos z) * primeSum f z) :=
     ((hasSum_ofReal.2 (hasSum_primeSum h.compact z)).mul_left (exp (-s * pos z))).congr_fun fun v => by
       simp only [c, g, ← div_eq_mul_inv, pos_div, pos_primeClass, ofReal_sub, ofReal_mul, mul_sub,
         exp_sub, neg_mul, exp_neg]
@@ -112,9 +112,9 @@ theorem laplace_primeSum (l : 1 < s.re) :
   simp only [(H _).tsum_eq, integral_const_mul, integral_div_left_eq_self g] at hI
   rw [laplace, half, setIntegral_eq_integral_of_forall_compl_eq_zero fun z n => ?_, mul_comm]
   · exact hI.unique (hL.mul_right _)
-  suffices ∀ v : DegOne ℚ, f (primeClass v.1 * z⁻¹) = 0 by simp [primeSum, this]
+  suffices ∀ v : Place, f (primeClass v * z⁻¹) = 0 by simp [primeSum, this]
   refine fun v => by_contra fun e => ?_
-  have : Real.log 2 ≤ Real.log (pnorm v.1) := by
+  have : Real.log 2 ≤ Real.log (pnorm v) := by
     gcongr
     exact mod_cast v.2.two_le
   have lt := h.small _ e
@@ -122,8 +122,8 @@ theorem laplace_primeSum (l : 1 < s.re) :
   linarith
 
 theorem residues :
-    Converges (half ℚ) pos (fun z => (HeckeCharacters₂.slack f C z : ℂ)) 1 ∧
-    Residues (laplace (half ℚ) pos fun z => (HeckeCharacters₂.slack f C z : ℂ)) fun s =>
+    Converges half pos (fun z => (HeckeCharacters₂.slack f C z : ℂ)) 1 ∧
+    Residues (laplace half pos fun z => (HeckeCharacters₂.slack f C z : ℂ)) fun s =>
       mellinTransform f 1 * (if s = 1 then 1 else 0) -
         mellinTransform f s * ((if s = 1 then 1 else 0) - analyticOrderNatAt zetaCleared s) := by
   have e (s : ℂ) (z) :
@@ -137,14 +137,14 @@ theorem residues :
     push_cast
     ring_nf
   have a (s : ℂ) (l : 1 < s.re) :=
-    (((tame_half ℚ).converges_char 1 (s - 1) (by simpa)).const_mul (mellinTransform f 1))
+    ((tame_half.converges_char 1 (s - 1) (by simpa)).const_mul (mellinTransform f 1))
   have b (s : ℂ) (l : 1 < s.re) :=
-    (((tame_half ℚ).converges_char 1 (s - 1 / 2) (by simp; linarith)).const_mul (C : ℂ))
+    ((tame_half.converges_char 1 (s - 1 / 2) (by simp; linarith)).const_mul (C : ℂ))
   have a' (s : ℂ) (l : 1 < s.re) :
-      Integrable (fun z => mellinTransform f 1 * (exp (-(s - 1) * pos z) * (1 : ℂ))) (half ℚ) := by
+      Integrable (fun z => mellinTransform f 1 * (exp (-(s - 1) * pos z) * (1 : ℂ))) half := by
     simpa using a s l
   have b' (s : ℂ) (l : 1 < s.re) :
-      Integrable (fun z => (C : ℂ) * (exp (-(s - 1 / 2) * pos z) * (1 : ℂ))) (half ℚ) := by
+      Integrable (fun z => (C : ℂ) * (exp (-(s - 1 / 2) * pos z) * (1 : ℂ))) half := by
     simpa using b s l
   refine ⟨fun s l => by simp only [e]; exact ((a' s l).add (b' s l)).sub (h.laplace_primeSum l).1,
     ((((residues_half_one (c := 1) le_rfl).const_mul (mellinTransform f 1)).add
@@ -162,9 +162,9 @@ theorem residues :
   simp
 
 theorem converges (hreal : ∀ σ ∈ Ioo (1 / 2 : ℝ) 1, zetaCleared σ ≠ 0) :
-    Converges (half ℚ) pos (fun z => (HeckeCharacters₂.slack f C z : ℂ)) (1 / 2) := by
+    Converges half pos (fun z => (HeckeCharacters₂.slack f C z : ℂ)) (1 / 2) := by
   obtain ⟨c, r⟩ := h.residues
-  refine r.converges continuous_pos.measurable (tame_half ℚ).nonneg h.slack c le_rfl fun σ l => ?_
+  refine r.converges continuous_pos.measurable tame_half.nonneg h.slack c le_rfl fun σ l => ?_
   have hz : zetaCleared σ ≠ 0 := by
     rcases lt_trichotomy σ 1 with hlt | rfl | hgt
     · exact hreal σ ⟨l, hlt⟩
@@ -180,7 +180,7 @@ theorem converges (hreal : ∀ σ ∈ Ioo (1 / 2 : ℝ) 1, zetaCleared σ ≠ 0)
 
 end Bounds
 
-theorem _root_.GaussianFoundations.WeilBound.zetaCleared_ne_zero (W : WeilBound ℚ)
+theorem _root_.GaussianFoundations.WeilBound.zetaCleared_ne_zero (W : WeilBound)
     (hreal : ∀ σ ∈ Ioo (1 / 2 : ℝ) 1, zetaCleared σ ≠ 0) {s : ℂ}
     (l : 1 / 2 < s.re) (u : s.re < 1) : zetaCleared s ≠ 0 := by
   have c : ContinuousAt (fun x : ℝ => (exp (s * x)).re) 0 := by fun_prop

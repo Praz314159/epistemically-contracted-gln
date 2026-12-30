@@ -66,7 +66,7 @@ theorem zetaCleared_ne_zero_of_mem_Ioo (σ : ℝ) (mem : σ ∈ Ioo (1 / 2 : ℝ
   exact right_ne_zero_of_mul
     (heq.symm.trans_ne (mul_ne_zero (mul_ne_zero hne1 (ofReal_ne_zero.2 p.ne')) hlap))
 
-theorem riemannHypothesis_of_weilBound [Ideles.Facts ℚ] (W : WeilBound ℚ) :
+theorem riemannHypothesis_of_weilBound [Ideles.Facts] (W : WeilBound) :
     _root_.RiemannHypothesis := by
   have right (s : ℂ) (n : s ≠ 1) (z : riemannZeta s = 0) : s.re ≤ 1 / 2 := by
     refine not_lt.1 fun l => ?_

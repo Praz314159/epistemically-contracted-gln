@@ -1,11 +1,10 @@
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-import GaussianModel.Foundations.Ideles.Adeles
 import GaussianModel.Foundations.Hecke.LaplaceTransforms
 
 noncomputable section
 namespace GaussianFoundations.HeckeCharacters₂
-open NumberField Ideles Filter Topology MeasureTheory Set Complex
+open Ideles Filter Topology MeasureTheory Set Complex
 open scoped FourierTransform SchwartzMap
 
 private theorem exists_bounded_trigPolynomial_approx {G : Type} [CommGroup G] [TopologicalSpace G]
@@ -206,58 +205,41 @@ private theorem exists_circle_hom_ne_one {Q : Type*} [CommGroup Q] [Finite Q]
     exact hg (hmax ⟨hK hqK, ψ', (hψ' ⟨q, hqK⟩).trans_ne hψq⟩ hK hg')
   exact ⟨⟨⟨fun g => ψ ⟨g, hall g⟩, map_one ψ⟩, fun a b => map_mul ψ ⟨a, hall a⟩ ⟨b, hall b⟩⟩, hψq⟩
 
-variable [Facts ℚ]
+variable [Facts]
 
-theorem exists_char_class (a : Class ℚ) (n : a ≠ 1) : ∃ χ : Class ℚ →ₜ* Circle, χ a ≠ 1 := by
+theorem exists_char_class (a : Class) (n : a ≠ 1) : ∃ χ : Class →ₜ* Circle, χ a ≠ 1 := by
   by_cases z : pos a = 0
   swap
   · exact ⟨normChar (Real.pi / pos a),
       fun e => Circle.exp_pi_ne_one (div_mul_cancel₀ Real.pi z ▸ e)⟩
-  obtain ⟨N, hN, hU⟩ := Facts.exists_U_subset (K := ℚ) (compl_singleton_mem_nhds n.symm)
-  let G : Subgroup (Class ℚ) := ⟨⟨⟨pos ⁻¹' {0}, by simp +contextual⟩, by simp⟩, by simp⟩
+  obtain ⟨N, hN, hU⟩ := Facts.exists_U_subset (compl_singleton_mem_nhds n.symm)
+  let G : Subgroup Class := ⟨⟨⟨pos ⁻¹' {0}, by simp +contextual⟩, by simp⟩, by simp⟩
   have : CompactSpace G :=
     isCompact_iff_compactSpace.1 (Facts.isCompact_preimage_pos isCompact_singleton)
-  let H : Subgroup G := (U ℚ N).comap G.subtype
+  let H : Subgroup G := (U N).comap G.subtype
   have hH_open : IsOpen (H : Set G) := by
-    let O : Set (Idele ℚ) :=
-      {x | ‖(inf Rat.infinitePlace x).1 - 1‖ < 1 ∧ (∀ v : Place ℚ, ‖(fin v x).1‖ = 1) ∧
-        x.1 - 1 ∈ multiples ℚ N}
-    have hO_mem : O ∈ 𝓝 (1 : Idele ℚ) :=
-      Filter.inter_mem
-        (((Units.continuous_val.comp (continuous_inf Rat.infinitePlace)).sub
-          continuous_const).norm.tendsto' 1 0 (by simp) (Iio_mem_nhds one_pos))
-        (Filter.inter_mem units_nhds
-          ((Units.continuous_val.sub continuous_const).tendsto' 1 0 (sub_self _)
-            ((isOpen_multiples hN).mem_nhds (zero_mem _))))
-    have hV_mem : (QuotientGroup.mk '' O : Set (Class ℚ)) ∈ 𝓝 (1 : Class ℚ) :=
-      QuotientGroup.isOpenMap_coe.image_mem_nhds hO_mem
-    refine H.isOpen_of_mem_nhds (g := 1)
-      (Filter.mem_of_superset (continuous_subtype_val.tendsto 1 hV_mem) ?_)
-    rintro ⟨c, hc⟩ ⟨x, ⟨harch, hfin1, hmult⟩, rfl⟩
-    have hinorm : inorm x = 1 := by
-      rw [inorm_eq_exp, show pos (x : Class ℚ) = 0 from hc, neg_zero, Real.exp_zero]
-    have harch1 : arch x.1 = 1 := arch_eq_one_iff.2 fun w => by
-      obtain rfl : w = Rat.infinitePlace := Subsingleton.elim _ _
-      rw [inorm_apply, finprod_eq_one_of_forall_eq_one hfin1, mul_one,
-        Fintype.prod_unique] at hinorm
-      change ‖(inf Rat.infinitePlace x).1‖ ^ Rat.infinitePlace.mult = 1 at hinorm
-      rw [Rat.isReal_infinitePlace.mult_eq_one, pow_one] at hinorm
-      let e := InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
-      have hiso := InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal
-        Rat.isReal_infinitePlace
-      have hr_abs : |e (inf Rat.infinitePlace x).1| = 1 := by
-        rw [← Real.norm_eq_abs, hiso.norm_map_of_map_zero (map_zero e), hinorm]
-      have hr_sub : |e (inf Rat.infinitePlace x).1 - 1| < 1 := by
-        rw [← Real.norm_eq_abs,
-          show e (inf Rat.infinitePlace x).1 - 1 = e ((inf Rat.infinitePlace x).1 - 1) by simp,
-          hiso.norm_map_of_map_zero (map_zero e)]
-        exact harch
-      have hr1 : e (inf Rat.infinitePlace x).1 = 1 :=
-        ((abs_eq zero_le_one).1 hr_abs).resolve_right fun h => by
-          rw [h] at hr_sub
-          norm_num at hr_sub
-      exact Units.ext (hiso.injective (hr1.trans (map_one e).symm))
-    exact ⟨x, mem_level.2 ⟨harch1, fun v => ⟨hfin1 v, by simpa using hmult v⟩⟩, rfl⟩
+    have hSf : {p : Place | p.1 ∣ N}.Finite :=
+      (N.primeFactors.finite_toSet.preimage Subtype.val_injective.injOn).subset
+        fun p hp => Nat.mem_primeFactors.2 ⟨p.2, hp, hN⟩
+    have hopen_u : IsOpen {u : ZHatUnit | ∀ p, ‖((u p : ℤ_[p.1]) : ℚ_[p.1]) - 1‖ ≤ ‖(N : ℚ_[p.1])‖} := by
+      have heq : {u : ZHatUnit | ∀ p, ‖((u p : ℤ_[p.1]) : ℚ_[p.1]) - 1‖ ≤ ‖(N : ℚ_[p.1])‖} =
+          {p : Place | p.1 ∣ N}.pi fun p => {u : (ℤ_[p.1])ˣ | ‖((u : ℤ_[p.1]) : ℚ_[p.1]) - 1‖ ≤ ‖(N : ℚ_[p.1])‖} := by
+        ext u; simp only [Set.mem_setOf_eq, Set.mem_pi]; constructor
+        · exact fun hu p _ => hu p
+        · intro hu p
+          by_cases hd : p.1 ∣ N
+          · exact hu p hd
+          · rw [Padic.norm_natCast_eq_one_iff.2 (p.2.coprime_iff_not_dvd.2 hd), sub_eq_add_neg]
+            exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (PadicInt.norm_units (u p)).le (by simp))
+      rw [heq]
+      refine isOpen_set_pi hSf fun p _ => ?_
+      have hpos : ‖(N : ℚ_[p.1])‖ ≠ 0 := norm_ne_zero_iff.2 (Nat.cast_ne_zero.2 hN)
+      exact (IsUltrametricDist.isOpen_closedBall (1 : ℚ_[p.1]) hpos).preimage
+        (continuous_subtype_val.comp (Units.continuous_val (M := ℤ_[p.1])))
+    convert hopen_u.preimage (continuous_snd.comp continuous_subtype_val)
+    ext ⟨c, hc⟩
+    change c ∈ U N ↔ _
+    simp [mem_U, show pos c = 0 from hc]
   let _ : CommGroup (G ⧸ H) := QuotientGroup.Quotient.commGroup H
   have : DiscreteTopology (G ⧸ H) :=
     discreteTopology_of_isOpen_singleton_one <|
@@ -267,22 +249,22 @@ theorem exists_char_class (a : Class ℚ) (n : a ≠ 1) : ∃ χ : Class ℚ →
   let aG : G := ⟨a, z⟩
   obtain ⟨φ, hφ⟩ := exists_circle_hom_ne_one (q := (aG : G ⧸ H))
     fun e => hU ((QuotientGroup.eq_one_iff aG).1 e) rfl
-  let f : Class ℚ →ₜ* G :=
-    ⟨.mk' (fun c => ⟨c / real ℚ (pos c), by simp [G]⟩)
+  let f : Class →ₜ* G :=
+    ⟨.mk' (fun c => ⟨c / real (pos c), by simp [G]⟩)
         fun x y => by simp [real_add, mul_div_mul_comm],
-      continuous_induced_rng.2 (by fun_prop : Continuous fun c => c / real ℚ (pos c))⟩
+      continuous_induced_rng.2 (by fun_prop : Continuous fun c => c / real (pos c))⟩
   let q : G →ₜ* G ⧸ H := ⟨QuotientGroup.mk' H, QuotientGroup.continuous_mk⟩
   let φc : (G ⧸ H) →ₜ* Circle := ⟨φ, continuous_of_discreteTopology⟩
   refine ⟨φc.comp (q.comp f), ?_⟩
-  have hfa : f a = aG := Subtype.ext (by change a / real ℚ (pos a) = a; simp [z])
+  have hfa : f a = aG := Subtype.ext (by change a / real (pos a) = a; simp [z])
   change φ (QuotientGroup.mk' H (f a)) ≠ 1
   rw [hfa]
   exact hφ
 
-theorem equidistribution : HeckeEquidistribution ℚ := fun f c k => by
+theorem equidistribution : HeckeEquidistribution := fun f c k => by
   have t := weyl (f := (f ·)) exists_char_class continuous_pos
     (fun _ _ => Facts.isCompact_preimage_pos isCompact_Icc)
-    (by simp [sub_eq_add_neg]) tame_primes (tame_half ℚ)
+    (by simp [sub_eq_add_neg]) tame_primes tame_half
     exists_continuousOn_laplace_sub (by fun_prop) (k.comp_left Complex.ofReal_zero)
   simp only [integral_complex_ofReal, ← Complex.ofReal_sub] at t
   obtain ⟨y, b⟩ := k.bddBelow_image continuous_pos.continuousOn
@@ -297,16 +279,16 @@ theorem equidistribution : HeckeEquidistribution ℚ := fun f c k => by
     simp at this n
     linarith
 
-theorem hasCompactSupport_comp {Y : Type} [TopologicalSpace Y] {q : Class ℚ → Y} {X : Y → ℝ}
+theorem hasCompactSupport_comp {Y : Type} [TopologicalSpace Y] {q : Class → Y} {X : Y → ℝ}
     (c : Continuous X) (e : ∀ z, X (q z) = pos z) {f : Y → ℝ} (k : HasCompactSupport f) :
     HasCompactSupport fun z => f (q z) :=
   .intro (Facts.isCompact_preimage_pos (k.image c)) fun z n =>
     image_eq_zero_of_notMem_tsupport fun m => n ⟨_, m, e z⟩
 
-theorem tendsto_flow {Z : Flow} (q : Onto ℚ Z) (f : Z → ℝ) (c : Continuous f)
+theorem tendsto_flow {Z : Flow} (q : Onto Z) (f : Z → ℝ) (c : Continuous f)
     (k : HasCompactSupport f) :
-    Tendsto (fun z => ∑' v : DegOne ℚ,
-        Real.log (pnorm v.1) / pnorm v.1 * f (q.map (primeClass v.1) * z⁻¹))
+    Tendsto (fun z => ∑' p : Place,
+        Real.log (pnorm p) / pnorm p * f (q.map (primeClass p) * z⁻¹))
       (comap Z.pos atTop) (𝓝 (∫ u, f u)) := by
   have p := Facts.measurePreserving q
   rw [← map_comap_of_surjective q.surjective (comap _ _), tendsto_map'_iff, comap_comap,
@@ -315,34 +297,34 @@ theorem tendsto_flow {Z : Flow} (q : Onto ℚ Z) (f : Z → ℝ) (c : Continuous
     equidistribution _ (c.comp q.map.continuous) (hasCompactSupport_comp Z.continuous_pos q.pos_map k)
 
 theorem tendsto_window {h : ℝ} (p : 0 ≤ h) :
-    Tendsto (fun a => primeMass {v : DegOne ℚ | Real.log (pnorm v.1) ∈ Ioc a (a + h)})
+    Tendsto (fun a => primeMass {v : Place | Real.log (pnorm v) ∈ Ioc a (a + h)})
       atTop (𝓝 h) := by
   have hpush (f : ℝ → ℝ) (c : Continuous f) (k : HasCompactSupport f) :
-      Tendsto (fun a => ∑' v : DegOne ℚ,
-          Real.log (pnorm v.1) / pnorm v.1 * f (Real.log (pnorm v.1) - a))
+      Tendsto (fun a => ∑' v : Place,
+          Real.log (pnorm v) / pnorm v * f (Real.log (pnorm v) - a))
         atTop (𝓝 (∫ u, f u)) := by
-    have mp := Facts.measurePreserving_pos (K := ℚ)
+    have mp := Facts.measurePreserving_pos
     rw [← mp.map_eq, integral_map mp.aemeasurable c.aestronglyMeasurable]
     simpa [Function.comp_def, sub_eq_add_neg] using
       (equidistribution _ (c.comp continuous_pos)
         (hasCompactSupport_comp continuous_id (fun _ => rfl) k)).comp
-        (f := real ℚ) (x := atTop) (by simp [Function.comp_def, Tendsto, ← map_le_iff_le_comap])
+        (f := real) (x := atTop) (by simp [Function.comp_def, Tendsto, ← map_le_iff_le_comap])
   have hsum (a : ℝ) {f : ℝ → ℝ} (k : HasCompactSupport f) :
-      Summable fun v : DegOne ℚ =>
-        Real.log (pnorm v.1) / pnorm v.1 * f (Real.log (pnorm v.1) - a) :=
+      Summable fun v : Place =>
+        Real.log (pnorm v) / pnorm v * f (Real.log (pnorm v) - a) :=
     k.bddAbove.elim fun y by_ => summable_of_hasFiniteSupport <|
-      (finite_log_le ℚ (y + a)).subset fun _ hv =>
+      (finite_log_le (y + a)).subset fun _ hv =>
         sub_le_iff_le_add.1 (by_ (subset_tsupport f (right_ne_zero_of_mul hv)))
   have heq (a : ℝ) :
-      primeMass {v : DegOne ℚ | Real.log (pnorm v.1) ∈ Ioc a (a + h)} =
-        ∑' v : DegOne ℚ,
-          Real.log (pnorm v.1) / pnorm v.1 * (Ioc 0 h).indicator 1 (Real.log (pnorm v.1) - a) := by
+      primeMass {v : Place | Real.log (pnorm v) ∈ Ioc a (a + h)} =
+        ∑' v : Place,
+          Real.log (pnorm v) / pnorm v * (Ioc 0 h).indicator 1 (Real.log (pnorm v) - a) := by
     rw [primeMass, finsum_mem_def, ← tsum_eq_finsum (L := .unconditional _)
-      (((finite_log_le ℚ (a + h)).subset fun _ m => m.2).subset support_indicator_subset)]
+      (((finite_log_le (a + h)).subset fun _ m => m.2).subset support_indicator_subset)]
     refine tsum_congr fun v => ?_
-    by_cases m : Real.log (pnorm v.1) ∈ Ioc a (a + h)
+    by_cases m : Real.log (pnorm v) ∈ Ioc a (a + h)
     · rw [indicator_of_mem (show v ∈ _ from m),
-        indicator_of_mem (show Real.log (pnorm v.1) - a ∈ Ioc 0 h from
+        indicator_of_mem (show Real.log (pnorm v) - a ∈ Ioc 0 h from
           ⟨sub_pos.2 m.1, sub_le_iff_le_add'.2 m.2⟩), Pi.one_apply, mul_one]
     · rw [indicator_of_notMem (show v ∉ _ from m),
         indicator_of_notMem fun k => m ⟨sub_pos.1 k.1, sub_le_iff_le_add'.1 k.2⟩, mul_zero]
@@ -397,13 +379,13 @@ theorem tendsto_window {h : ℝ} (p : 0 ≤ h) :
     exact (indicator_le_indicator_of_subset Ioc_subset_Icc_self zero_le_one _).trans (hlo _)
 
 theorem mertens (ε : ℝ) (p : 0 < ε) : ∀ᶠ a : ℝ in atTop, ∀ b, a ≤ b →
-    |primeMass {v : DegOne ℚ | Real.log (pnorm v.1) ∈ Ioc a b} - (b - a)| ≤ ε * (b - a + 1) := by
-  let M (a b : ℝ) := primeMass {v : DegOne ℚ | Real.log (pnorm v.1) ∈ Ioc a b}
+    |primeMass {v : Place | Real.log (pnorm v) ∈ Ioc a b} - (b - a)| ≤ ε * (b - a + 1) := by
+  let M (a b : ℝ) := primeMass {v : Place | Real.log (pnorm v) ∈ Ioc a b}
   have add {a b c} (x : a ≤ b) (y : b ≤ c) : M a c = M a b + M b c := by
     simp only [M, ← Ioc_union_Ioc_eq_Ioc x y]
     exact finsum_mem_union ((Ioc_disjoint_Ioc_of_le le_rfl).preimage _)
-      ((finite_log_le ℚ b).subset fun _ m => m.2)
-      ((finite_log_le ℚ c).subset fun _ m => m.2)
+      ((finite_log_le b).subset fun _ m => m.2)
+      ((finite_log_le c).subset fun _ m => m.2)
   have M₀ (a b) : 0 ≤ M a b := primeMass_nonneg _
   obtain ⟨h, h₀, lt⟩ := exists_pos_mul_lt p (1 + ε)
   obtain ⟨y, near⟩ : ∃ y, ∀ a ≥ y, |M a (a + h) - h| < ε * h :=
@@ -419,7 +401,7 @@ theorem mertens (ε : ℝ) (p : 0 < ε) : ∀ᶠ a : ℝ in atTop, ∀ b, a ≤ 
     obtain ⟨_, _⟩ := abs_le.1 (ih (a + h) (by linarith) c (by rw [succ_nsmul] at u; linarith))
     refine abs_le.2 ⟨?_, ?_⟩ <;> linarith [add (by linarith : a ≤ a + h) c]
 
-instance instPrimeFactsRat : PrimeFacts ℚ where
+instance instPrimeFacts : PrimeFacts where
   equidistribution := equidistribution
   tendsto_flow := tendsto_flow
   mertens := mertens
@@ -428,7 +410,7 @@ instance instPrimeFactsRat : PrimeFacts ℚ where
     filter_upwards [Real.tendsto_log_atTop.eventually ((tendsto_window p.le).eventually_ne p.ne'),
       eventually_gt_atTop 0] with x n x₀
     obtain ⟨v, ⟨a, b⟩, -⟩ := exists_ne_zero_of_finsum_mem_ne_zero n
-    have : (0 : ℝ) < pnorm v.1 := mod_cast v.2.pos
+    have : (0 : ℝ) < pnorm v := mod_cast v.2.pos
     rw [add_comm, ← Real.log_mul (by positivity) x₀.ne'] at b
     exact ⟨v, (Real.log_lt_log_iff x₀ this).1 a, (Real.log_le_log_iff this (by positivity)).1 b⟩
 

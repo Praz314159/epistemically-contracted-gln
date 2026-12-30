@@ -6,28 +6,27 @@ noncomputable section
 namespace GaussianFoundations.Theta.Jet
 open Polynomial Finset
 open scoped Nat Classical
-variable {K : Type} [Field K]
 
-theorem coeff_of_dvd {d : K} {p : K[X]} {M E e k : ℕ} (hd : d ≠ 0) (h : X ^ M ∣ p * (X + C d) ^ (e + 1) - X ^ E) (hk : k < M) :
+theorem coeff_of_dvd {d : ℚ} {p : ℚ[X]} {M E e k : ℕ} (hd : d ≠ 0) (h : X ^ M ∣ p * (X + C d) ^ (e + 1) - X ^ E) (hk : k < M) :
     p.coeff k = if E ≤ k then (-1) ^ (k - E) * (e + (k - E)).choose (k - E) * d⁻¹ ^ (e + (k - E) + 1) else 0 := by
-  have z := congrArg (PowerSeries.rescale (-d⁻¹)) (PowerSeries.mk_add_choose_mul_one_sub_pow_eq_one K e)
+  have z := congrArg (PowerSeries.rescale (-d⁻¹)) (PowerSeries.mk_add_choose_mul_one_sub_pow_eq_one ℚ e)
   rw [map_one, map_mul, map_pow, show PowerSeries.rescale (-d⁻¹) (1 - .X) = .C d⁻¹ * (.X + .C d) by
     rw [mul_add, ← map_mul]; simp [hd, add_comm], mul_pow, ← map_pow, ← mul_assoc] at z
   obtain ⟨q, h⟩ := h
-  replace h := congrArg ((↑) : K[X] → PowerSeries K) h
+  replace h := congrArg ((↑) : ℚ[X] → PowerSeries ℚ) h
   push_cast at h
-  have key (s) (z : s * (.X + .C d) ^ (e + 1) = 1) : .X ^ M ∣ (p : PowerSeries K) - .X ^ E * s :=
-    ⟨q * s, by linear_combination s * h - (p : PowerSeries K) * z⟩
+  have key (s) (z : s * (.X + .C d) ^ (e + 1) = 1) : .X ^ M ∣ (p : PowerSeries ℚ) - .X ^ E * s :=
+    ⟨q * s, by linear_combination s * h - (p : PowerSeries ℚ) * z⟩
   have := PowerSeries.X_pow_dvd_iff.1 (key _ z) k hk
   rw [map_sub, sub_eq_zero, coeff_coe] at this
   rw [this, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_mul_C, PowerSeries.coeff_rescale, PowerSeries.coeff_mk, Nat.choose_symm_add]
   congr 1; ring
 
-variable [NumberField K] {L : Lin} [World L] {𝓜 : LargeMatrices K L} (S : Finset K) (ρ : K) (m α : ℕ)
+variable {L : Lin} [World L] {𝓜 : LargeMatrices L} (S : Finset ℚ) (ρ : ℚ) (m α : ℕ)
 
-def unit (a : K) : Polys K := (exists_inv (isCoprime_van (notMem_erase a S) α) m).choose
+def unit (a : ℚ) : Polys := (exists_inv (isCoprime_van (notMem_erase a S) α) m).choose
 
-theorem unit_spec (a : K) : IsCoprime (unit S m α a) (T a) ∧ T a ^ m ∣ unit S m α a * van (S.erase a) α - 1 :=
+theorem unit_spec (a : ℚ) : IsCoprime (unit S m α a) (T a) ∧ T a ^ m ∣ unit S m α a * van (S.erase a) α - 1 :=
   (exists_inv (isCoprime_van (notMem_erase a S) α) m).choose_spec
 
 def jets : Pol 𝓜 →+ (S × Fin m → L.M) := .mk' (fun f p => (aff p.1.1 ρ • unit S m α p.1 • f).val p.2) fun _ _ => by ext; simp
@@ -36,7 +35,7 @@ variable {S ρ m α}
 
 theorem jets_apply (f : Pol 𝓜) (p) : jets S ρ m α f p = (aff p.1.1 ρ • unit S m α p.1 • f).val p.2 := rfl
 
-theorem level_apply (n) (Q : Polys K) : Polys.level n Q = Q.val n := rfl
+theorem level_apply (n) (Q : Polys) : Polys.level n Q = Q.val n := rfl
 
 theorem block_cauchy (hρ : ρ ≠ 0) (a b : S) (k : Fin m) (l : Fin α) :
     block (cauchy S ρ m α) (a, k) (b, l) = blk (aff a.1 ρ * times (unit S m α a * van (S.erase b) α) * back b.1 ρ) k l := by
@@ -44,7 +43,7 @@ theorem block_cauchy (hρ : ρ ≠ 0) (a b : S) (k : Fin m) (l : Fin α) :
   have hk : index (k, p) < m * n ! := index_lt k.2 p
   have hl : index (l, q) < α * n ! := index_lt l.2 q
   have lin : (C (-b.1 / ρ) + C ρ⁻¹ * X).comp (C a.1 + C ρ * X) = X + C ((a.1 - b.1) / ρ) := Polynomial.funext fun x => by simp; field_simp; ring
-  have dvd {Q : Polys K} (h : T a.1 ^ m ∣ Q) : X ^ (m * n !) ∣ (Polys.level n Q).comp (C a.1 + C ρ * X) := by
+  have dvd {Q : Polys} (h : T a.1 ^ m ∣ Q) : X ^ (m * n !) ∣ (Polys.level n Q).comp (C a.1 + C ρ * X) := by
     have := map_dvd (Polys.level n) h
     rw [level_apply, T_pow_val] at this
     simpa using triangular_aff (show a.1 + ρ * 0 = a by simp) n _ _ this
@@ -61,7 +60,7 @@ theorem block_cauchy (hρ : ρ ≠ 0) (a b : S) (k : Fin m) (l : Fin α) :
     linear_combination unit S m α a * (van_erase b.2 α - van_erase a.2 α)
   generalize unit S m α a * van (S.erase b) α = Q at *
   obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_lt hl
-  have t (b : K) : (Polys.level n (T b ^ α)).comp (C a.1 + C ρ * X) * C ρ⁻¹ ^ (α * n !) = (X + C ((a.1 - b) / ρ)) ^ (α * n !) := by
+  have t (b : ℚ) : (Polys.level n (T b ^ α)).comp (C a.1 + C ρ * X) * C ρ⁻¹ ^ (α * n !) = (X + C ((a.1 - b) / ρ)) ^ (α * n !) := by
     rw [level_apply, T_pow_val, pow_comp, ← mul_pow]
     congr 1; exact Polynomial.funext fun x => by simp; field_simp; ring
   replace h := (dvd h).mul_right (C ρ⁻¹ ^ (α * n !))
