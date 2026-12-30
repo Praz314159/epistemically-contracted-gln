@@ -22,11 +22,8 @@ class PrimeFacts : Prop where
   tendsto_flow {Z : Flow} (q : Onto K Z) (f : Z → ℝ) : Continuous f → HasCompactSupport f →
     Tendsto (fun z => ∑' v : DegOne K, Real.log (pnorm v.1) / pnorm v.1 * f (q.map (primeClass v.1) * z⁻¹))
       (comap Z.pos atTop) (𝓝 (∫ u, f u))
-  tendsto_set {Z : Flow} (q : Onto K Z) (O : Set Z) : Bornology.IsBounded O → volume (frontier O) = 0 →
-    Tendsto (fun z => primeMass {v : DegOne K | q.map (primeClass v.1) * z⁻¹ ∈ O}) (comap Z.pos atTop) (𝓝 (volume.real O))
   mertens (ε : ℝ) : 0 < ε → ∀ᶠ a : ℝ in atTop, ∀ b, a ≤ b →
     |primeMass {v : DegOne K | Real.log (pnorm v.1) ∈ Set.Ioc a b} - (b - a)| ≤ ε * (b - a + 1)
-  chebyshev : ∃ C > 0, ∀ a b : ℝ, a ≤ b → primeMass {v : DegOne K | Real.log (pnorm v.1) ∈ Set.Icc a b} ≤ C * (b - a + 1)
   exists_prime (c : ℝ) : 1 < c → ∀ᶠ x : ℝ in atTop, ∃ v : DegOne K, x < pnorm v.1 ∧ pnorm v.1 ≤ c * x
 
 theorem finite_pnorm_le (x : ℝ) : {v : DegOne K | pnorm v.1 ≤ x}.Finite :=

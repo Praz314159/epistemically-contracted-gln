@@ -168,7 +168,7 @@ theorem converges (hreal : ∀ σ ∈ Ioo (1 / 2 : ℝ) 1, zetaCleared σ ≠ 0)
   have hz : zetaCleared σ ≠ 0 := by
     rcases lt_trichotomy σ 1 with hlt | rfl | hgt
     · exact hreal σ ⟨l, hlt⟩
-    · simp [zetaCleared_one]
+    · simp [zetaCleared, DirichletCharacter.LFunctionTrivChar₁]
     · have hne : (σ : ℂ) ≠ 1 := by exact_mod_cast hgt.ne'
       rw [zetaCleared_eq hne]
       exact mul_ne_zero (sub_ne_zero.2 hne) (riemannZeta_ne_zero_of_one_le_re (by simpa using hgt.le))

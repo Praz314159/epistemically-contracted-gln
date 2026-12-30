@@ -54,19 +54,6 @@ theorem pnorm_rat_injective : Function.Injective (pnorm (K := ℚ)) := by
   change Rat.HeightOneSpectrum.natGenerator v = Rat.HeightOneSpectrum.natGenerator w
   rwa [← pnorm_eq_natGenerator, ← pnorm_eq_natGenerator]
 
-def placeOfPrime (p : ℕ) (hp : p.Prime) : Place ℚ :=
-  (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp⟩
-
-@[simp]
-theorem pnorm_placeOfPrime {p : ℕ} (hp : p.Prime) : pnorm (placeOfPrime p hp) = p := by
-  rw [pnorm_eq_natGenerator]
-  exact congrArg Subtype.val
-    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply ⟨p, hp⟩)
-
-@[simp]
-theorem placeOfPrime_pnorm (v : Place ℚ) : placeOfPrime (pnorm v) (prime_pnorm v) = v :=
-  pnorm_rat_injective (pnorm_placeOfPrime (prime_pnorm v))
-
 theorem sum_log_pnorm_le {x : ℝ} (p : 0 ≤ x) {T : Finset (DegOne ℚ)}
     (h : ∀ v ∈ T, (pnorm v.1 : ℝ) ≤ x) :
     ∑ v ∈ T, Real.log (pnorm v.1) ≤ Real.log 4 * x := by
