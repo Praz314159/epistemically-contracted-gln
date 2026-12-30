@@ -1,0 +1,12 @@
+{
+  "status": "pass",
+  "target": "BlindWaist7.weilBound_of_flows (Waist 7: Flow WeilInequality -> Ideles WeilBound K)",
+  "rate_words": 152,
+  "attempts": 2,
+  "loc": 143,
+  "axioms": "[propext, Classical.choice, Quot.sound]",
+  "distortion": 0,
+  "file": "scripts/BlindWaist7.lean",
+  "prompt_file": "scripts/blind_rebuild_waist7_prompt.md",
+  "summary": "Isolated blind decoder (forbidden from reading Theta/WeilInequality.lean) reconstructed the complete Lean 4 proof of Waist 7 from a 152-word human sketch in 2 compile attempts with zero domain-API friction and 0 sorry."
+}
