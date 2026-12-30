@@ -27,16 +27,6 @@ def E : L.Sub Unit := (Finset.Ico (P.count 0) (P.count (-1))).inf P.K
 
 end Stage
 
-structure PreFactor {L : Lin} [World L] (S : Set Site) (E' E : L.Sub Unit) where
-  down : Lax L L
-  down_induced {ι : Type} [Finite ι] (X : L.Sub ι) : down (X ⊓ E.pow ι ⊔ E'.pow ι) = down X
-  down_sup {ι : Type} [Finite ι] {X : L.Sub ι} (Y) : X ≤ E.pow ι → down (X ⊔ Y) = down X ⊔ down Y
-  down_comap {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) {X} : E'.pow κ ≤ X → down (X.comap f) = (down X).comap f
-  rk_down {ι : Type} [Finite ι] (X : L.Sub ι) : rk (down X) = exc (X ⊓ E.pow ι) (E'.pow ι) / (rk E - rk E')
-  ht_down {ι : Type} [Finite ι] {X : L.Sub ι} : Bdl X → Bdl (down X) ∧ ht (down X) ≤ ht X / (rk E - rk E')
-  down_off {ι : Type} [Finite ι] {Y : L.Sub ι} : On Sᶜ Y → down Y = Y
-  down_perm {ι : Type} [Finite ι] {g : Equiv.Perm Site} (X : L.Sub ι) : (∀ s ∈ S, g s = s) → down (perm g X) = perm g (down X)
-
 structure Tower where
   L : ℕ → Lin
   [world : ∀ n, World (L n)]
@@ -48,7 +38,7 @@ structure Tower where
   S : Set Site
   countable : S.Countable
   subset (n) : (P n).sites ⊆ S
-  factor (n) : PreFactor S (P n).E ⊤
+  factor (n) : Factor S (P n).E ⊤
 
 attribute [instance] Tower.world Tower.limitTensorDegreeStructure
 

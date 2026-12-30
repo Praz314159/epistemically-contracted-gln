@@ -34,17 +34,6 @@ theorem neutral (h : Γ.Const I a) : Neutral (ρ.graph a) := ⟨ρ.bdl_graph a, 
 def auto (h : Γ.Const I a) (h' : Γ.Const I b) (e : a * b = 1) (e' : b * a = 1) : Auto L :=
   ⟨⟨ρ.op a, _, ρ.isGraph a, ρ.neutral h⟩, ⟨ρ.op b, _, ρ.isGraph b, ρ.neutral h'⟩, Subtype.ext (map_mul_eq_one ρ.op e), Subtype.ext (map_mul_eq_one ρ.op e')⟩
 
-include ρ O in
-theorem hasSwaps (P : Class L) (neutral : ∀ G : Graph L, Neutral G → P G) : P.HasSwaps := fun g R _ fix ι _ X ε p => by
-  obtain ⟨Y, ⟨I, o⟩, d⟩ := ρ.dense.exists_dist_lt X (half_pos p)
-  obtain ⟨h, ⟨u, m, e⟩, k⟩ := exists_swaps g (fun h => ∃ u : Auto L, u.1.1 ∈ ends (On Rᶜ) ∧ u.emb X = perm h X) ⟨1, one_mem _, by simp⟩
-    (fun s t h a b ⟨u, m, e⟩ => ⟨ρ.auto (O.const_swap s t) (O.const_swap s t) (O.swap_swap s t) (O.swap_swap s t) * u,
-      mul_mem ⟨_, ρ.isGraph _, On.mono (ρ.on_graph (O.const_swap s t).1) (by grind)⟩ m, by
-        rw [Auto.emb_mul, e, perm_mul]; exact Auto.emb_eq _ ((ρ.isGraph _).sends.1 (ρ.swaps s t _)) (by simp)⟩) I
-  obtain ⟨G, x, n⟩ := u.1.2
-  refine ⟨u.equiv, G, u.emb X, neutral G n, x.of_ends m, fun _ => (x _).trans eq_comm, fun _ => u.mem_emb.symm, ?_⟩
-  grw [e, dist_triangle_right _ _ (perm h Y), Emb.dist_eq, On.congr o fun s m => k s (.inl m), Emb.dist_eq]; linarith
-
 def gate (h : IsGate ↑I γ) (h' : IsGate ↑I γ⁻¹) : Auto L :=
   ρ.auto (O.const_gate h) (O.const_gate h') (by simp [← O.gate_mul h h', O.gate_one]) (by simp [← O.gate_mul h' h, O.gate_one])
 
@@ -141,14 +130,12 @@ theorem exists_charges (S : Steps L) (hS : S.Y = fun ξ t => ρ.fixed (O.e ξ t)
 
 end Action
 
-instance [h : FirstChargedBitModelsExist] : ChargedBitModelsWithSwapsExist := ⟨fun K _ _ => by
+instance [h : FirstChargedBitModelsExist] : ChargedBitModelsExist := ⟨fun K _ _ => by
   obtain ⟨_, _, _, _, ⟨W⟩⟩ := h.out K
   obtain ⟨Γ, O, A, good, err, lt⟩ := exists_operators W
   obtain ⟨L, _, ρ, c, sum, le⟩ := exists_tensorDegreeStructure_hasSum_le A good err O.hasUnits
   obtain ⟨S, e⟩ := ρ.exists_steps O sum (le.trans_lt lt)
   obtain ⟨C, h⟩ := ρ.exists_charges O S e
-  exact ⟨L, ‹_›, ρ.large O, C, h, fun P n => ρ.hasSwaps O P fun G k => n G (neutral_iff.1 k)⟩⟩
-
-instance [h : ChargedBitModelsWithSwapsExist] : ChargedBitModelsExist := ⟨fun K _ _ => let ⟨L, w, m, C, c, _⟩ := h.out K; ⟨L, w, m, C, c⟩⟩
+  exact ⟨L, ‹_›, ρ.large O, C, h⟩⟩
 
 end GaussianFoundations.TestsBoundedBy

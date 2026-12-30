@@ -2,15 +2,7 @@ import GaussianModel.Foundations.Limit.DirectLimitSites
 
 noncomputable section
 namespace GaussianFoundations.Limit
-open Filter Lin.Sub Equiv
-
-structure Factors {L : Lin} [Sited L] [Degrees L] (S : Set Site) (B T : L.Sub Unit) (d : ∀ {ι : Type} [Finite ι], L.Sub ι → L.Sub ι) : Prop where
-  induces : Induces (On .univ) B T d
-  ht_le {ι : Type} [Finite ι] {X : L.Sub ι} : Bdl X → Bdl (d X) ∧ ht (d X) ≤ ht X / (rk T - rk B)
-  exists_near {ι : Type} [Finite ι] {X Z : L.Sub ι} : B.pow ι ≤ X → X ≤ T.pow ι → Bdl Z →
-    ∃ Y, Bdl Y ∧ dist Y X ≤ (rk T - rk B) * dist Z (d X) ∧ ht Y ≤ (rk T - rk B) * ht Z
-  off {ι : Type} [Finite ι] {X : L.Sub ι} : On Sᶜ X → d X = X
-  map_perm {ι : Type} [Finite ι] {g : Perm Site} (X : L.Sub ι) : (∀ s ∈ S, g s = s) → d (perm g X) = perm g (d X)
+open Lin.Sub Equiv
 
 structure CountableBlockShift (S : Set Site) where
   first : Site
@@ -39,17 +31,10 @@ theorem nonempty_hotel {S : Set Site} (i : S.Infinite) : Nonempty (CountableBloc
     exacts [(n rfl).elim, ⟨_, p k⟩, ⟨_, q s h⟩]
   · cases o <;> simp [u, n, q s (by grind)]
 
-variable {L : Lin} [World L] {ι : Type} [Finite ι] {X : L.Sub ι} {F G : Finset Site} {S A : Set Site}
-
-theorem exists_along_eq {u : Site ↪ Site} (x : On (u '' A) X) : ∃ Y, On A Y ∧ along u Y = X := by
-  obtain ⟨T, l, t, x⟩ := On.exists_countable x
-  obtain ⟨T, m, rfl⟩ := Set.subset_image_iff.1 l
-  obtain ⟨g, e⟩ := Site.exists_extend (Set.countable_of_injective_of_countable_image u.injective.injOn t) u.injective.injOn
-  have y : On T (perm g⁻¹ X) := by rwa [← on_image_perm (g := g), perm_perm_inv, Set.image_congr e]
-  exact ⟨_, On.mono y m, by simp [along_eq y e]⟩
+variable {L : Lin} [World L] {S : Set Site}
 
 theorem Constant.exists_factors (E : Constant L) (c : S.Countable) (H : CountableBlockShift S) (ob : On S E.bot) (ot : On S E.top) :
-    ∃ d : ∀ {ι : Type} [Finite ι], E.Direct.Sub ι → E.Direct.Sub ι, Factors S (E.ext E.bot) (E.ext E.top) d := by
+    Nonempty (Factor S (E.ext E.bot) (E.ext E.top)) := by
   let N (F : Finset Site) := F.image H.next ∪ {H.first}
   let B F := E.hi F ⊓ along plain E.bot ⊔ E.lo F ⊓ along plain E.top
   let T F := E.hi F ⊓ along plain E.top
@@ -93,54 +78,48 @@ theorem Constant.exists_factors (E : Constant L) (c : S.Countable) (H : Countabl
     exact ⟨E.π (along H.move U), fun {F X} h => have u := h.up (G := F ∪ G) (by simp); (up k u (by simp)).trans (up h u (by simp)).symm⟩
   choose d ex using ex
   have e {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) := ex _ _ h
-  have aD {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) : E.At (N F) (along H.move (ind (B F) (T F) X)) (d ι Y) := by
-    simpa only [e h, ind, Hom.map_sup, Hom.map_inf, Lax.map_pow, eB, eT] using E.at_ind (oN h.mem)
   have split {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) (l : Y ≤ (E.ext E.top).pow ι) : X ⊓ (T F).pow ι ⊔ (E.lo F).pow ι = X := by
     rw [Lin.Sub.pow_inf, ← inf_assoc, inf_eq_left.2 h.le, sup_comm, ← cut h, inf_eq_left.2 ((h.le_iff (aQ ..)).2 l)]
   have size : rk (E.ext E.top) - rk (E.ext E.bot) = E.size := by simp [Subquot.size]
-  refine ⟨d _, ⟨on_univ _, on_univ _, by simpa [lt_iff_le_not_ge] using E.lt, fun {_ _ _ _ f Y Y'} _ _ l => ?_, fun {_ _ Y} _ => ?_,
-    fun {ι κ _ _} f Y _ l => ?_⟩, fun {_ _ Y} b => ?_, fun {ι _ Y Z} l l' z => ?_, fun {_ _ Y} o => ?_, fun {_ _ g} Y f => ?_⟩ <;> beta_reduce
-  · obtain ⟨F, X, X', h, k⟩ := E.exists_at₂ Y Y'
-    rw [e h, e k]; exact (j F).le_comap h.mem k.mem (inf_eq_left.1 (((h.fibre f k).eq_iff h).2 (inf_eq_left.2 l)))
-  · obtain ⟨F, X, h⟩ := E.exists_at Y; rw [size, e h, rank h]
-  · obtain ⟨F, X, h⟩ := E.exists_at Y
-    have x := (On _).inf h.mem ((On _).pow (j F).top)
-    have z : E.π (along H.move ((E.lo F).pow κ)) = ⊥ := by simpa [E.size_pos.ne'] using rank (E.at_bot (ι := κ) F)
-    rw [e h, e (h.map f), ← (j F).inf_top h.mem, ← (j F).map f x inf_le_right]
-    conv_lhs => rw [← split h l, Lin.Sub.map_sup, sup_assoc, sup_eq_right.2 (map_le_iff.2 (pow_le_comap _ f))]
-    rw [(j F).sup ((On _).map x) (E.at_bot F).mem (map_le_iff.2 (inf_le_right.trans (pow_le_comap _ f))), z, sup_bot_eq]
-  · obtain ⟨F, X, h⟩ := E.exists_at Y
-    have k := E.at_ind (oN h.mem); have x := h.bundle_iff_bundle.1 b; have y := (bundle_along (u := H.move)).2 x
-    rw [e h, k.bundle_iff_bundle, k.ht_eq (E.finiteHeight_ind y), h.ht_eq x, size, div_div, ← mN, ← ht_along (u := H.move) x]
-    exact ⟨E.finiteHeight_ind y, div_le_div_of_nonneg_right (E.ht_ind_le y) (E.mass_pos _).le⟩
-  · have tN : Tendsto N atTop atTop := tendsto_atTop_finset_of_monotone (fun _ _ _ => by dsimp [N]; gcongr) fun s => by
-      obtain rfl | n := eq_or_ne s H.first
-      · exact ⟨∅, by simp [N]⟩
-      obtain ⟨s, rfl⟩ := H.range_next.ge n; exact ⟨{s}, by simp [N]⟩
-    obtain ⟨F, ⟨X, h⟩, U, k⟩ := ((E.eventually_at Y).and (tN.eventually (E.eventually_at Z))).exists
-    obtain ⟨g, f, o⟩ := exists_perm_on (A := H.move '' dom F) (fun c => uncountable_dom F (Set.countable_of_injective_of_countable_image H.move.injective.injOn c))
-      (on_along ((j F).mem h.mem) fun _ => Set.mem_image_of_mem _) U
-    obtain ⟨V, v, q⟩ := exists_along_eq o
-    have b : Bdl V := by rwa [← bundle_along, q, subbundle_perm_iff, ← k.bundle_iff_bundle]
-    have r : ind (E.lo F) (E.hi F) (ind (B F) (T F) X) = X := by
-      have p := ((aQ ι F _).le_iff h).2 l; have s := split h l'; have := h.le
-      simp only [ind, B, T, Lin.Sub.pow_inf, Lin.Sub.pow_sup] at p s ⊢; order
-    refine ⟨_, (E.at_ind v).bundle_iff_bundle.2 (E.finiteHeight_ind b), le_of_mul_le_mul_left ?_ (E.mass_pos F), ?_⟩
-    · rw [size, ← mul_assoc, ← mN, ← k.dist_eq (aD h), ← (E.at_ind v).dist_eq h, ← (perm g).dist_eq U, f, ← q, Emb.dist_eq]
-      conv_lhs => rw [← r]
-      exact dist_ind_le ..
-    · rw [(E.at_ind v).ht_eq (E.finiteHeight_ind b), k.ht_eq (k.bundle_iff_bundle.1 z), size, mN, mul_comm, div_mul_eq_mul_div, mul_div_mul_right _ _ E.size_pos.ne',
-        ← ht_perm g (k.bundle_iff_bundle.1 z), ← q, ht_along b]
-      exact div_le_div_of_nonneg_right (E.ht_ind_le b) (E.mass_pos F).le
-  · obtain ⟨A, l, a, o⟩ := On.exists_countable o
-    obtain ⟨U, -, i, u⟩ := exists_infinite (c.union a)
-    obtain ⟨F, X, h⟩ := exists_over o l (i.mono (by clear * - u; grind))
-    rw [e h.toAt, along_self h.sites (cell.surjective.forall.2 fun p m => (H.move_off p.1 (by simpa using m) _).symm), h.eq]
-  · obtain ⟨F, X, h⟩ := E.exists_at Y
-    rw [e h, e (h.perm g), E.perm_π g (oN h.mem), along_along (w := (lift g).trans H.move) (on_univ X) fun _ _ => rfl,
-      along_along (w := (lift g).trans H.move) (on_univ X) (cell.surjective.forall.2 fun ⟨s, o⟩ _ => ?_)]
-    by_cases m : s ∈ S
-    · cases o <;> simp [H.move_none s m, H.move_some, f s m, f _ H.first_mem, f _ (H.next_mem s m)]
-    · simp [H.move_off s m, H.move_off (g s) fun n => m (g.injective (f _ n) ▸ n)]
+  have hi : Induces (On .univ) (E.ext E.bot) (E.ext E.top) (d _) := by
+    refine ⟨on_univ _, on_univ _, by simpa [lt_iff_le_not_ge] using E.lt, fun {_ _ _ _ f Y Y'} _ _ l => ?_, fun {_ _ Y} _ => ?_,
+      fun {ι κ _ _} f Y _ l => ?_⟩ <;> beta_reduce
+    · obtain ⟨F, X, X', h, k⟩ := E.exists_at₂ Y Y'
+      rw [e h, e k]; exact (j F).le_comap h.mem k.mem (inf_eq_left.1 (((h.fibre f k).eq_iff h).2 (inf_eq_left.2 l)))
+    · obtain ⟨F, X, h⟩ := E.exists_at Y; rw [size, e h, rank h]
+    · obtain ⟨F, X, h⟩ := E.exists_at Y
+      have x := (On _).inf h.mem ((On _).pow (j F).top)
+      have z : E.π (along H.move ((E.lo F).pow κ)) = ⊥ := by simpa [E.size_pos.ne'] using rank (E.at_bot (ι := κ) F)
+      rw [e h, e (h.map f), ← (j F).inf_top h.mem, ← (j F).map f x inf_le_right]
+      conv_lhs => rw [← split h l, Lin.Sub.map_sup, sup_assoc, sup_eq_right.2 (map_le_iff.2 (pow_le_comap _ f))]
+      rw [(j F).sup ((On _).map x) (E.at_bot F).mem (map_le_iff.2 (inf_le_right.trans (pow_le_comap _ f))), z, sup_bot_eq]
+  refine ⟨{
+    down := ⟨d _, hi.eq_top (by simp) le_top, hi.eq_bot (by simp) bot_le, hi.le_comap (by simp) (by simp)⟩
+    down_induced X := by rw [sup_comm]; exact hi.induced (on_univ X)
+    down_sup _ := hi.sup (by simp) (by simp)
+    down_comap f _ := hi.comap f (by simp)
+    rk_down {ι} _ X := by
+      rw [excess_eq_rank_sub_rank_inf₂, inf_assoc, inf_eq_right.2 (hi.pow_le (ι := ι)), ← hi.rk_eq (on_univ X),
+        mul_div_cancel_left₀ _ hi.pos.ne']
+    ht_down {ι} _ {Y} b := by
+      dsimp only
+      obtain ⟨F, X, h⟩ := E.exists_at Y
+      have k := E.at_ind (oN h.mem); have x := h.bundle_iff_bundle.1 b; have y := (bundle_along (u := H.move)).2 x
+      rw [e h, k.bundle_iff_bundle, k.ht_eq (E.finiteHeight_ind y), h.ht_eq x, size, div_div, ← mN, ← ht_along (u := H.move) x]
+      exact ⟨E.finiteHeight_ind y, div_le_div_of_nonneg_right (E.ht_ind_le y) (E.mass_pos _).le⟩
+    down_off {ι} _ {Y} o := by
+      dsimp only
+      obtain ⟨A, l, a, o⟩ := On.exists_countable o
+      obtain ⟨U, -, i, u⟩ := exists_infinite (c.union a)
+      obtain ⟨F, X, h⟩ := exists_over o l (i.mono (by clear * - u; grind))
+      rw [e h.toAt, along_self h.sites (cell.surjective.forall.2 fun p m => (H.move_off p.1 (by simpa using m) _).symm), h.eq]
+    down_perm {ι} _ {g} Y f := by
+      dsimp only
+      obtain ⟨F, X, h⟩ := E.exists_at Y
+      rw [e h, e (h.perm g), E.perm_π g (oN h.mem), along_along (w := (lift g).trans H.move) (on_univ X) fun _ _ => rfl,
+        along_along (w := (lift g).trans H.move) (on_univ X) (cell.surjective.forall.2 fun ⟨s, o⟩ _ => ?_)]
+      by_cases m : s ∈ S
+      · cases o <;> simp [H.move_none s m, H.move_some, f s m, f _ H.first_mem, f _ (H.next_mem s m)]
+      · simp [H.move_off s m, H.move_off (g s) fun n => m (g.injective (f _ n) ▸ n)] }⟩
 
 end GaussianFoundations.Limit

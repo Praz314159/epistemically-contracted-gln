@@ -40,7 +40,7 @@ theorem tendsto_down {x y} (h : Ω.Λ.To (Ω.down X) x) (h' : Ω.Λ.To (Ω.down 
   have := (div_ne_zero_iff.1 e).1
   dsimp only
   rw [exc, down, down, ← (Ω.factor n).down_sup _ (by simp)]
-  simp only [PreFactor.rk_down, pow_top, inf_top_eq, rk_top, cod, gap, exc, sup_assoc]
+  simp only [Factor.rk_down, pow_top, inf_top_eq, rk_top, cod, gap, exc, sup_assoc]
   field_simp; ring
 
 theorem le_of_near {x y} (h : Ω.Λ.To (Ω.down X) x) (h' : Ω.Λ.To (Ω.down Y) y) (l : Ω.Near X fun n => Y n ⊔ (Ω.P n).E.pow ι) : x ≤ y :=

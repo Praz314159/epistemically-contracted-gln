@@ -47,14 +47,7 @@ variable {φ} {ψ : Ext L' L''}
 
 theorem Keeps.comp (k : ψ.Keeps) (h : φ.Keeps) : (ψ.comp φ).Keeps := fun _ _ _ _ _ _ _ _ p b => k p (h p b)
 
-theorem Natural.comp (k : ψ.Natural) (h : φ.Natural) : (ψ.comp φ).Natural := fun K _ θ c =>
-  let ⟨K, _, χ, θ, p, s, c, e⟩ := h K θ c
-  let ⟨K, _, χ', θ, p', s', c, e'⟩ := k K θ c
-  ⟨K, _, χ'.comp χ, θ, p'.comp p, fun h => s' (s h), c, by simp [e, e']⟩
-
-theorem Keeps.conservative [Complete L] (k : φ.Keeps) (n : φ.Natural) : φ.Conservative where
-  keeps := k
-  natural := n
+theorem Keeps.conservative [Complete L] (k : φ.Keeps) : φ.Conservative where
   slopes b' b l h X x l' l'' := le_of_forall_pos_le_add fun ε e => by
     obtain ⟨a, p, h⟩ := exists_bound b' b l h e
     simpa [excess_eq_zero₂.2 l', excess_eq_zero₂.2 l''] using k p h X x
@@ -65,8 +58,7 @@ theorem Keeps.conservative [Complete L] (k : φ.Keeps) (n : φ.Natural) : φ.Con
     simp [excess_eq_zero₂.2 bot_le, x.2] at this; field_simp at this; linarith
 
 theorem Conservative.comp (k : ψ.Conservative) (h : φ.Conservative) : (ψ.comp φ).Conservative :=
-  ⟨fun b' b l s => k.slopes (φ.bdl_iff.2 b') (φ.bdl_iff.2 b) (φ.mono l) (h.slopes b' b l s), fun p s => k.hull p (h.hull p s),
-    k.keeps.comp h.keeps, k.natural.comp h.natural⟩
+  ⟨fun b' b l s => k.slopes (φ.bdl_iff.2 b') (φ.bdl_iff.2 b) (φ.mono l) (h.slopes b' b l s), fun p s => k.hull p (h.hull p s)⟩
 
 variable (φ) in
 theorem isSubbundlePair_map (h : IsSubbundlePair Y' Y) : IsSubbundlePair (φ Y') (φ Y) := ⟨φ.bdl_iff.2 h.1, φ.bdl_iff.2 h.2, φ.mono h.3⟩

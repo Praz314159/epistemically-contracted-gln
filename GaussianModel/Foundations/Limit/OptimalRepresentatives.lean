@@ -1,5 +1,4 @@
 import GaussianModel.Foundations.Limit.Basic
-import GaussianModel.Foundations.Limit.IncompleteModels
 import GaussianModel.Foundations.Ultralimits.Diagonal
 import GaussianModel.Foundations.Slopes.Height
 

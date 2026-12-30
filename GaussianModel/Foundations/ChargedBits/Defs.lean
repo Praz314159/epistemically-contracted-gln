@@ -1,5 +1,4 @@
 import GaussianModel.Foundations.ChargedBits.LargeMatrices
-import GaussianModel.Foundations.Defs.FactorExchange
 import GaussianModel.Foundations.Flag.Defs
 
 noncomputable section
@@ -33,10 +32,5 @@ structure Charges (L : Lin) [World L] [Fintype β] (site : β → Site) (C : ℝ
 class ChargedBitModelsExist : Prop where
   out (K : Type) [Field K] [NumberField K] : ∃ (L : Lin) (_ : World L) (_ : LargeMatrices K L) (C : ℝ),
     ∀ (β : Type) [Fintype β] (site : β → Site), site.Injective → Nonempty (Charges L site C)
-
-class ChargedBitModelsWithSwapsExist : Prop where
-  out (K : Type) [Field K] [NumberField K] : ∃ (L : Lin) (_ : World L) (_ : LargeMatrices K L) (C : ℝ),
-    (∀ (β : Type) [Fintype β] (site : β → Site), site.Injective → Nonempty (Charges L site C)) ∧
-      ∀ P : Class L, (∀ G : L.Sub (Unit ⊕ Unit), Bdl G ∧ ht G = 0 → P G) → P.HasSwaps
 
 end GaussianFoundations

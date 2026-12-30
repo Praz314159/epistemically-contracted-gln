@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.RiemannRoch.Defs
-import GaussianModel.Foundations.Limit.Swaps
+import GaussianModel.Foundations.Limit.StrictConstants
 import GaussianModel.Foundations.Flow.Defs
 
 noncomputable section
@@ -43,7 +43,6 @@ structure Family.Solution (F : Family Z) extends Family Z where
   Λ : ModelUltralimit (hyperfilter ℕ) (fun n => (term n).L) (fun n => (ξ n).exp) L
   derived_term (n) : F.Derived (term n)
   to_A (z) : Λ.To (fun n => (term n).A (z * Z.real (ξ n))) (A z)
-  swaps : (Neutral : Class F.L).HasSwaps → Λ.Strict.ExactSwaps
   sections [Sheaves L] : Nonempty (Sections Λ.constants A)
 
 theorem Family.Solution.derived {F : Family Z} (G : F.Solution) : F.Derived G.toFamily := .limit _ _ _ G.Λ G.derived_term G.to_A

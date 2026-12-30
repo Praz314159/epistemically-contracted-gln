@@ -1,4 +1,3 @@
-import GaussianModel.Foundations.Defs.FactorExchange
 import GaussianModel.Foundations.Slopes.Height
 
 noncomputable section
@@ -67,46 +66,41 @@ variable {L L' : Lin} [Sited L] [Degrees L] [Sited L'] [Degrees L']
 def Ext.Keeps (φ : Ext L L') : Prop := ∀ ⦃ι : Type⦄ [Finite ι] ⦃D w a m⦄ ⦃R' R : L.Sub ι⦄, 0 ≤ a →
   Limit.Bound D w a R' R m → Limit.Bound (fun i => φ.div (D i)) w a (φ R') (φ R) m
 
-structure Emb.IsConstant (ψ : Emb L L') : Prop where
-  map_perm {ι : Type} [Finite ι] (g) (X : L.Sub ι) : ψ (perm g X) = perm g (ψ X)
-  neutral {ι : Type} [Finite ι] (X : L.Sub ι) : Bdl (ψ X) ∧ ht (ψ X) = 0
-
-def Ext.Natural (φ : Ext L L') : Prop := ∀ (K : Lin) [World K] (ψ : Emb L K), ψ.IsConstant →
-  ∃ (K' : Lin) (_ : World K') (χ : Ext K K') (ψ' : Emb L' K'), χ.Keeps ∧ ((Neutral : Class K).HasSwaps → (Neutral : Class K').HasSwaps) ∧
-    ψ'.IsConstant ∧ ∀ {ι : Type} [Finite ι] (X : L.Sub ι), ψ' (φ X) = χ (ψ X)
-
 structure Ext.Conservative (φ : Ext L L') : Prop where
   slopes {ι : Type} [Finite ι] {D : ι → L.Div} {Y' Y : L.Sub ι} {w m : ℝ} : Bdl Y' → Bdl Y → Y' ≤ Y →
     (∀ X, Bdl X → Y' ≤ X → X ≤ Y → deg D X + w * rk X ≤ m) →
       ∀ X, Bdl X → φ Y' ≤ X → X ≤ φ Y → deg (fun i => φ.div (D i)) X + w * rk X ≤ m
   hull {ι : Type} [Finite ι] {R : L.Sub ι} {a m : ℝ} : 0 ≤ a → (∀ X, Bdl X ∧ ht X = 0 → rk X - a * exc X R ≤ m) →
     ∀ X, Bdl X ∧ ht X = 0 → rk X - a * exc X (φ R) ≤ m
-  keeps : φ.Keeps
-  natural : φ.Natural
 
 end
 
 structure Factor {L : Lin} [Sited L] [Degrees L] (S : Set Site) (E' E : L.Sub Unit) where
   down : Lax L L
   down_induced {ι : Type} [Finite ι] (X : L.Sub ι) : down (X ⊓ E.pow ι ⊔ E'.pow ι) = down X
-  down_inf {ι : Type} [Finite ι] {X : L.Sub ι} (Y) : E'.pow ι ≤ X → down (X ⊓ Y) = down X ⊓ down Y
   down_sup {ι : Type} [Finite ι] {X : L.Sub ι} (Y) : X ≤ E.pow ι → down (X ⊔ Y) = down X ⊔ down Y
-  down_map {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) {X} : X ≤ E.pow ι → down (X.map f) = (down X).map f
   down_comap {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) {X} : E'.pow κ ≤ X → down (X.comap f) = (down X).comap f
   rk_down {ι : Type} [Finite ι] (X : L.Sub ι) : rk (down X) = exc (X ⊓ E.pow ι) (E'.pow ι) / (rk E - rk E')
   ht_down {ι : Type} [Finite ι] {X : L.Sub ι} : Bdl X → Bdl (down X) ∧ ht (down X) ≤ ht X / (rk E - rk E')
-  le_ht_down {ι : Type} [Finite ι] {X : L.Sub ι} : E'.pow ι ≤ X → X ≤ E.pow ι → Bdl (down X) →
-    Bdl X ∧ ht X / (rk E - rk E') ≤ ht (down X)
   down_off {ι : Type} [Finite ι] {Y : L.Sub ι} : On Sᶜ Y → down Y = Y
   down_perm {ι : Type} [Finite ι] {g : Equiv.Perm Site} (X : L.Sub ι) : (∀ s ∈ S, g s = s) → down (perm g X) = perm g (down X)
+
+def SlopesNear {L : Lin} {ι : Type} [Finite ι] [Ranked L] [Degrees L] (D : ι → L.Div) (Y' Y : L.Sub ι) (a m : ℝ) : Prop :=
+  ∀ X, Bdl X → Y' ≤ X → X ≤ Y → deg D X - deg D Y' ≤ a * (rk X - rk Y') + m
+
+class PreModel₂ (L : Lin) [Tensor L] [Degrees L] [Invariant L] : Prop where
+  exists_packing (ι : Type) [Finite ι] [Nonempty ι] : ∃ Φ : L.Sub (ι ⊕ Unit), IsPacking Φ ∧ Bdl Φ ∧ ht Φ = 0
+  deg_tens {ι κ : Type} [Finite ι] [Finite κ] (D : ι → L.Div) (E : κ → L.Div) {S : Set Site} {X : L.Sub ι} {Y : L.Sub κ} :
+    On S X → On Sᶜ Y → Bdl X → Bdl Y → deg (fun p => D p.1 + E p.2) (X.tens Y) = rk Y * deg D X + rk X * deg E Y
+  slopes_tens {ι κ : Type} [Finite ι] [Finite κ] (D : ι → L.Div) (E : κ → L.Div) {S : Set Site} {X' X : L.Sub ι} {Y' Y : L.Sub κ} :
+    On S X' → On S X → On Sᶜ Y' → On Sᶜ Y → Bdl X' → Bdl X → Bdl Y' → Bdl Y → X' ≤ X → Y' ≤ Y →
+      let F (p : ι × κ) := D p.1 + E p.2
+      deg F (X'.tens Y ⊔ X.tens Y') = deg F (X'.tens Y) + deg F (X.tens Y') - deg F (X'.tens Y') ∧
+        ∀ a b m m', SlopesNear D X' X a m → SlopesNear E Y' Y b m' →
+          SlopesNear F (X'.tens Y ⊔ X.tens Y') (X.tens Y) (a + b) ((rk Y - rk Y') * m + (rk X - rk X') * m')
 
 class HasLimits : Prop where
   out (𝒰 : Ultrafilter ℕ) (L : ℕ → Lin) [∀ n, World (L n)] (c : ℕ → ℝ) : (𝒰 : Filter ℕ) ≤ atTop → (∀ n, 0 < c n) →
     ∃ (L' : Lin) (_ : World L'), Nonempty (ModelUltralimit 𝒰 L c L')
-
-class HasFactors : Prop where
-  out {L : Lin} [World L] {E' E : L.Sub Unit} : E' < E → Bdl E' ∧ ht E' = 0 → Bdl E ∧ ht E = 0 →
-    ∃ (L' : Lin) (_ : World L') (φ : Ext L L') (S : Set Site),
-      φ.Conservative ∧ S.Countable ∧ On S (φ E') ∧ On S (φ E) ∧ Nonempty (Factor S (φ E') (φ E))
 
 end GaussianFoundations

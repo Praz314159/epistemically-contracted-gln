@@ -85,10 +85,10 @@ theorem Tower.exists_resolved (Ω : Tower) {Z : Flow} {G : Family Z} (h : G.Line
 instance : RiemannRoch := by
   refine ⟨fun {Z} F h => ?_⟩
   classical
-  obtain ⟨G, derived, swaps, h, stage⟩ := exists_stages h
+  obtain ⟨G, derived, h, stage⟩ := exists_stages h
   obtain ⟨z, dense⟩ := TopologicalSpace.exists_dense_seq Z
   choose ξ P resolves using fun n => stage _ (tolerance_pos₂ n) n ((Finset.range n).image z)
-  choose L world φ S swaps' k count _ _ f using fun n => exists_factor ((P n).E_lt_top (tolerance_le₂ n))
+  choose L world φ S k count _ _ f using fun n => exists_factor ((P n).E_lt_top (tolerance_le₂ n))
     (Neutral.finsetInf fun i _ => (P n).neutral_K i) Neutral.top
   obtain ⟨L', _, ⟨Λ⟩⟩ := HasLimits.out (hyperfilter ℕ) L (fun n => (ξ n).exp) Nat.hyperfilter_le_atTop fun _ => Real.exp_pos _
   have sub n := Set.subset_iUnion (fun n => (P n).sites ∪ S n) n
@@ -102,6 +102,6 @@ instance : RiemannRoch := by
   obtain ⟨A, t, g, r⟩ := Ω.exists_resolved h φ (ξ := ξ) (fun _ => rfl) dense fun n i l =>
     (resolves n _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 l))).map (k n) (h.bdl _)
   exact ⟨⟨L', A⟩, fun n => ⟨L n, fun z => φ n (G.A z)⟩, ξ, Λ, fun n => .extension G _ (φ n) derived (k n) fun _ => rfl, t,
-    fun s => Λ.exactSwaps fun n => swaps' n (swaps s), ⟨Tower.toSections (Ω := Ω) fun x => ⟨g, r x⟩⟩⟩
+    ⟨Tower.toSections (Ω := Ω) fun x => ⟨g, r x⟩⟩⟩
 
 end GaussianFoundations.RiemannRochFamily

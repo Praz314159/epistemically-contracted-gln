@@ -111,10 +111,10 @@ theorem exists_stage_resolves_of_robust {Z : Flow} {G : Family Z} {B} (h : G.Obe
   exact resolves _ Y g y i (by rwa [h.rk_eq])
 
 theorem exists_stages [HasLimits] {Z : Flow} {F : Family Z} (h : F.Linear) :
-    ∃ G, F.Derived G ∧ ((Neutral : Class F.L).HasSwaps → (Neutral : Class G.L).HasSwaps) ∧ G.Linear ∧
+    ∃ G, F.Derived G ∧ G.Linear ∧
     ∀ ε > 0, ∀ (m : ℕ) (l : Finset Z), ∃ (ξ : ℝ) (P : Stage G.L ξ.exp ε m), ∀ z ∈ l, P.Resolves (G.A (z * Z.real ξ)) := by
   obtain ⟨B, h⟩ := h.obeys
-  obtain ⟨G, d, swaps, h, robust⟩ := exists_derived_robust h
-  exact ⟨G, d, swaps, h.linear, fun _ => exists_stage_resolves_of_robust h robust⟩
+  obtain ⟨G, d, h, robust⟩ := exists_derived_robust h
+  exact ⟨G, d, h.linear, fun _ => exists_stage_resolves_of_robust h robust⟩
 
 end GaussianFoundations.RiemannRochFamily

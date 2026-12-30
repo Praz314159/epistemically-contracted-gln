@@ -91,25 +91,25 @@ def Family.HasRobustPositions (F : Family Z) : Prop := ∀ γ > (0 : ℝ), ∃ n
   ∀ X, Bdl X → dist X (F.A (Z.real x)) ≤ 1 / (n + 1) → (1 - γ) * ht (F.A (Z.real x)) ≤ ht X
 
 theorem exists_derived_robust (h : F.Obeys B) :
-    ∃ G, F.Derived G ∧ ((Neutral : Class F.L).HasSwaps → (Neutral : Class G.L).HasSwaps) ∧ G.Obeys B ∧ G.HasRobustPositions := by
-  let P := {μ | ∃ G, F.Derived G ∧ ((Neutral : Class F.L).HasSwaps → (Neutral : Class G.L).HasSwaps) ∧ G.Obeys B ∧
+    ∃ G, F.Derived G ∧ G.Obeys B ∧ G.HasRobustPositions := by
+  let P := {μ | ∃ G, F.Derived G ∧ G.Obeys B ∧
     ∀ x, ht (G.A (Z.real x)) ≤ μ * x.exp}
-  have ne : P.Nonempty := ⟨B.C, F, .refl, id, h, fun x => by simpa using h.ht_le (Z.real x)⟩
-  have low : B.a ∈ lowerBounds P := fun μ ⟨G, _, _, o, l⟩ => by simpa using (o.le_ht_self _).trans (l 0)
+  have ne : P.Nonempty := ⟨B.C, F, .refl, h, fun x => by simpa using h.ht_le (Z.real x)⟩
+  have low : B.a ∈ lowerBounds P := fun μ ⟨G, _, o, l⟩ => by simpa using (o.le_ht_self _).trans (l 0)
   have pos : 0 < sInf P := B.a_pos.trans_le (le_csInf ne low)
   have closed : IsClosed P := IsSeqClosed.isClosed fun μ _ m lim => by
-    choose G d s o l using m
+    choose G d o l using m
     obtain ⟨H, Λ, t, o'⟩ := exists_rescaled_limit o fun _ => 0
-    exact ⟨H, .limit _ _ _ Λ d t, fun h => Λ.hasSwaps_neutral (s · h), o', fun x =>
+    exact ⟨H, .limit _ _ _ Λ d t, o', fun x =>
       ((t _).ht_le_of_tendsto (.of_forall fun n => ⟨(o n).bdl _, by simpa using l n x⟩) ((lim.mul_const x.exp).mono_left Λ.le_atTop)).2⟩
-  obtain ⟨G, d, s, o, l⟩ := closed.csInf_mem ne ⟨_, low⟩
-  refine ⟨G, d, s, o, fun γ p => ?_⟩
+  obtain ⟨G, d, o, l⟩ := closed.csInf_mem ne ⟨_, low⟩
+  refine ⟨G, d, o, fun γ p => ?_⟩
   by_contra! bad
   choose! ξ X b near less using bad
   have γ1 : 0 < 1 - γ := pos_of_mul_pos_left ((ht_nonneg (b 0 (ξ 0) (by simp))).trans_lt (less 0 _ (by simp))) (o.ht_pos _).le
   obtain ⟨H, Λ, t, o'⟩ := exists_rescaled_limit (fun _ => o) ξ
   suffices (1 - γ) * sInf P ∈ P by nlinarith [csInf_le ⟨_, low⟩ this]
-  refine ⟨H, .limit (fun _ => G) _ _ Λ (fun _ => d) t, fun h => Λ.hasSwaps_neutral fun _ => s h, o', fun x => ?_⟩
+  refine ⟨H, .limit (fun _ => G) _ _ Λ (fun _ => d) t, o', fun x => ?_⟩
   have e : ∀ᶠ n : ℕ in hyperfilter ℕ, |x + ξ n - ξ n| ≤ n := by
     simpa using (tendsto_natCast_atTop_atTop.eventually_ge_atTop |x|).filter_mono Λ.le_atTop
   refine (((t (Z.real x)).congr_dist (X' := fun n => X n (x + ξ n)) ?_).ht_le (e.mono fun n m => ⟨b _ _ m, ?_⟩)).2
