@@ -1,7 +1,6 @@
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import GaussianModel.Foundations.Cube.Centre.LatticeBuilding
 import GaussianModel.Foundations.Flag.Integrals
@@ -132,8 +131,45 @@ theorem exists_law (h : Near X M) : ∃ μ, Flag.IsLaw (fun t => W.top (tw t X))
   obtain ⟨μ, f, e⟩ := Flag.exists_tail (W.anti X) left (W.above h).1 bot
   refine ⟨μ, f, tendsto_nhds_unique (Flag.tail_atBot μ) (by simpa [e, W.one] using bot), e, ?_⟩
   refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall sq_nonneg)).2 ?_⟩
-  have := lintegral_rpow_eq_lintegral_meas_lt_mul μ (f := fun x => |x|) (.of_forall abs_nonneg) (by fun_prop) two_pos
-  norm_num at this; rw [this]
+  have hsq : ∫⁻ a, ENNReal.ofReal (a ^ 2) ∂μ =
+      2 * ∫⁻ t in Ioi (0 : ℝ), μ {a | t < |a|} * ENNReal.ofReal t := by
+    have hpt (a : ℝ) : ENNReal.ofReal (a ^ 2) =
+        2 * ∫⁻ t in Ioi (0 : ℝ), (Iio |a|).indicator (fun t => ENNReal.ofReal t) t := by
+      have hderiv (t : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2 / 2) t t := by
+        simpa using (hasDerivAt_pow 2 t).div_const 2
+      have hint : ∫ t in (0 : ℝ)..|a|, t = a ^ 2 / 2 := by
+        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv t)
+          (continuous_id.intervalIntegrable 0 |a|)]
+        simp [sq_abs]
+      have hlint : ∫⁻ t in Ioi (0 : ℝ), (Iio |a|).indicator (fun t => ENNReal.ofReal t) t =
+          ENNReal.ofReal (a ^ 2 / 2) := by
+        rw [lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
+          Iio_inter_Ioi, Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+          ← ofReal_integral_eq_lintegral_ofReal (f := fun t : ℝ => t)
+            (continuous_id.integrableOn_Ioc (a := (0 : ℝ)) (b := |a|))
+            ((ae_restrict_mem measurableSet_Ioc).mono fun t ht => ht.1.le),
+          ← intervalIntegral.integral_of_le (abs_nonneg a), hint]
+      rw [hlint, show (2 : ENNReal) = ENNReal.ofReal 2 by norm_num,
+        ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      congr 1; ring
+    have hm : Measurable (Function.uncurry fun a t : ℝ =>
+        if t < |a| then ENNReal.ofReal t else 0) :=
+      Measurable.ite (measurableSet_lt measurable_snd (continuous_abs.comp continuous_fst).measurable)
+        (ENNReal.measurable_ofReal.comp measurable_snd) measurable_const
+    calc ∫⁻ a, ENNReal.ofReal (a ^ 2) ∂μ
+        = ∫⁻ a, (2 * ∫⁻ t in Ioi (0 : ℝ), (if t < |a| then ENNReal.ofReal t else 0) ∂volume) ∂μ :=
+          lintegral_congr fun a => hpt a
+      _ = 2 * ∫⁻ a, (∫⁻ t in Ioi (0 : ℝ), (if t < |a| then ENNReal.ofReal t else 0) ∂volume) ∂μ :=
+          lintegral_const_mul _ (hm.lintegral_prod_right')
+      _ = 2 * ∫⁻ t in Ioi (0 : ℝ), (∫⁻ a, (if t < |a| then ENNReal.ofReal t else 0) ∂μ) ∂volume := by
+          rw [lintegral_lintegral_swap hm.aemeasurable]
+      _ = 2 * ∫⁻ t in Ioi (0 : ℝ), μ {a | t < |a|} * ENNReal.ofReal t := by
+          congr 1; refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+          rw [show (fun a => if t < |a| then ENNReal.ofReal t else 0) =
+              Set.indicator {a | t < |a|} (fun _ => ENNReal.ofReal t) from rfl,
+            lintegral_indicator (measurableSet_lt measurable_const continuous_abs.measurable),
+            lintegral_const, Measure.restrict_apply_univ, mul_comm]
+  rw [hsq]
   refine ENNReal.mul_lt_top (by simp) (lt_of_le_of_lt (setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) => ?_)
     (((h.1.scale (c := 2⁻¹) (by simp)).add (h.2.scale (c := 2⁻¹) (by simp))).const_mul 2).lintegral_lt_top)
   rw [← ofReal_measureReal, ← ENNReal.ofReal_mul measureReal_nonneg]; refine ENNReal.ofReal_le_ofReal ?_

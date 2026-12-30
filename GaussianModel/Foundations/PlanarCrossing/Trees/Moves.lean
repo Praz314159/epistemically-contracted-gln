@@ -1,3 +1,4 @@
+import Mathlib.Data.Finset.Sym
 import Mathlib.Data.Nat.Dist
 import GaussianModel.Foundations.PlanarCrossing.Trees.CrossingHypothesis
 
@@ -135,7 +136,8 @@ theorem all_moves {q s d B : ℕ} (H : CrossingIsThinCycleCombination k q s) (hq
   obtain ⟨e, he, h1, h2⟩ : ∃ e : Fin 4 ↪ Fin p, StrictMono e ∧ k ≤ W.count s(e 0, e 2) ∧ k ≤ W.count s(e 1, e 3) := by
     simp only [Flat, not_forall, not_not, Multiset.mem_filter] at hflat
     obtain ⟨a, b, c, d, h1, h2, h3, h4, h5⟩ := hflat
-    have : StrictMono ![a, b, c, d] := by simp [h1, h2, h3]
+    have : StrictMono ![a, b, c, d] :=
+      Fin.strictMono_iff_lt_succ.2 fun i => by fin_cases i <;> assumption
     exact ⟨⟨_, this.injective⟩, this, h4.2, h5.2⟩
   obtain ⟨W, rfl⟩ : ∃ W', W = W' + (.replicate k s(e 0, e 2) + .replicate k s(e 1, e 3)) := by
     refine le_iff_exists_add'.1 (Multiset.le_iff_count.2 fun c => ?_)

@@ -1,3 +1,4 @@
+import Mathlib.Tactic.IntervalCases
 import GaussianModel.Foundations.PlanarCrossing.Surface.FillingIncidence
 
 open Classical

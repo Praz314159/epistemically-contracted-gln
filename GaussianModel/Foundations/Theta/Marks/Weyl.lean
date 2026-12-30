@@ -1,15 +1,10 @@
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Analysis.Normed.Group.AddCircle
-import Mathlib.Analysis.Polynomial.Fourier
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.MeasureTheory.Integral.Regular
-import Mathlib.Analysis.InnerProductSpace.Convex
-import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.Convex.StrictConvexSpace
-import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Topology.Instances.AddCircle.Real
@@ -54,11 +49,24 @@ include H
 theorem weyl (f : C(UnitAddTorus κ, ℂ)) : Tendsto (fun i => 𝔼 ω, f (φ i ω)) l (𝓝 (∫ x, f x)) := by
   have int (f : C(UnitAddTorus κ, ℂ)) : Integrable f := f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   have closed : IsClosed {f : C(UnitAddTorus κ, ℂ) | Tendsto (fun i => 𝔼 ω, f (φ i ω)) l (𝓝 (∫ x, f x))} := by
-    refine (LipschitzWith.uniformEquicontinuous _ 1 fun i => .mk_one fun f g => ?_).equicontinuous.isClosed_setOfPred_tendsto
-      (LipschitzWith.mk_one fun f g => ?_).continuous <;> simp only [dist_eq_norm]
-    · rw [← expect_sub_distrib]
+    rw [← closure_subset_iff_isClosed]
+    intro f hf
+    rw [Set.mem_setOf_eq, Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.1 hf (ε / 3) (by positivity)
+    have hfg' : ‖f - g‖ < ε / 3 := by rwa [dist_eq_norm] at hfg
+    have h1 (i) : dist (𝔼 ω, f (φ i ω)) (𝔼 ω, g (φ i ω)) ≤ ‖f - g‖ := by
+      rw [dist_eq_norm, ← expect_sub_distrib]
       exact (RCLike.norm_expect_le (K := ℂ)).trans (expect_le univ_nonempty fun _ _ => (f - g).norm_coe_le_norm _)
-    · simpa [integral_sub (int f) (int g)] using norm_integral_le_of_norm_le_const (μ := volume) (.of_forall (f - g).norm_coe_le_norm)
+    have h2 : dist (∫ x, g x) (∫ x, f x) ≤ ‖f - g‖ := by
+      rw [dist_comm, dist_eq_norm, ← integral_sub (int f) (int g)]
+      simpa using norm_integral_le_of_norm_le_const (μ := volume) (.of_forall (f - g).norm_coe_le_norm)
+    filter_upwards [Metric.tendsto_nhds.1 hg (ε / 3) (by positivity)] with i hi
+    calc dist (𝔼 ω, f (φ i ω)) (∫ x, f x)
+        ≤ dist (𝔼 ω, f (φ i ω)) (𝔼 ω, g (φ i ω)) + dist (𝔼 ω, g (φ i ω)) (∫ x, g x) +
+          dist (∫ x, g x) (∫ x, f x) := dist_triangle4 _ _ _ _
+      _ < ε / 3 + ε / 3 + ε / 3 := by linarith [h1 i, h2]
+      _ = ε := by ring
   refine closure_minimal (fun f m => ?_) closed (span_mFourier_closure_eq_top.ge (Submodule.mem_top (x := f)))
   induction m using Submodule.span_induction with
   | zero => simp [tendsto_const_nhds]
@@ -136,9 +144,21 @@ theorem eventually_list {W : Set A} (c : IsCompact W) (n : 0 ∉ W) {δ : ℝ} (
     exact (((continuous_subtype_val.comp this).add continuous_const).div_const _).norm) continuous_const) (fun z m => by
       obtain ⟨ψ, k, e⟩ := sep z fun e => n (e ▸ m)
       have : f ⟨ψ, k⟩ z < 1 := by
-        have := (norm_midpoint_lt_iff (x := ((ψ z).toCircle : ℂ)) (y := 1) (by simp)).2 fun h =>
-          e (AddCircle.injective_toCircle one_ne_zero (Circle.ext (by simpa using h)))
-        rw [norm_smul] at this; simpa [f, div_eq_inv_mul] using this
+        set c : ℂ := ((ψ z).toCircle : ℂ)
+        have hc_ne : c ≠ 1 := fun h =>
+          e (AddCircle.injective_toCircle one_ne_zero (Circle.ext (by simpa [c] using h)))
+        have hc_sq : c.re ^ 2 + c.im ^ 2 = 1 := by
+          have h1 : Complex.normSq c = 1 := by simp [c, Complex.normSq_eq_norm_sq]
+          simpa [Complex.normSq_apply, sq] using h1
+        have hre : c.re < 1 := lt_of_le_of_ne (by nlinarith [sq_nonneg c.im]) fun hre1 => by
+          have him : c.im = 0 := by nlinarith
+          exact hc_ne (Complex.ext hre1 him)
+        have hnorm_sq : ‖c + 1‖ ^ 2 < 2 ^ 2 := by
+          rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+          simp only [Complex.add_re, Complex.one_re, Complex.add_im, Complex.one_im, add_zero]
+          nlinarith
+        have hnorm : ‖c + 1‖ < 2 := by nlinarith [norm_nonneg (c + 1)]
+        simpa [f, c, norm_div] using (div_lt_one (by norm_num : (0 : ℝ) < 2)).2 hnorm
       obtain ⟨N, h⟩ := exists_pow_lt_of_lt_one p this
       exact Set.mem_iUnion.2 ⟨{⟨ψ, k⟩} ×ˢ range N, by simpa⟩) mono.directed_le
   filter_upwards [eventually_ge_atTop S] with T l z m

@@ -1,48 +1,11 @@
-import Mathlib.Algebra.Order.Group.CompleteLattice
-import Mathlib.Analysis.Normed.Group.Quotient
-import Mathlib.Order.ConditionallyCompleteLattice.Group
-import Mathlib.Algebra.Order.CompleteField
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Convex.Extreme
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.List.Sort
-import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Set.Finite.List
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Bound
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Order.Zorn
+import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.GRewrite
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
-import Mathlib.Topology.Compactness.Compact
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.MetricSpace.Basic
 
 noncomputable section
 namespace GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice
@@ -129,10 +92,18 @@ lemma Good.marginal (h : Good B f) (r : Rules B) (V : M) : Good B (marginal f V)
 lemma Good.iInf {ι : Type*} [Nonempty ι] {g : ι → M → ℝ} (h : ∀ i, Good B (g i)) (r : Rules B)
     (hd : Directed (· ≥ ·) g) : Good B fun T => ⨅ i, g i T := by
   have hl (i T) : ⨅ i, g i T ≤ g i T := ciInf_le ⟨0, by rintro _ ⟨i, rfl⟩; exact (h i).nonneg T⟩ i
-  refine ⟨fun T => le_ciInf fun i => (h i).nonneg T, fun T U => le_ciInf_add_ciInf fun i j => ?_,
-    fun T n => by simp [(h _).pow, Real.mul_iInf_of_nonneg], ?_⟩
-  · obtain ⟨k, h1, h2⟩ := hd i j
+  refine ⟨fun T => le_ciInf fun i => (h i).nonneg T, fun T U => ?_, fun T n => ?_, ?_⟩
+  · refine sub_le_iff_le_add'.1 <| le_ciInf fun j => sub_le_comm.1 <| le_ciInf fun i => ?_
+    obtain ⟨k, h1, h2⟩ := hd i j
     linarith [hl k (T * U), (h k).mul T U, h1 T, h2 U]
+  · simp only [(h _).pow]
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp
+    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+    refine le_antisymm ?_ (le_ciInf fun i => mul_le_mul_of_nonneg_left (hl i T) hn'.le)
+    rw [← div_le_iff₀' hn']
+    exact le_ciInf fun i => (div_le_iff₀' hn').2 <|
+      ciInf_le ⟨0, by rintro _ ⟨j, rfl⟩; exact mul_nonneg hn'.le ((h j).nonneg T)⟩ i
   · intro T 𝓗 U x hx hB hR
     obtain ⟨𝓕, h1, h2, h3⟩ := r.fin hB
     refine le_of_forall_gt_imp_ge_of_dense fun y hy => ?_
@@ -152,8 +123,10 @@ theorem Good.exists_functional_le_and_eq_of_mul (h : Good B f) (r : Rules B) : �
     refine ⟨fun T => ⨅ q : c, q.1 T, ⟨Good.iInf (fun q => (hc q.2).1) r ch.directedOn.directed_val,
       fun W a hW U => ?_⟩, fun z hz T => ciInf_le (hb T) ⟨z, hz⟩⟩
     dsimp only
-    rw [ciInf_add (hb U)]
-    exact iInf_congr fun q => (hc q.2).2 W a hW U
+    refine (iInf_congr fun q => (hc q.2).2 W a hW U).trans <| le_antisymm ?_
+      (le_ciInf fun q => by linarith [ciInf_le (hb U) q])
+    exact sub_le_iff_le_add.1 <| le_ciInf fun q => sub_le_iff_le_add.2 <|
+      ciInf_le ⟨a, by rintro _ ⟨i, rfl⟩; linarith [(hc i.2).1.nonneg U]⟩ q
   obtain ⟨p, hp, ⟨hg, hl⟩, hm⟩ : ∃ p ≤ f, Minimal (· ∈ S) p :=
     zorn_le_nonempty₀ (α := (M → ℝ)ᵒᵈ) S key f ⟨h, fun _ _ h => h⟩
   refine ⟨p, ⟨hg.nonneg, fun T V => ?_, fun hx hB hR => ?_⟩, hp, fun W c hW => ?_⟩

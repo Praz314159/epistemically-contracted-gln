@@ -56,12 +56,20 @@ variable {X Y : Set W} {a b c : Arr W}
 lemma mon_mem {D : Multiset (Port W)} (h : ∀ d ∈ D, d.1 ∉ X) : mon D ∈ Off X := Submodule.subset_span ⟨D, h, rfl⟩
 
 lemma off_mul (ha : a ∈ Off X) (hb : b ∈ Off X) : a * b ∈ Off X := by
-  have := Submodule.mul_mem_mul ha hb
-  rw [Off, Submodule.span_mul_span] at this
-  refine Submodule.span_le.2 ?_ this
-  rintro _ ⟨_, ⟨D, h, rfl⟩, _, ⟨D', h', rfl⟩, rfl⟩
-  simp only [← mon_add]
-  exact mon_mem fun d hd => (Multiset.mem_add.1 hd).elim (h d) (h' d)
+  induction ha using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨D, hD, rfl⟩ := h
+    induction hb using Submodule.span_induction with
+    | mem _ h' =>
+      obtain ⟨D', hD', rfl⟩ := h'
+      rw [← mon_add]
+      exact mon_mem fun d hd => (Multiset.mem_add.1 hd).elim (hD d) (hD' d)
+    | zero => simp
+    | add _ _ _ _ h1 h2 => rw [mul_add]; exact add_mem h1 h2
+    | smul c _ _ h1 => rw [mul_smul_comm]; exact Submodule.smul_mem _ c h1
+  | zero => simp
+  | add _ _ _ _ h1 h2 => rw [add_mul]; exact add_mem h1 h2
+  | smul c _ _ h1 => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c h1
 
 lemma off_prod {G : Multiset T} {f : T → Arr W} (h : ∀ t ∈ G, f t ∈ Off X) : (G.map f).prod ∈ Off X :=
   Multiset.prod_induction (· ∈ Off X) _ (fun _ _ => off_mul) (mon_mem (D := 0) (by simp))

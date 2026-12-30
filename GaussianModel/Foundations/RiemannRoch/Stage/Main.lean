@@ -1,4 +1,3 @@
-import Mathlib.GroupTheory.Coxeter.Inversion
 import Mathlib.Data.List.GetD
 import GaussianModel.Foundations.RiemannRoch.Stage.MultiplicityStabilisation
 

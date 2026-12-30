@@ -1,3 +1,5 @@
+import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integer
 import GaussianModel.Foundations.PlanarCrossing.Defs

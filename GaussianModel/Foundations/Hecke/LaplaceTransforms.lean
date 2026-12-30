@@ -1,5 +1,3 @@
-import Mathlib.Topology.Homotopy.Lifting
-import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
@@ -13,16 +11,130 @@ namespace GaussianFoundations.HeckeCharacters₂
 open Ideles Filter Topology MeasureTheory Set Complex
 open scoped Classical
 
-theorem exists_linear {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : AddChar E Circle) (c : Continuous f) :
-    ∃ l : E →L[ℝ] ℝ, ∀ y, f y = Circle.exp (l y) := by
-  obtain ⟨l, ⟨z, e⟩, u⟩ :=
-    Circle.isCoveringMap_exp.existsUnique_continuousMap_lifts ⟨f, c⟩ 0 0 (by simp)
-  have e (y) : Circle.exp (l y) = f y := congrFun e y
-  refine ⟨(AddMonoidHom.mk' l fun x y => ?_).toRealLinearMap l.continuous, fun y => (e y).symm⟩
-  have := u ⟨fun y => l (x + y) - l x, by fun_prop⟩
-    ⟨by simp, by ext1 y; simp [e, f.map_add_eq_mul]⟩
-  exact eq_add_of_sub_eq' congr($this y)
+private theorem exists_linear_real (f : ℝ → Circle) (h0 : f 0 = 1)
+    (hadd : ∀ x y, f (x + y) = f x * f y) (c : Continuous f) :
+    ∃ τ : ℝ, ∀ t, f t = Circle.exp (τ * t) := by
+  have hre0 : (0 : ℝ) < ((f 0 : Circle) : ℂ).re := by simp [h0]
+  have hcont_re : Continuous fun t => ((f t : Circle) : ℂ).re :=
+    continuous_re.comp (continuous_subtype_val.comp c)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1
+    (hcont_re.continuousAt.eventually (lt_mem_nhds hre0))
+  let δ : ℝ := ε / 2
+  have hδ : 0 < δ := half_pos hε
+  have hpos {t : ℝ} (ht : |t| ≤ δ) : 0 < ((f t : Circle) : ℂ).re :=
+    hball (by simpa [Real.dist_eq, δ] using ht.trans_lt (half_lt_self hε))
+  let g (t : ℝ) : ℝ := Complex.arg (f t : ℂ)
+  have hg_exp (t : ℝ) : Circle.exp (g t) = f t := Circle.exp_arg (f t)
+  have hg_bd {t : ℝ} (ht : |t| ≤ δ) : |g t| < Real.pi / 2 :=
+    Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl (hpos ht))
+  have hg_cont {t : ℝ} (ht : |t| ≤ δ) : ContinuousAt g t :=
+    ContinuousAt.comp (g := Complex.arg) (f := fun s => (f s : ℂ))
+      (Complex.continuousAt_arg (Or.inl (hpos ht)))
+      (continuous_subtype_val.comp c).continuousAt
+  have hg_zero : g 0 = 0 := by simp [g, h0]
+  have hg_add {x y : ℝ} (hx : |x| ≤ δ) (hy : |y| ≤ δ) (hxy : |x + y| ≤ δ) :
+      g (x + y) = g x + g y := by
+    have h1 := abs_lt.1 (hg_bd hx)
+    have h2 := abs_lt.1 (hg_bd hy)
+    have heq : f (x + y) = Circle.exp (g x + g y) := by
+      rw [hadd, ← hg_exp x, ← hg_exp y, Circle.exp_add]
+    calc g (x + y) = Complex.arg (Circle.exp (g x + g y) : ℂ) := by simp [g, heq]
+      _ = g x + g y := Circle.arg_exp (by linarith) (by linarith)
+  have hg_neg {x : ℝ} (hx : |x| ≤ δ) : g (-x) = -g x := by
+    have h := hg_add (x := x) (y := -x) hx (by simpa using hx) (by simp [hδ.le])
+    rw [add_neg_cancel, hg_zero] at h
+    linarith
+  have hg_nsmul {t : ℝ} (ht0 : 0 ≤ t) (n : ℕ) (hn : n * t ≤ δ) : g (n * t) = n * g t := by
+    induction n with
+    | zero => simp [hg_zero]
+    | succ n ih =>
+      have hn' : (n : ℝ) * t + t ≤ δ := by
+        rw [Nat.cast_succ, add_mul, one_mul] at hn; exact hn
+      have hnt : (n : ℝ) * t ≤ δ := by linarith
+      have h1 : |((n : ℝ) * t)| ≤ δ := by rwa [abs_of_nonneg (by positivity)]
+      have h2 : |t| ≤ δ := by
+        rw [abs_of_nonneg ht0]
+        have : 0 ≤ (n : ℝ) * t := by positivity
+        linarith
+      have h3 : |((n : ℝ) * t) + t| ≤ δ := by
+        rw [abs_of_nonneg (by positivity)]; exact hn'
+      rw [Nat.cast_succ, add_mul, one_mul, hg_add h1 h2 h3, ih hnt]
+      ring
+  let τ : ℝ := g δ / δ
+  have hg_lin_nonneg {t : ℝ} (ht0 : 0 ≤ t) (htδ : t ≤ δ) : g t = τ * t := by
+    let u (n : ℕ) : ℝ := (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) * (δ / (n + 1 : ℝ))
+    have hu_eq (n : ℕ) : g (u n) = τ * u n := by
+      have hn1 : (0 : ℝ) < n + 1 := by positivity
+      have hdiv : 0 ≤ δ / (n + 1 : ℝ) := by positivity
+      have hfl : (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) ≤ n + 1 := by
+        refine (Nat.floor_le (by positivity)).trans ?_
+        calc (n + 1 : ℝ) * (t / δ) ≤ (n + 1 : ℝ) * 1 := by gcongr; exact (div_le_one hδ).2 htδ
+          _ = n + 1 := mul_one _
+      have hu_le : u n ≤ δ := by
+        dsimp only [u]
+        calc (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) * (δ / (n + 1 : ℝ))
+            ≤ (n + 1 : ℝ) * (δ / (n + 1 : ℝ)) := by gcongr
+          _ = δ := mul_div_cancel₀ δ hn1.ne'
+      have hstep := hg_nsmul hdiv ⌊(n + 1 : ℝ) * (t / δ)⌋₊ hu_le
+      have hfull := hg_nsmul hdiv (n + 1)
+        (by rw [Nat.cast_add, Nat.cast_one, mul_div_cancel₀ δ hn1.ne'])
+      rw [Nat.cast_add, Nat.cast_one, mul_div_cancel₀ δ hn1.ne'] at hfull
+      have hbase : g (δ / (n + 1 : ℝ)) = τ * (δ / (n + 1 : ℝ)) := by
+        dsimp only [τ]
+        have : g (δ / (n + 1 : ℝ)) = g δ / (n + 1 : ℝ) := eq_div_of_mul_eq hn1.ne' (by linarith)
+        rw [this]; field_simp [hδ.ne']
+      dsimp only [u]
+      rw [hstep, hbase]; ring
+    have hu_tendsto : Tendsto u atTop (𝓝 t) := by
+      refine Metric.tendsto_atTop.2 fun r hr => ?_
+      obtain ⟨N, hN⟩ := exists_nat_gt (δ / r)
+      refine ⟨N, fun n hn => ?_⟩
+      have hn1 : (0 : ℝ) < n + 1 := by positivity
+      have hfl_le : (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) ≤ (n + 1 : ℝ) * (t / δ) :=
+        Nat.floor_le (by positivity)
+      have hfl_gt : (n + 1 : ℝ) * (t / δ) - 1 < (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) := by
+        linarith [Nat.lt_floor_add_one ((n + 1 : ℝ) * (t / δ))]
+      have hub : u n ≤ t := by
+        dsimp only [u]
+        calc (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) * (δ / (n + 1 : ℝ))
+            ≤ ((n + 1 : ℝ) * (t / δ)) * (δ / (n + 1 : ℝ)) := by gcongr
+          _ = t := by field_simp [hδ.ne', hn1.ne']
+      have hlb : t - δ / (n + 1 : ℝ) < u n := by
+        dsimp only [u]
+        calc t - δ / (n + 1 : ℝ) = ((n + 1 : ℝ) * (t / δ) - 1) * (δ / (n + 1 : ℝ)) := by
+              field_simp [hδ.ne', hn1.ne']
+          _ < (⌊(n + 1 : ℝ) * (t / δ)⌋₊ : ℝ) * (δ / (n + 1 : ℝ)) := by gcongr
+      rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 hub), neg_sub]
+      have hnN : (N : ℝ) ≤ n := Nat.cast_le.2 hn
+      calc t - u n < δ / (n + 1 : ℝ) := by linarith
+        _ < r := (div_lt_iff₀ hn1).2 (by nlinarith [(div_lt_iff₀ hr).1 hN])
+    have ht_abs : |t| ≤ δ := by rwa [abs_of_nonneg ht0]
+    exact tendsto_nhds_unique ((hg_cont ht_abs).tendsto.comp hu_tendsto)
+      ((((continuous_const.mul continuous_id).tendsto t).comp hu_tendsto).congr
+        fun n => (hu_eq n).symm)
+  have hf_small {t : ℝ} (ht : |t| ≤ δ) : f t = Circle.exp (τ * t) := by
+    rw [← hg_exp t]
+    congr 1
+    rcases le_total 0 t with h0 | h0
+    · exact hg_lin_nonneg h0 (by rwa [abs_of_nonneg h0] at ht)
+    · have h1 := hg_lin_nonneg (neg_nonneg.2 h0) (by rwa [abs_of_nonpos h0] at ht)
+      rw [hg_neg ht] at h1
+      linarith
+  have hf_nsmul (n : ℕ) (x : ℝ) : f (n * x) = f x ^ n := by
+    induction n with
+    | zero => simp [h0]
+    | succ n ih => rw [Nat.cast_succ, add_mul, one_mul, hadd, ih, pow_succ]
+  refine ⟨τ, fun t => ?_⟩
+  let n : ℕ := ⌈|t| / δ⌉₊ + 1
+  have hn_pos : (0 : ℝ) < n := by positivity
+  have hsmall : |t / n| ≤ δ := by
+    rw [abs_div, abs_of_pos hn_pos, div_le_iff₀ hn_pos]
+    have hceil : |t| / δ ≤ (⌈|t| / δ⌉₊ : ℝ) := Nat.le_ceil _
+    have : |t| ≤ (⌈|t| / δ⌉₊ : ℝ) * δ := (div_le_iff₀ hδ).1 hceil
+    dsimp only [n]; push_cast; nlinarith
+  have htn : (n : ℝ) * (t / n) = t := mul_div_cancel₀ t hn_pos.ne'
+  rw [← htn, hf_nsmul, hf_small hsmall, ← Circle.exp_natCast_mul]
+  congr 1; ring
 
 def normChar (τ : ℝ) : Class →ₜ* Circle :=
   ⟨.mk' (fun z => Circle.exp (τ * pos z)) (by simp [mul_add]),
@@ -111,16 +223,12 @@ theorem exists_dirichletCharacter [Facts] (χ : Class →ₜ* Circle) :
         (χ (primeClass p) : ℂ) = ψ (pnorm p) * (pnorm p : ℂ) ^ (τ * I)) ∧
       (ψ = 1 ↔ χ = normChar τ) ∧
       (ψ = 1 ↔ ∀ z : Class, pos z = 0 → χ z = 1) := by
-  obtain ⟨l, hl⟩ := exists_linear
-    ⟨fun t => χ (real t), by simp, by simp [real_add]⟩
+  obtain ⟨τ, hl'⟩ := exists_linear_real (fun t => χ (real t)) (by simp) (by simp [real_add])
     (χ.continuous.comp continuous_real)
-  have hl' (t : ℝ) : χ (real t) = Circle.exp (l t) := hl t
-  let τ : ℝ := l 1
   let χ₀ : Class →ₜ* Circle := χ * (normChar τ)⁻¹
   have hχ₀_real (t : ℝ) : χ₀ (real t) = 1 := by
     change χ (real t) * (normChar τ (real t))⁻¹ = 1
     rw [mul_inv_eq_one, hl' t, normChar_coe, pos_real]
-    exact congrArg Circle.exp (by simpa [τ, mul_comm] using l.map_smul t 1)
   have hχ_eq (z : Class) : χ z = χ₀ z * normChar τ z := by
     change χ z = χ z * (normChar τ z)⁻¹ * normChar τ z
     simp

@@ -1,4 +1,5 @@
 import Mathlib.Data.Pi.Interval
+import Mathlib.Tactic.Rify
 import GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.CycleNetworks
 import GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.Constructions
 

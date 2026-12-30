@@ -2,6 +2,7 @@ import Mathlib.Algebra.Group.Nat.Range
 import Mathlib.Data.List.Range
 import Mathlib.Data.Multiset.Range
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Tactic.IntervalCases
 import GaussianModel.Foundations.PlanarCrossing.Packing.Line
 
 open Classical Finset

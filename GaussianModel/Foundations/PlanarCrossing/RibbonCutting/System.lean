@@ -1,3 +1,4 @@
+import Mathlib.Tactic.IntervalCases
 import GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Words
 import GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Codes
 

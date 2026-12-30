@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import GaussianModel.Foundations.Cube.Volumes.MaximumOfRanks
 
 noncomputable section

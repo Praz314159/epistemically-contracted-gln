@@ -127,7 +127,10 @@ lemma close_blow {G : Multiset Tag} (nd : G.Nodup) (c : Tag → Counter) {r} (hr
     rw [Fintype.prod_eq_single 0 fun j hj => by rw [ite_eq_right hj]; rfl, ite_eq_left rfl]
   have e' (τ) (f : Fin ((g τ).n + 1) → Arr ((ℕ × ℕ) ⊕ E × ℕ)) :
       ∏ j, mono (if j = 0 then c τ else 0) • f j = mono (c τ) • ∏ j, f j := by
-    simp only [Algebra.smul_def, prod_mul_distrib, ← map_prod, e]
+    rw [← e τ]
+    induction (univ : Finset (Fin ((g τ).n + 1))) using Finset.cons_induction with
+    | empty => simp
+    | cons a s ha ih => rw [prod_cons, prod_cons, prod_cons, ih, smul_mul_smul_comm]
   rw [prod_blow]
   dsimp only
   simp only [e']
