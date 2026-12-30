@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
-REPO_ROOT = Path("/Users/prashanth/Dev/Research/exhaustion/epistemically-contracted-gln")
+REPO_ROOT = Path(__file__).resolve().parent.parent
 LEDGER_DIR = REPO_ROOT / "ledger"
 FRAMES_DIR = LEDGER_DIR / "frames"
 JSONL_PATH = LEDGER_DIR / "contractions.jsonl"

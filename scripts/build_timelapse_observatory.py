@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-REPO = Path("/Users/prashanth/Dev/Research/exhaustion/epistemically-contracted-gln")
+REPO = Path(__file__).resolve().parent.parent
 JSONL = REPO / "ledger" / "contractions.jsonl"
 OUT_HTML = REPO / "observatory" / "index.html"
 BLIND_JSON = REPO / "ledger" / "blind_rebuild_waist7.json"
