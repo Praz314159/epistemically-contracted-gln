@@ -1,8 +1,10 @@
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Analysis.SpecificLimits.Basic
 import GaussianModel.Foundations.Sites.Binomial
 
 noncomputable section
 namespace GaussianFoundations.Heights
-open Finset Filter Topology MeasureTheory
+open Finset Filter Topology
 
 def binMean (p : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, f => f 0

@@ -1,5 +1,4 @@
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import GaussianModel.Foundations.Cube.Volumes.Rank
 import GaussianModel.Foundations.Cube.RankSpaces.RankLattices
 import GaussianModel.Foundations.Flag.TriangleInequality
@@ -67,8 +66,18 @@ theorem exists_flag {α : Type} [Lattice α] [BoundedOrder α] [RankLattice α] 
   · rw [memLp_two_iff_integrable_sq (by fun_prop)]
     refine (Integrable.smul_measure_nnreal (integrable_dirac (by simp))).add_measure ?_
     rw [integrable_withDensity_iff (by fun_prop) (by simp)]
-    have := Real.GammaIntegral_convergent (s := 2 + 1) (by norm_num)
-    simpa [Real.exp_nonneg, mul_comm, IntegrableOn] using this
+    refine ((integrableOn_exp_mul_Ioi (a := -(1 / 2 : ℝ)) (by norm_num) 0).const_mul 16).mono' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    have h1 : (x / 4) ^ 2 ≤ Real.exp (x / 2) := by
+      have h0 : 0 ≤ x / 4 := by linarith [mem_Ioi.1 hx]
+      have hexp : x / 4 ≤ Real.exp (x / 4) := by linarith [Real.add_one_le_exp (x / 4)]
+      calc (x / 4) ^ 2 ≤ Real.exp (x / 4) ^ 2 := pow_le_pow_left₀ h0 hexp 2
+        _ = Real.exp (x / 2) := by rw [sq, ← Real.exp_add]; ring_nf
+    have h2 : Real.exp (-x) * Real.exp (x / 2) = Real.exp (-(1 / 2 : ℝ) * x) := by
+      rw [← Real.exp_add]; ring_nf
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    simp only [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul]
+    nlinarith [Real.exp_pos (-x)]
 
 theorem IsRank.Δ_symmDiff [Fintype s] (h : IsRank O O' r) (Z Z' : Finset s) :
     Δ r (symmDiff Z Z') ≤ Δ r Z + Δ r Z' := by

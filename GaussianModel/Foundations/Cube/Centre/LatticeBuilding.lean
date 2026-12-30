@@ -1,46 +1,16 @@
-import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Data.Rat.Denumerable
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Convex.Slope
-import Mathlib.Analysis.ODE.Basic
-import Mathlib.Analysis.Convex.Extreme
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.List.Sort
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Set.Finite.List
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Rat.Denumerable
 import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Bound
+import Mathlib.Order.Sublattice
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.GRewrite
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.MetricSpace.Basic
+import Mathlib.Topology.MetricSpace.Lipschitz
 
 noncomputable section
 namespace GaussianFoundations.Cube.Space
@@ -134,7 +104,16 @@ theorem convex_ex (X M : α) : ConvexOn ℝ univ fun b => ex (tw (-b) X) M := by
   linarith [latticeVolume_add_le_of_le_sup_inf (tw (-b) X ⊔ tw e M) (tw (-a) X ⊔ M) (X' := tw (-b) X ⊔ M) (Y' := tw (-a) X ⊔ tw e M) (by order) (by order)]
 
 @[fun_prop] theorem continuous_ex (X M : α) {f : ℝ → ℝ} (hf : Continuous f) : Continuous fun a => ex (tw (f a) X) M := by
-  simpa [Function.comp_def] using (continuousOn_univ.1 ((convex_ex X M).continuousOn isOpen_univ)).comp hf.neg
+  have lip (a b : ℝ) (h : a ≤ b) : |ex (tw a X) M - ex (tw b X) M| ≤ |a - b| := by
+    have h1 : ex (tw b X) M ≤ ex (tw a X) M := ex_mono (tw_anti X h) le_rfl
+    have h2 : ex (tw a X) M ≤ ex (tw a X) (tw b X) + ex (tw b X) M := ex_triangle ..
+    have h3 : ex (tw a X) (tw b X) = b - a := by simp [ex, sup_eq_left.2 (tw_anti X h)]
+    rw [abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonpos (sub_nonpos.2 h)]; linarith
+  refine (LipschitzWith.of_dist_le_mul (f := fun b : ℝ => ex (tw b X) M) (K := 1) fun a b => ?_).continuous.comp hf
+  simp only [Real.dist_eq, NNReal.coe_one, one_mul]
+  rcases le_total a b with h | h
+  · exact lip a b h
+  · rw [abs_sub_comm, abs_sub_comm a b]; exact lip b a h
 
 def IsMid (A B M : α) : Prop := ∀ a, ex (tw a A) M + ex (tw a M) B ≤ ex (tw (2 * a) A) B
 

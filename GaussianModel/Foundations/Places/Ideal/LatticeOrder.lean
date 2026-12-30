@@ -8,7 +8,7 @@ import GaussianModel.Foundations.Places.Length
 
 noncomputable section
 namespace GaussianFoundations.Places
-open Filter Topology Set MeasureTheory AddSubgroup ProbabilityTheory
+open Filter Topology Set MeasureTheory AddSubgroup
 open scoped ENNReal
 variable {Λ : Type} [Limits Λ] {p : Prop} {ν ν' : Spot Λ → Measure ℝ≥0∞} {Ψ : Λ → ℝ}
 
@@ -44,6 +44,53 @@ theorem measurable_of_weak {α : Type*} [TopologicalSpace α] [MeasurableSpace �
   .measure_of_isPiSystem_of_isProbabilityMeasure (BorelSpace.measurable_eq.trans borel_eq_generateFrom_isClosed) isPiSystem_isClosed fun _ k =>
     (upperSemicontinuous_iff_limsup_le.2 fun v => ProbabilityMeasure.limsup_measure_closed_le_of_tendsto (c.tendsto v) k).measurable
 
+theorem measurable_lintegral_of_prob {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {ν : α → Measure β} [∀ x, IsProbabilityMeasure (ν x)] (hν : Measurable ν)
+    {g : α → β → ℝ≥0∞} (hg : Measurable fun x : α × β => g x.1 x.2) :
+    Measurable fun x => ∫⁻ e, g x e ∂ν x := by
+  have hset {s : Set (α × β)} (hs : MeasurableSet s) : Measurable fun x => ν x (Prod.mk x ⁻¹' s) := by
+    refine MeasurableSpace.induction_on_inter (C := fun s _ => Measurable fun x => ν x (Prod.mk x ⁻¹' s))
+      generateFrom_prod.symm isPiSystem_prod ?_ ?_ ?_ ?_ s hs
+    · simp [measurable_const]
+    · rintro _ ⟨A, hA, B, hB, rfl⟩
+      have e : (fun x => ν x (Prod.mk x ⁻¹' (A ×ˢ B))) = A.indicator (fun x => ν x B) := by
+        ext x; by_cases hx : x ∈ A <;> simp [Set.indicator, hx]
+      rw [e]
+      exact ((Measure.measurable_coe hB).comp hν).indicator hA
+    · intro t ht ih
+      have e : (fun x => ν x (Prod.mk x ⁻¹' tᶜ)) = fun x => 1 - ν x (Prod.mk x ⁻¹' t) := by
+        ext x
+        rw [preimage_compl, measure_compl (measurable_prodMk_left ht) (measure_ne_top _ _), measure_univ]
+      rw [e]
+      exact measurable_const.sub ih
+    · intro f hd hf ih
+      have e : (fun x => ν x (Prod.mk x ⁻¹' ⋃ i, f i)) = fun x => ∑' i, ν x (Prod.mk x ⁻¹' f i) := by
+        ext x
+        rw [preimage_iUnion, measure_iUnion (fun i j hij => (hd hij).preimage _) (fun i => measurable_prodMk_left (hf i))]
+      rw [e]
+      exact Measurable.ennreal_tsum ih
+  have hsimple (φ : SimpleFunc (α × β) ℝ≥0∞) : Measurable fun x => ∫⁻ e, φ (x, e) ∂ν x := by
+    have e (x : α) : ∫⁻ e, φ (x, e) ∂ν x = ∑ c ∈ φ.range, c * ν x (Prod.mk x ⁻¹' (φ ⁻¹' {c})) := by
+      have hφ (e : β) : φ (x, e) = ∑ c ∈ φ.range, (Prod.mk x ⁻¹' (φ ⁻¹' {c})).indicator (fun _ => c) e := by
+        rw [Finset.sum_eq_single (φ (x, e))]
+        · simp
+        · intro c _ hne; simp [Set.indicator, hne.symm]
+        · intro hmem; exact absurd (φ.mem_range_self (x, e)) hmem
+      simp_rw [hφ]
+      rw [lintegral_finset_sum _ fun c _ => measurable_const.indicator (measurable_prodMk_left (φ.measurableSet_fiber c))]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      rw [lintegral_indicator_const (measurable_prodMk_left (φ.measurableSet_fiber c))]
+    simp_rw [e]
+    exact Finset.measurable_sum _ fun c _ => measurable_const.mul (hset (φ.measurableSet_fiber c))
+  have hlim (x : α) : ∫⁻ e, g x e ∂ν x = ⨆ n, ∫⁻ e, SimpleFunc.eapprox (fun p : α × β => g p.1 p.2) n (x, e) ∂ν x := by
+    rw [← lintegral_iSup (f := fun n e => SimpleFunc.eapprox (fun p : α × β => g p.1 p.2) n (x, e))
+      (fun n => (SimpleFunc.eapprox _ n).measurable.comp measurable_prodMk_left)
+      (fun m n hmn e => SimpleFunc.monotone_eapprox _ hmn (x, e))]
+    refine lintegral_congr fun e => ?_
+    exact (SimpleFunc.iSup_eapprox_apply (f := fun p : α × β => g p.1 p.2) hg (x, e)).symm
+  simp_rw [hlim]
+  exact Measurable.iSup fun n => hsimple _
+
 namespace Random
 
 theorem of_continuous {μ : Spot Λ → ProbabilityMeasure ℝ≥0∞} (c : Continuous μ)
@@ -76,9 +123,8 @@ theorem continuous_integral (h : Random True ν) {g : ℝ≥0∞ → ℝ} (c : C
 
 theorem lintegral (h : Random p ν) {α : Type*} [MeasurableSpace α] {v : α → Spot Λ} (hv : Measurable v) {g : α → ℝ≥0∞ → ℝ≥0∞}
     (m : Measurable fun x : α × ℝ≥0∞ => g x.1 x.2) : Measurable fun x => ∫⁻ e, g x e ∂ν (v x) :=
-  let κ : Kernel α ℝ≥0∞ := ⟨_, h.measurable.comp hv⟩
-  have : IsMarkovKernel κ := ⟨fun _ => h.prob _⟩
-  m.lintegral_kernel_prod_right' (κ := κ)
+  have : ∀ x, IsProbabilityMeasure (ν (v x)) := fun x => h.prob (v x)
+  measurable_lintegral_of_prob (ν := fun x => ν (v x)) (h.measurable.comp hv) m
 
 theorem measurable_tails (h : Random p ν) : Measurable fun x : Spot Λ × ℝ => tails ν x.1 x.2 := by
   have := h.lintegral measurable_fst (g := fun x : Spot Λ × ℝ => (Ioi (ENNReal.ofReal x.2)).indicator 1)

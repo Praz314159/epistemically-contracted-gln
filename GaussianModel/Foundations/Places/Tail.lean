@@ -1,3 +1,5 @@
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 import GaussianModel.Foundations.Places.Defs
 import GaussianModel.Foundations.Sheaves.Basic
 

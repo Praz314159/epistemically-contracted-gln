@@ -98,7 +98,8 @@ theorem hasDerivWithinAt_excessUpToDepth (X Y : L.Sub ι) (v) (h : 0 ≤ a) : Ha
 theorem excessUpToDepth_mul (X Y : L.Sub ι) (v) (h : 0 < b) (a) : excessUpToDepth X Y v (b * a) = b * ∫ x in Ioc 0 a, excessAtDepth X Y v (b * x) := by
   obtain l | l := le_total a 0
   · simp [excessUpToDepth, l, mul_nonpos_of_nonneg_of_nonpos h.le l]
-  · rw [excessUpToDepth, ← intervalIntegral.integral_of_le l, ← intervalIntegral.integral_of_le (by positivity)]; simp
+  · rw [excessUpToDepth, ← intervalIntegral.integral_of_le l, ← intervalIntegral.integral_of_le (by positivity)]
+    simpa [smul_eq_mul] using (intervalIntegral.smul_integral_comp_mul_left (excessAtDepth X Y v) b (a := 0) (b := a)).symm
 
 theorem excTo_eq (h : Bdl X) (h' : Bdl Y) (v) (ha : 0 ≤ a) : excessUpToDepth X Y v a = lenTo (sheaf X ⊔ sheaf Y) v a - rk Y * a := by
   simp only [excessUpToDepth, excAt_eq h h']

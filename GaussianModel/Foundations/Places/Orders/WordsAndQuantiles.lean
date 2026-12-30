@@ -162,10 +162,10 @@ theorem col_wordSum (s : Separate I m) {O : ℕ → L.Sheaf Unit} {A : ℕ → �
     let M := z.ofLe _ fun n => (le_add_of_nonneg_left (col_nonneg _)).trans (b n)
     let g (v : Spot (Lim (Lat L))) b := ∫⁻ e, wordMin m (fun k => min (ord (J k) v) (ord (J (k + 1)) v + b)) e ∂Measure.pi fun i : Fin m => law (I i) v
     have mg : Measurable fun x : Spot (Lim (Lat L)) × ℝ≥0∞ => g x.1 x.2 :=
-      let κ : ProbabilityTheory.Kernel (Spot (Lim (Lat L)) × ℝ≥0∞) _ := ⟨_, (measurable_of_weak (ProbabilityMeasure.continuous_pi.comp
-        (continuous_pi fun i : Fin m => (random_law (I i)).continuous trivial))).comp measurable_fst⟩
-      have : ProbabilityTheory.IsMarkovKernel κ := ⟨fun _ => Subtype.prop _⟩
-      Measurable.lintegral_kernel_prod_right (κ := κ) (measurable_wordMin (by fun_prop) (by fun_prop))
+      measurable_lintegral_of_prob (ν := fun x : Spot (Lim (Lat L)) × ℝ≥0∞ => Measure.pi fun i : Fin m => law (I i) x.1)
+        ((measurable_of_weak (ProbabilityMeasure.continuous_pi.comp
+          (continuous_pi fun i : Fin m => (random_law (I i)).continuous trivial))).comp measurable_fst)
+        (measurable_wordMin (by fun_prop) (by fun_prop))
     have lim {X} (u : ∀ n, Sheaf.Apart (P n) X) (w : ∀ n, Sheaf.Apart (R n) X) : Tendsto (fun n => (lat (P n ⊔ R n * X) (O n)).col) (hyperfilter ℕ) _ :=
       (N.tendsto.add ((M.tendsto.const_mul (sheafCorank X)).add ((Lim.of (own X) ⊓ M).tendsto.const_mul (rk (sat X))))).congr fun n => by
         rw [col_sup_mul (p n) (r n) (u n) (w n), cut_top_eq_cork_mul_add]; rfl

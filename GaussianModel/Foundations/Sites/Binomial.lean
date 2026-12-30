@@ -1,43 +1,15 @@
-import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.Probability.CDF
-import Mathlib.Analysis.Convex.Extreme
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.List.Sort
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Set.Finite.List
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Bound
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.GRewrite
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
-import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.MetricSpace.Basic
 
 noncomputable section
 namespace GaussianFoundations
@@ -127,17 +99,53 @@ theorem binTail_mono (l : p ≤ q) (h1 : q ≤ 1) (m k) : binTail p m k ≤ binT
     nlinarith [mul_nonneg (sub_nonneg.2 l) (sub_nonneg.2 (binTail_antitone (h0.trans l) h1 m k.le_succ)),
       mul_nonneg h0 (sub_nonneg.2 h'), mul_nonneg (sub_nonneg.2 (l.trans h1)) (sub_nonneg.2 h)]
 
-open MeasureTheory ProbabilityTheory in
 theorem bernoulli_mgf_le (t : ℝ) : 1 - p + p * exp t ≤ exp (p * t + t ^ 2 / 8) := by
-  let μ : Measure Bool := ENNReal.ofReal p • .dirac true + ENNReal.ofReal (1 - p) • .dirac false
-  have : IsProbabilityMeasure μ := ⟨by simp [μ, ← ENNReal.ofReal_add h0 (sub_nonneg.2 h1)]⟩
-  have e (f : Bool → ℝ) : ∫ b, f b ∂μ = p * f true + (1 - p) * f false := by
-    rw [integral_fintype .of_finite]; simp [μ, Measure.real, h0, h1]
-  have := (hasSubgaussianMGF_of_mem_Icc (μ := μ) (X := fun b => cond b 1 0) (a := 0) (b := 1) .of_discrete (.of_forall (by simp))).mgf_le t
-  simp only [mgf, e] at this; norm_num at this
-  convert mul_le_mul_of_nonneg_left this (exp_pos (p * t)).le using 1
-  · rw [mul_add, mul_left_comm, mul_left_comm (exp _), ← exp_add, ← exp_add]; ring_nf; simp; ring
-  · rw [← exp_add]; ring_nf
+  rcases h0.eq_or_lt with rfl | hp0
+  · simp [one_le_exp (by positivity : (0 : ℝ) ≤ t ^ 2 / 8)]
+  rcases h1.eq_or_lt with rfl | hp1
+  · simp; positivity
+  have h1p : 0 < 1 - p := sub_pos.2 hp1
+  let d (x : ℝ) := 1 - p + p * exp x
+  have hd (x : ℝ) : 0 < d x := by positivity
+  let q (x : ℝ) := p * exp x / d x
+  let g (x : ℝ) := log (d x) - p * x - x ^ 2 / 8
+  let g' (x : ℝ) := q x - p - x / 4
+  have hd_deriv (x : ℝ) : HasDerivAt d (p * exp x) x :=
+    ((hasDerivAt_exp x).const_mul p).const_add (1 - p)
+  have hq_deriv (x : ℝ) : HasDerivAt q (q x * (1 - q x)) x := by
+    have h := ((hasDerivAt_exp x).const_mul p).div (hd_deriv x) (hd x).ne'
+    convert h using 1
+    have hne : d x ≠ 0 := (hd x).ne'
+    dsimp [q, d] at hne ⊢
+    field_simp
+  have hg_deriv (x : ℝ) : HasDerivAt g (g' x) x := by
+    have h1 := ((hd_deriv x).log (hd x).ne').sub (by simpa using (hasDerivAt_id x).const_mul p)
+    have h2 : HasDerivAt (fun y : ℝ => y ^ 2 / 8) (x / 4) x := by
+      convert (hasDerivAt_pow 2 x).div_const 8 using 1
+      ring
+    exact h1.sub h2
+  have hg'_deriv (x : ℝ) : HasDerivAt g' (q x * (1 - q x) - 1 / 4) x :=
+    ((hq_deriv x).sub_const p).sub (by simpa using (hasDerivAt_id x).div_const 4)
+  have hg'_anti : Antitone g' := antitone_of_deriv_nonpos (fun x => (hg'_deriv x).differentiableAt) fun x => by
+    rw [(hg'_deriv x).deriv]
+    nlinarith [sq_nonneg (q x - 1 / 2)]
+  have hg'0 : g' 0 = 0 := by simp [g', q, d]
+  have hg0 : g 0 = 0 := by simp [g, d]
+  have hg_le : g t ≤ 0 := by
+    rcases lt_trichotomy t 0 with ht | rfl | ht
+    · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope g g' ht
+        (fun x _ => (hg_deriv x).continuousAt.continuousWithinAt) fun x _ => hg_deriv x
+      have hc0 : 0 ≤ g' c := hg'0.symm.trans_le (hg'_anti hc.2.le)
+      rw [hslope, hg0, zero_sub, zero_sub] at hc0
+      nlinarith [div_mul_cancel₀ (-g t) (neg_ne_zero.2 ht.ne), mul_nonneg hc0 (neg_pos.2 ht).le]
+    · exact hg0.le
+    · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope g g' ht
+        (fun x _ => (hg_deriv x).continuousAt.continuousWithinAt) fun x _ => hg_deriv x
+      have hc0 : g' c ≤ 0 := (hg'_anti hc.1.le).trans_eq hg'0
+      rw [hslope, hg0, sub_zero, sub_zero] at hc0
+      nlinarith [div_mul_cancel₀ (g t) ht.ne', mul_nonpos_of_nonpos_of_nonneg hc0 ht.le]
+  have hlog : log (d t) ≤ p * t + t ^ 2 / 8 := by dsimp [g] at hg_le; linarith
+  simpa [d, exp_log (hd t)] using exp_le_exp.2 hlog
 
 theorem binTail_le_exp (ht : 0 ≤ t) (m k : ℕ) : binTail p m k * exp t ^ k ≤ (1 - p + p * exp t) ^ m := by
   fun_induction binTail p m k with

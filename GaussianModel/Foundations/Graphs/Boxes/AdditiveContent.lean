@@ -1,4 +1,3 @@
-import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import GaussianModel.Foundations.Graphs.Boxes.Profile
 
 noncomputable section
@@ -54,23 +53,43 @@ theorem mul (h : Content m) {c : ℝ} (hc : 0 ≤ c) : Content fun A => c * m A 
 
 theorem exists_measure (h : Content m) (a : Piece A) : ∃ μ : Measure Z, IsFiniteMeasure μ ∧ ∀ s, MeasurableSet s → μ s = .ofReal (m (A ∩ s)) := by
   obtain ⟨C, l⟩ := h.le
-  have := isFiniteMeasure_restrict.2 a.finite
-  let v := VectorMeasure.of_additive_of_le_measure (μ := C.toNNReal • volume.restrict A)
-    (fun s => open Classical in if MeasurableSet s then m (A ∩ s) else 0)
-    (fun s => by
-      split_ifs with k
-      · grw [Real.enorm_eq_ofReal (h.1 (a.inter k)), l _ (a.inter k), ENNReal.ofReal_mul' measureReal_nonneg, ofReal_measureReal (a.inter k).finite]
-        simp [k, inter_comm, ENNReal.ofReal]
-      · simp)
-    (fun s t k k' d => by
-      simp [k, k', inter_union_distrib_left, h.add (a.inter k) (a.inter k') (d.mono inter_subset_right inter_subset_right)])
-    fun s k => by simp [k]
-  have e s (k : MeasurableSet s) : v s = m (A ∩ s) := if_pos k
   refine ⟨.ofMeasurable (fun s _ => .ofReal (m (A ∩ s))) (by simp [h.empty]) fun f k d => ?_,
     ⟨by simp [Measure.ofMeasurable_apply]⟩, fun s k => Measure.ofMeasurable_apply s k⟩
-  have := v.m_iUnion k d
-  simp only [e _ (k _), e _ (.iUnion k)] at this
-  rw [← this.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun i => h.1 (a.inter (k i))) this.summable]
+  let t (n : ℕ) : Set Z := ⋃ i, f (i + n)
+  have ht (n : ℕ) : MeasurableSet (t n) := .iUnion fun i => k (i + n)
+  have hsplit (n : ℕ) : m (A ∩ ⋃ i, f i) = (∑ i ∈ Finset.range n, m (A ∩ f i)) + m (A ∩ t n) := by
+    induction n with
+    | zero => simp [t]
+    | succ n ih =>
+      have hu : t n = f n ∪ t (n + 1) := by
+        ext x; simp only [t, mem_iUnion, mem_union]
+        constructor
+        · rintro ⟨_ | i, hx⟩
+          · exact Or.inl (by simpa using hx)
+          · exact Or.inr ⟨i, by convert hx using 2; omega⟩
+        · rintro (hx | ⟨i, hx⟩)
+          · exact ⟨0, by simpa using hx⟩
+          · exact ⟨i + 1, by convert hx using 2; omega⟩
+      have hd : Disjoint (A ∩ f n) (A ∩ t (n + 1)) :=
+        (disjoint_iUnion_right.2 fun i => d (by omega : n ≠ i + (n + 1))).mono inter_subset_right inter_subset_right
+      rw [ih, Finset.sum_range_succ, add_assoc, hu, inter_union_distrib_left, h.add (a.inter (k n)) (a.inter (ht (n + 1))) hd]
+  have hanti : Antitone fun n => A ∩ t n := fun i j hij => inter_subset_inter_right A <|
+    iUnion_subset fun r => subset_iUnion_of_subset (r + (j - i)) (by rw [add_assoc, Nat.sub_add_cancel hij])
+  have hinter : (⋂ n, A ∩ t n) = ∅ := eq_empty_iff_forall_notMem.2 fun x hx => by
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (mem_iInter.1 hx 0).2
+    obtain ⟨j, hj⟩ := mem_iUnion.1 (mem_iInter.1 hx (i + 1)).2
+    exact Set.disjoint_left.1 (d (by omega : i + 0 ≠ j + (i + 1))) hi hj
+  have hvol : Tendsto (fun n => volume.real (A ∩ t n)) atTop (𝓝 0) := by
+    have ht0 : Tendsto (fun n => volume (A ∩ t n)) atTop (𝓝 (volume (⋂ n, A ∩ t n))) :=
+      tendsto_measure_iInter_atTop (fun n => (a.inter (ht n)).1.nullMeasurableSet) hanti ⟨0, (a.inter (ht 0)).finite⟩
+    rw [hinter, measure_empty] at ht0
+    simpa [Measure.real, Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp ht0
+  have htail : Tendsto (fun n => m (A ∩ t n)) atTop (𝓝 0) :=
+    squeeze_zero (fun n => h.1 (a.inter (ht n))) (fun n => l _ (a.inter (ht n))) (by simpa using hvol.const_mul C)
+  have hsum : HasSum (fun i => m (A ∩ f i)) (m (A ∩ ⋃ i, f i)) :=
+    (hasSum_iff_tendsto_nat_of_nonneg (fun i => h.1 (a.inter (k i))) _).2 <| by
+      simpa [sub_zero] using ((tendsto_const_nhds (x := m (A ∩ ⋃ i, f i))).sub htail).congr fun n => by linarith [hsplit n]
+  rw [← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun i => h.1 (a.inter (k i))) hsum.summable]
 
 theorem lintegral (h : Content m) (a : Piece A) (b : Piece B) {T : Z → Z → Z} (c : Continuous (uncurry T)) (p : ∀ x, MeasurePreserving (T · x)) :
     ∫⁻ u, .ofReal (m (A ∩ T u ⁻¹' B)) = .ofReal (m A * volume.real B) := by

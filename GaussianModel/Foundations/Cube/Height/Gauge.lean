@@ -1,3 +1,4 @@
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import GaussianModel.Foundations.Cube.Height.Defs
 
 noncomputable section

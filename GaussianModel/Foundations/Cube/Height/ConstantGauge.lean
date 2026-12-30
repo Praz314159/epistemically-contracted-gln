@@ -1,3 +1,5 @@
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import GaussianModel.Foundations.Cube.Height.Gauge
 
 noncomputable section

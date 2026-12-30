@@ -36,15 +36,6 @@ section
 variable (h : ∀ k ∈ s, IsSubbundlePair (Y' k) (Y k)) (i : Set.Pairwise s fun j k => Indep ((Y' j).prod (Y j)) ((Y' k).prod (Y k)))
 include h i
 
-theorem charFun_slopes_product (x : ℝ) : charFun (slopes (s.inf Y ⊓ s.sup Y') (s.inf Y)) x = ∏ k ∈ s, charFun (slopes (Y' k) (Y k)) x := by
-  refine pairwise_induction (p := fun s => charFun (slopes (s.inf Y ⊓ s.sup Y') (s.inf Y)) x = ∏ k ∈ s, charFun (slopes (Y' k) (Y k)) x) i ?_
-    fun k u n m l i ih => by rw [(adds_cons n (h k m) (fun j m => h j (l j m)) i).slopes_eq, charFun_conv, ih, prod_cons]
-  have q := isSubbundlePair_bot (Bdl.top (L := L) (ι := Unit))
-  rw [inf_empty, sup_empty, top_inf_eq, charFun_apply, integral_congr_ae (g := fun _ => 1)]
-  · simp [slopes_univ q]
-  filter_upwards [(slopesLe_iff_ae q).1 (slopesLe_bot _), (slopesGe_iff_ae q).1 (slopesGe_top _)] with y l l'
-  simp [l.antisymm l']
-
 theorem SlopesLe.product (H : ∀ k ∈ s, SlopesLe 0 (Y' k) (Y k) (a k)) : SlopesLe 0 (s.inf Y ⊓ s.sup Y') (s.inf Y) (∑ k ∈ s, a k) :=
   pairwise_induction (p := fun s => SlopesLe 0 (s.inf Y ⊓ s.sup Y') (s.inf Y) (∑ k ∈ s, a k)) i (by simpa using slopesLe_bot _)
     fun k u n m l i ih => by rw [sum_cons]; exact (adds_cons n (h k m) (fun j m => h j (l j m)) i).le (H k m) ih
@@ -57,11 +48,108 @@ end
 
 theorem slopes_product [Fintype σ] (h : ∀ k, IsSubbundlePair (Y' k) (Y k)) (i : Pairwise fun j k => Indep ((Y' j).prod (Y j)) ((Y' k).prod (Y k))) :
     slopes (univ.inf Y ⊓ univ.sup Y') (univ.inf Y) = (Measure.pi fun k => slopes (Y' k) (Y k)).map fun x => ∑ k, x k := by
-  refine Measure.ext_of_charFun (funext fun x => ?_)
-  rw [charFun_slopes_product (fun k _ => h k) (i.set_pairwise _)]
-  simp only [charFun_apply_real]
-  rw [integral_map (by fun_prop) (by fun_prop), ← integral_fintype_prod_eq_prod]
-  simp [mul_sum, sum_mul, Complex.exp_sum]
+  classical
+  have hfin : slopes (univ.inf Y ⊓ univ.sup Y') (univ.inf Y) =
+      (Measure.pi fun k : (univ : Finset σ) => slopes (Y' k) (Y k)).map fun x => ∑ k : (univ : Finset σ), x k := by
+    refine pairwise_induction (p := fun s => slopes (s.inf Y ⊓ s.sup Y') (s.inf Y) =
+        (Measure.pi fun k : s => slopes (Y' k) (Y k)).map fun x => ∑ k : s, x k) (i.set_pairwise _) ?_ fun k u n _ _ hi ih => ?_
+    · have q := isSubbundlePair_bot (Bdl.top (L := L) (ι := Unit))
+      have hae : ∀ᵐ y ∂slopes (⊥ : L.Sub Unit) ⊤, y = 0 := by
+        filter_upwards [(slopesLe_iff_ae q).1 (slopesLe_bot _), (slopesGe_iff_ae q).1 (slopesGe_top _)] with y h1 h2
+        exact h1.antisymm h2
+      have huniv : slopes (⊥ : L.Sub Unit) ⊤ Set.univ = 1 := by
+        have hu := slopes_univ q
+        simp only [Measure.real, rk_top, rk_bot, sub_zero, Nat.card_unique, Nat.cast_one] at hu
+        rw [← ENNReal.ofReal_one, ← hu, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+      have hdirac : slopes (⊥ : L.Sub Unit) ⊤ = Measure.dirac 0 := by
+        ext A hA
+        rw [Measure.dirac_apply' _ hA]
+        by_cases h0 : (0 : ℝ) ∈ A
+        · rw [Set.indicator_of_mem h0, Pi.one_apply, ← huniv]
+          exact measure_congr (hae.mono fun y hy => by simp [hy, h0])
+        · rw [Set.indicator_of_notMem h0]
+          exact measure_mono_null (fun y hy => by rintro rfl; exact h0 hy) hae
+      rw [inf_empty, sup_empty, top_inf_eq, hdirac]
+      symm
+      have hzero : (fun x : (∅ : Finset σ) → ℝ => ∑ j : (∅ : Finset σ), x j) = fun _ => 0 := by ext; simp
+      rw [hzero, Measure.map_const, Measure.pi_univ]
+      simp
+    · rw [(adds_cons n (h k) (fun j _ => h j) hi).slopes_eq, ih]
+      let μ (j : σ) : Measure ℝ := slopes (Y' j) (Y j)
+      let k0 : cons k u n := ⟨k, mem_cons_self k u⟩
+      let emb (j : u) : cons k u n := ⟨j.1, mem_cons_of_mem j.2⟩
+      let emb' : u ↪ cons k u n := ⟨emb, fun ⟨a, _⟩ ⟨b, _⟩ h => by simpa [emb] using h⟩
+      have hk0 : k0 ∉ univ.map emb' := by
+        simp only [Finset.mem_map, mem_univ, true_and, Subtype.exists, not_exists, k0, emb', emb, Function.Embedding.coeFn_mk]
+        intro j hj hjk
+        exact n ((Subtype.mk.inj hjk) ▸ hj)
+      have huniv_fin : (univ : Finset (cons k u n)) = cons k0 (univ.map emb') hk0 := by
+        ext ⟨j, hj⟩
+        simp only [mem_univ, mem_cons, Finset.mem_map, true_iff, k0, emb', emb, Function.Embedding.coeFn_mk, Subtype.mk.injEq, Subtype.exists]
+        rcases mem_cons.1 hj with rfl | hju
+        · exact Or.inl rfl
+        · exact Or.inr ⟨j, hju, trivial, rfl⟩
+      let e : (cons k u n → ℝ) ≃ᵐ ℝ × (u → ℝ) :=
+        { toFun := fun x => (x k0, fun j => x (emb j))
+          invFun := fun p j => if hj : j.1 = k then p.1 else p.2 ⟨j.1, (mem_cons.1 j.2).resolve_left hj⟩
+          left_inv := fun x => by
+            funext ⟨j, hj⟩
+            by_cases hjk : j = k
+            · subst hjk; simp [k0]
+            · simp [hjk, emb]
+          right_inv := fun ⟨a, f⟩ => by
+            refine Prod.ext (by simp [k0]) (funext fun ⟨j, hj⟩ => ?_)
+            have hjk : j ≠ k := fun h => n (h ▸ hj)
+            simp [emb, hjk]
+          measurable_toFun := (measurable_pi_apply k0).prodMk (measurable_pi_lambda fun j => measurable_pi_apply (emb j))
+          measurable_invFun := by
+            change Measurable fun (p : ℝ × (u → ℝ)) (j : cons k u n) =>
+              if hj : j.1 = k then p.1 else p.2 ⟨j.1, (mem_cons.1 j.2).resolve_left hj⟩
+            refine measurable_pi_lambda fun ⟨j, hj⟩ => ?_
+            by_cases hjk : j = k
+            · simp only [hjk, ↓reduceDIte]; exact measurable_fst
+            · simp only [hjk, ↓reduceDIte]; exact (measurable_pi_apply _).comp measurable_snd }
+      have he : ((μ k).prod (Measure.pi fun j : u => μ j)).map e.symm = Measure.pi fun j : cons k u n => μ j := by
+        refine (Measure.pi_eq fun t _ => ?_).symm
+        rw [e.symm.map_apply]
+        have hpre : e.symm ⁻¹' Set.univ.pi t = t k0 ×ˢ Set.univ.pi fun j : u => t (emb j) := by
+          ext ⟨a, f⟩
+          simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_prod, Subtype.forall, mem_cons]
+          constructor
+          · intro ht
+            refine ⟨by simpa [e, k0] using ht k (.inl rfl), fun j hj => ?_⟩
+            have hjk : j ≠ k := fun h => n (h ▸ hj)
+            simpa [e, emb, hjk] using ht j (.inr hj)
+          · rintro ⟨hk, hf⟩ j (rfl | hj)
+            · simpa [e, k0] using hk
+            · have hjk : j ≠ k := fun h => n (h ▸ hj)
+              simpa [e, emb, hjk] using hf j hj
+        rw [hpre, Measure.prod_prod, Measure.pi_pi, huniv_fin, prod_cons, Finset.prod_map]
+        rfl
+      have hconv : μ k ∗ ((Measure.pi fun j : u => μ j).map fun x => ∑ j : u, x j) =
+          ((μ k).prod (Measure.pi fun j : u => μ j)).map fun p => p.1 + ∑ j : u, p.2 j := by
+        rw [Measure.conv, ← Measure.map_id (μ := μ k),
+          Measure.map_prod_map (μ k) (Measure.pi fun j : u => μ j) measurable_id (by fun_prop),
+          Measure.map_map (by fun_prop) (by fun_prop), Measure.map_id]
+        rfl
+      rw [hconv, ← he, Measure.map_map (by fun_prop) e.symm.measurable]
+      congr 1; ext ⟨a, f⟩
+      simp only [Function.comp_apply, huniv_fin, sum_cons, sum_map]
+      congr 1
+      · simp [e, k0]
+      · refine sum_congr rfl fun j _ => ?_
+        have hjk : j.1 ≠ k := fun h => n (h ▸ j.2)
+        change f j = if h : j.1 = k then a else f j
+        simp [hjk]
+  rw [hfin]
+  let e : (univ : Finset σ) ≃ σ := Equiv.subtypeUnivEquiv mem_univ
+  have mp := MeasureTheory.measurePreserving_piCongrLeft (fun k => slopes (Y' k) (Y k)) e
+  rw [← mp.map_eq, Measure.map_map (by fun_prop) mp.measurable]
+  congr 1; ext x
+  simp only [Function.comp_apply]
+  refine Fintype.sum_equiv e (fun j : (univ : Finset σ) => x j)
+    (fun k : σ => MeasurableEquiv.piCongrLeft (fun _ => ℝ) e x k) fun j => ?_
+  simp [MeasurableEquiv.piCongrLeft]
 
 theorem Indep.prod_bot {R Q : L.Sub Unit} (i : Indep R Q) : Indep ((⊥ : L.Sub Unit).prod R) ((⊥ : L.Sub Unit).prod Q) := by indep
 theorem Indep.prod_top {R Q : L.Sub Unit} (i : Indep R Q) : Indep (R.prod (⊤ : L.Sub Unit)) (Q.prod (⊤ : L.Sub Unit)) := by indep
