@@ -4,7 +4,7 @@
   "stage": "Stage 1 \u00b7 Foundations (RH)",
   "operator": "EXTRACT_CONE",
   "title": "Upstream Direct RH Cone (constantterm/gln)",
-  "summary": "Unpacked direct standalone cone of GaussianFoundations.riemann from 128,001 entangled Results.Main files down to 586 files (28 blanket import Mathlib monoliths, 9,201 Lake jobs, folder cycles intact).",
+  "summary": "Unpacked direct standalone cone of GaussianFoundations.riemann from 128,001 entangled Results.Main files down to 586 files (31 blanket import Mathlib monoliths, 9,201 Lake jobs, folder cycles intact).",
   "git_sha": "4d4e62605c",
   "lake_jobs": 9201,
   "files": 586,

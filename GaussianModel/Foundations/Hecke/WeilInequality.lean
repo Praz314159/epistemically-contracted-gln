@@ -134,33 +134,4 @@ theorem _root_.GaussianFoundations.WeilBound.residue_eq_zero (le : 1 / 2 ≤ β)
     fun _ => (Circle.norm_coe _).le).analyticAt continuous_pos.measurable) l
   simpa [polar_eq_zero χ (s := s - 1) (sub_ne_zero.2 u.ne), ne_zero_of_re_pos (h.re_mellin_pos χ p), m.res_eq (le.trans_lt l)] using this
 
-theorem _root_.GaussianFoundations.WeilBound.residue_nonpos (l : 1 / 2 < β) (u : β < 1) {n : ℕ} (n₀ : 0 < n)
-    (order : ∀ v : Place K, IsCoprime v.asIdeal ψ.𝔪 → ψ.χ v.asIdeal ^ n = 1) {ω : ℂ} (root : ω ^ n = 1) {r : ℂ → ℂ}
-    (P : Poles (fun p => ∑ 𝔞 ∈ Hecke.ofNorm K p, if ψ.χ 𝔞 = ω then n else 0) r) : (r β).re ≤ 0 := by
-  obtain ⟨χ, one, sum, Q⟩ := poles_value ψ n₀ order root
-  obtain ⟨f, C, h, p⟩ := W.exists_bounds χ (Eventually.prod_inl_nhds
-    (((Polynomial.nthRootsFinset n (1 : ℂ)).erase 1).finite_toSet.isClosed.isOpen_compl.eventually_mem (by simp)) _)
-  have e (k : ℕ) : characterMellinTransform f (χ ^ k) β = characterMellinTransform f 1 β := integral_congr_ae (.of_forall fun u => by
-    by_cases z : f u = 0
-    · simp [z]
-    have : χ u = 1 := Circle.ext <| by simpa [Polynomial.mem_nthRootsFinset n₀, one] using p u z
-    simp [this])
-  let w (z) : ℝ := if χ z = ω then n else 0
-  have sum (z) : (w z : ℂ) = _ := .trans (by simp only [w]; split_ifs <;> simp) (sum z).symm
-  have R : Residues (laplace (half K) pos fun z => w z * slack f C z) _ :=
-    (Residues.sum (fun k => (h.residues (χ ^ k)).2.const_mul (ω⁻¹ ^ k)) (.range n)).congr (fun s l => by
-      simp only [laplace, ← integral_const_mul]
-      rw [← integral_finsetSum _ fun k _ => ((h.residues (χ ^ k)).1 s l).const_mul _]
-      simp only [sum, Finset.sum_mul, Finset.mul_sum, mul_assoc, mul_left_comm (exp _)]) fun _ _ => rfl
-  have := R.nonneg l (((h.converges l.le z).mul (w := (w ·)) (C := n) (by simp only [sum]; exact Continuous.measurable (by fun_prop))
-    fun _ => by simp only [w]; split_ifs <;> simp).analyticAt continuous_pos.measurable) fun σ => by
-      simp only [← ofReal_mul, laplace_ofReal, ofReal_re]
-      exact integral_nonneg fun z => by have := h.slack z; simp only [w, Pi.zero_apply]; positivity
-  have p := h.re_mellin_pos 1 (s := β) fun u _ => by simp [exp_re, Real.exp_pos]
-  simp only [polar_eq_zero _ (s := β - 1) (sub_ne_zero.2 u.ne), e, mul_zero, zero_sub, ← neg_mul, mul_left_comm _ (-characterMellinTransform f 1 β),
-    ← Finset.mul_sum] at this
-  rw [mellin_trivialChar] at p this
-  rw [← P.2.unique Q.2 (ρ := β) l, ← ofReal_neg, re_ofReal_mul] at this
-  exact nonpos_of_mul_nonneg_right this (neg_neg_of_pos p)
-
 end GaussianFoundations.HeckeCharacters₂

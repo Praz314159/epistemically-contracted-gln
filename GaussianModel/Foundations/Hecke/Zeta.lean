@@ -1,22 +1,12 @@
 import Mathlib.Order.SuccPred.IntervalSucc
-import GaussianModel.Foundations.Hecke.Characters
+import GaussianModel.Foundations.Hecke.LFunctions.Basic
 import GaussianModel.Foundations.Hecke.Landau
 import GaussianModel.Foundations.Hecke.Poles
 
 set_option backward.isDefEq.respectTransparency false
 
 namespace GaussianFoundations.HeckeCharacters₂
-open NumberField Complex Filter Topology Statement Ideles
-
-theorem idelic (rh : Statement.RiemannHypothesis) : IdelicRiemannHypothesis := fun K _ _ χ ϖ hϖ => by
-  obtain ⟨ψ, same, unram⟩ := exists_hecke _ (pull_diag χ)
-  obtain ⟨m, τ, E, h⟩ := ψ.exists_E
-  refine ⟨E, m, τ, h.mild.1, h.le, h.riemannHypothesis_iff_ne_zero.1 (rh K ψ), fun s l => ?_⟩
-  rw [h.eq l, mul_div_cancel_left₀ _ (Hecke.den_ne l.ne')]
-  refine ((hasProd_subtype_iff_of_mulSupport_subset fun v n => ?_).2 (ψ.hasProd l)).congr_fun fun v => ?_
-  · exact (unram v).2 (by_contra fun k => n (by simp [ψ.term_apply, ψ.eq_zero _ k]))
-  · rw [Function.comp_apply, ψ.term_apply, ← same v _ ((unram v).1 v.2) (hϖ v)]
-    rfl
+open NumberField Complex Filter Topology Statement
 
 theorem series_rat {s : ℂ} (h : 1 < s.re) : (1 : Hecke ℚ).series s = riemannZeta s := by
   have norm (n : ℕ) : (Ideal.span {(n : 𝓞 ℚ)}).absNorm = n := by

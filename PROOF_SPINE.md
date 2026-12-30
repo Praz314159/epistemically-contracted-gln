@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-In upstream [`constantterm/gln`](https://github.com/constantterm/gln), importing the Riemann Hypothesis via `Results/Main.lean` drags in **128,001 files**. Extracting the direct standalone cone and pruning all kernel-dead modules leaves **531 strictly live Lean files** (`13,560` kernel-reachable constants, `370` live structs/inductives, `0` folder cycles).
+In upstream [`constantterm/gln`](https://github.com/constantterm/gln), importing the Riemann Hypothesis via `Results/Main.lean` drags in **128,001 files**. Extracting the direct standalone cone and pruning all kernel-dead modules and converse/idelic side-branches leaves **530 strictly live Lean files** (`13,560` kernel-reachable constants, `370` live structs/inductives, `0` folder cycles).
 
 Unlike classical analytic-number-theory proofs — and unlike [`lsernau/grh-lean`](https://github.com/lsernau/grh-lean), which proves a *conditional* 7-file Landau criterion leaving a one-sided prime bound as an open assumption — `constantterm/gln`'s proof of Mathlib's built-in `_root_.RiemannHypothesis` is a **4-stage, 8-waist tower** that builds an axiomatic Arakelov / vector-bundle universe `World L` out of a discrete planar tensor-network complexity lower bound, develops synthetic Riemann–Roch and curve geometry inside `World L`, constructs a Lie quotient `Flow` of the idele class group $\mathrm{Class}(\mathbb{Q})$ with a faithful Lipschitz `Code`, deduces the smoothed Weil explicit inequality (`WeilBound ℚ`), and finishes with **Landau's nonnegativity theorem** + the **alternating Dirichlet $\eta$ integral**.
 

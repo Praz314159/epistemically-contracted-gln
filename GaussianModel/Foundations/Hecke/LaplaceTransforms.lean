@@ -86,23 +86,6 @@ theorem res_eq_polar (l : 1 ≤ s.re) : res χ s = polar χ (s - 1) := by
 
 theorem polar_eq_zero (n : s.re ≠ 0) : polar χ s = 0 := ite_eq_right fun h => n ((exists_matches χ).choose_spec.isPower_iff.2 h).re
 
-theorem poles_value (ψ : Hecke K) {n : ℕ} (n₀ : 0 < n) (order : ∀ v : Place K, IsCoprime v.asIdeal ψ.𝔪 → ψ.χ v.asIdeal ^ n = 1)
-    {ω : ℂ} (root : ω ^ n = 1) : ∃ χ : Class K →ₜ* Circle, (∀ z, (χ z : ℂ) ^ n = 1) ∧
-      (∀ z, ∑ k ∈ .range n, ω⁻¹ ^ k * (χ ^ k) z = if χ z = ω then (n : ℂ) else 0) ∧
-      Poles (fun p => ∑ 𝔞 ∈ Hecke.ofNorm K p, if ψ.χ 𝔞 = ω then n else 0) fun s => ∑ k ∈ .range n, ω⁻¹ ^ k * res (χ ^ k) s := by
-  obtain ⟨χ, m⟩ := exists_matches' ψ
-  have one (z) : (χ z : ℂ) ^ n = 1 := congr($(m.ext (η := 1) n (fun v _ c _ => (order v c).symm) z).1)
-  have ω₀ : ω ≠ 0 := ne_zero_pow n₀.ne' (by simp [root])
-  have sum (z) : ∑ k ∈ .range n, ω⁻¹ ^ k * (χ ^ k) z = if χ z = ω then (n : ℂ) else 0 := by
-    simp only [χ.pow_apply, Circle.coe_pow, ← mul_pow]
-    split_ifs with e
-    · simp [e, ω₀]
-    rw [geom_sum_eq (by rwa [Ne, inv_mul_eq_one₀ ω₀, eq_comm])]; simp [mul_pow, one, root]
-  refine ⟨χ, one, sum, (Poles.sum (fun k => (poles_coef (χ ^ k)).const_mul _) _).congr
-    ((m.coef_eq fun x => if x = ω then n else 0).mono fun p e hp => ?_)⟩
-  simp only [← e hp, coef, ← sum, Finset.mul_sum]
-  exact Finset.sum_comm
-
 variable [Facts K]
 
 theorem Tame.converges_char {μ : Measure (Class K)} (h : Tame μ pos) : Converges μ pos (χ ·) 0 :=
