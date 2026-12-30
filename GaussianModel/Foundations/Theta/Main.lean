@@ -4,13 +4,13 @@ import GaussianModel.Foundations.Theta.Bubble.Main
 import GaussianModel.Foundations.Theta.Marks.Main
 import GaussianModel.Foundations.Sheaves.Main
 import GaussianModel.Foundations.Sheaves.Reduction.Main
-import GaussianModel.Foundations.Hecke.Equidistribution
 
 noncomputable section
 namespace GaussianFoundations.Theta
 open Filter
 open Ideles hiding Class
-variable {K : Type} [Field K] [NumberField K] {L : Lin} [World L] {C : ℝ} {P : Type} {N : ℕ} [HasLimits]
+variable {K : Type} [Field K] [NumberField K] [PrimeFacts K]
+variable {L : Lin} [World L] {C : ℝ} {P : Type} {N : ℕ} [HasLimits]
 
 theorem exists_code (𝓜 : LargeMatrices K L) (H : Marks.HasCharges L C) (n : N ≠ 0) (e : P ≃ DegOne K) :
     ∃ (c : ℕ → ℝ) (L' : Lin) (_ : World L') (Λ : ModelUltralimit (.of atTop) (fun _ => L) c L') (Z : Flow) (q : Onto K Z) (A : Code L' (primes q e)),
