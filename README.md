@@ -14,7 +14,7 @@ Our **129,496-file structural X-Ray** revealed that the core conjectures live in
 
 | Core Chain Stage | Target Theorem | Upstream via `Results.Main` | Direct Standalone Cone | Status |
 |---|---|---:|---:|---|
-| **Stage 1 · `GaussianModel/Foundations/`** | `_root_.RiemannHypothesis` (Mathlib built-in!) | 128,001 files | **586** → **530 files (100% live, 0 cycles)** | **Verified (`0 sorry`, 0 `import Mathlib`, 4,722 Lake jobs)** |
+| **Stage 1 · `GaussianModel/Foundations/`** | `_root_.RiemannHypothesis` (Mathlib built-in!) | 128,001 files | **586** → **530 files (100% live, 0 cycles)** | **Extracted baseline verified (`0 sorry`, 0 `import Mathlib`) — ready for autonomous live contraction waves** |
 | **Stage 2 · `GaussianModel/RankTwo/`** | Classical SL(2,ℤ) Maass RH + `‖a_p‖ ≤ 2` (`level_one`) | 73,462 files | **5,413 files** (4.18%) | Queued |
 | **Stage 3 · `GaussianModel/Ramanujan/`** | Full `GL(n)` Ramanujan over all number fields | 73,462 files | **6,563 files** (5.07%, `+1,150` delta) | Queued |
 | **Stage 4 · `GaussianModel/FiniteCovers/`** | Artin / Finite Covers Reciprocity | 72,423 files | **8,067 files** (6.23%, `+2,654` delta) | Queued |

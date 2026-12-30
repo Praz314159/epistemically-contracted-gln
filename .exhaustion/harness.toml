@@ -1,0 +1,98 @@
+schema_version = 1
+
+[project]
+name = "epistemically-contracted-gln"
+domain = "riemann-hypothesis-gln-contraction"
+description = "Autonomous epistemic contraction of constantterm/gln's strict core chain, starting with _root_.RiemannHypothesis (GaussianModel/Foundations)."
+main_branch = "main"
+staging_branch = "auto/staging"
+private_only = false
+topology = "epistemic_contraction"
+
+[contraction]
+source_root = "GaussianModel/Foundations"
+module_prefix = "GaussianModel.Foundations."
+target_module = "GaussianModel.Foundations.Assembly.RiemannHypothesis"
+target_constant = "GaussianFoundations.riemann"
+target_type = "_root_.RiemannHypothesis"
+audit_script = "scripts/audit_rh_cone.lean"
+record_frame_script = "scripts/record_contraction_frame.py"
+rebuild_observatory_script = "scripts/build_timelapse_observatory.py"
+contraction_ledger = "ledger/contractions.jsonl"
+stage_label = "Stage 1 · Foundations (RH)"
+allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
+max_p90_line_len = 115
+max_semicolon_pct_increase = 1.5
+max_golf_marker_increase = 10
+min_loc_drop_pct_if_no_const_drop = 3.0
+max_waves_per_subsystem_stall = 3
+blind_rebuild_every_waves = 3
+
+[paths]
+agents_guide = "PROOF_SPINE.md"
+certificate = "PROOF_SPINE.md"
+correspondence = "PROOF_SPINE.md"
+attempt_ledger = "ledger/attempts.jsonl"
+formal_defs_dir = "GaussianModel/Foundations/Defs"
+formal_theorems_dir = "GaussianModel/Foundations"
+witness_dir = ""
+labs_tests_dir = ""
+exhaust_tree = ""
+canonical_docs = ["PROOF_SPINE.md", "README.md"]
+domain_brief = ".exhaustion/domain_brief.md"
+
+[commands]
+build_cli_fast = ""
+cli_bin_fast = ""
+cli_bin_release = ""
+residual_json = ""
+bench_json = ""
+scoreboard_json = ""
+bench_diff = ""
+certify_json = ""
+ladder = ""
+probe_test = ""
+preflight_hygiene = "./scripts/preflight.sh --hygiene-only"
+preflight_fast = "./scripts/preflight.sh"
+preflight_certified = "./scripts/preflight.sh"
+lean_build = "lake build GaussianModel.Foundations.Assembly.RiemannHypothesis"
+lean_audit = "lake env lean scripts/audit_rh_cone.lean"
+
+[policy]
+saturation_threshold = 3
+audit_every_merges = 1
+audit_every_hours = 12
+max_parallel_falsifiers = 1
+falsifier_timeout_seconds = 900
+formalizer_timeout_seconds = 2700
+auditor_timeout_seconds = 900
+auto_formalize = true
+max_audit_rounds = 2
+landing_policy = "auto_main"
+remote_name = "origin"
+consolidate_every_splits = 1
+auto_consolidate = true
+protected_paths = [
+  ".exhaustion/harness.toml",
+  "scripts/audit_rh_cone.lean",
+  "scripts/preflight.sh",
+  "lakefile.toml",
+  "lake-manifest.json",
+  "lean-toolchain",
+]
+merge_method = "merge"
+
+[budget]
+max_tokens_per_wave = 25000000
+max_tokens_per_day = 120000000
+max_agents_per_wave = 6
+max_seconds_per_wave = 3600
+audit_diff_max_chars = 24000
+
+[models]
+falsifier = "inherit"
+formalizer = "inherit"
+formalizer_fix = "inherit"
+auditor = "inherit"
+consolidator = "inherit"
+synthesizer = "flash"
