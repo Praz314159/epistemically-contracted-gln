@@ -164,8 +164,9 @@
   .plate-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
   .plate h2 { font-family: var(--serif); font-size: 26px; font-weight: 500; margin: 0 0 4px; color: #FAF7F0; }
   .plate-sub { font-size: 14px; color: var(--ink-soft); margin: 0; }
-  .four-col { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 980px) { .four-col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 980px) { .three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .three-col { grid-template-columns: 1fr; } }
   .card {
     background: linear-gradient(180deg, rgba(20,28,46,0.9), rgba(13,18,31,0.95));
     border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
@@ -243,7 +244,7 @@
       <h2>How Each Operator Transforms the Proof Graph</h2>
       <p class="plate-sub">Every point is measured directly from the committed Lean tree and Lean 4 kernel reachability audit.</p>
     </div>
-    <div class="four-col" id="spark-grid"></div>
+    <div class="three-col" id="spark-grid"></div>
   </section>
 
   <!-- PLATE III: STAGE 1-4 ROADMAP + BLIND REBUILD -->
@@ -440,10 +441,20 @@
     `;
   }
 
-  function sparkSvg(vals, col, suffix, maxFixed) {
-    const W = 260, H = 96, padX = 24, padY = 16;
-    const mx = maxFixed ?? Math.max(...vals.filter(v => v != null), 1);
-    const mn = Math.min(...vals.filter(v => v != null), 0);
+  function fmtVal(v) {
+    if (v == null) return "";
+    if (Math.abs(v) >= 10000) return (v / 1000).toFixed(1) + "k";
+    return String(v);
+  }
+
+  function sparkSvg(vals, col, suffix, maxFixed, tightMin) {
+    const W = 280, H = 104, padX = 24, padY = 18;
+    const nums = vals.filter(v => v != null);
+    const rawMx = maxFixed ?? Math.max(...nums, 1);
+    const rawMn = tightMin ? Math.min(...nums) : Math.min(...nums, 0);
+    const pad = tightMin ? Math.max((rawMx - rawMn) * 0.18, 1) : 0;
+    const mx = rawMx + pad;
+    const mn = Math.max(0, rawMn - pad);
     const span = Math.max(mx - mn, 1);
     const pts = vals.map((v, i) => {
       const x = vals.length <= 1 ? W / 2 : padX + (i / (vals.length - 1)) * (W - padX * 2);
@@ -452,12 +463,15 @@
     });
     const valid = pts.filter(p => p.y != null);
     const path = valid.map((p, k) => `${k === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-    const dots = valid.map(p => `
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.i === curIdx ? 5.5 : 3.2}"
+    const dots = valid.map((p, k) => {
+      const showLbl = valid.length <= 6 || p.i === curIdx || k === 0 || k === valid.length - 1;
+      return `
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.i === curIdx ? 5.2 : 3.0}"
         fill="${p.i === curIdx ? "#FAF7F0" : col}" stroke="${col}" stroke-width="${p.i === curIdx ? 2.2 : 1}" />
-      <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle"
-        fill="${p.i === curIdx ? "#FAF7F0" : "#79849B"}" font-family="ui-monospace, monospace" font-size="9">${p.v}${suffix}</text>
-    `).join("");
+      ${showLbl ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle"
+        fill="${p.i === curIdx ? "#FAF7F0" : "#8F9BB3"}" font-family="ui-monospace, monospace" font-size="8.6">${fmtVal(p.v)}${suffix}</text>` : ""}
+    `;
+    }).join("");
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
       <line x1="${padX}" y1="${H-padY}" x2="${W-padX}" y2="${H-padY}" stroke="rgba(214,224,245,0.12)" />
       <path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" />
@@ -467,15 +481,17 @@
 
   function renderSparks() {
     const specs = [
-      { title: "Standalone Cone Files", vals: FRAMES.map(f => f.files), col: "#58DCE3", suf: "" },
-      { title: "Lake Build Jobs", vals: FRAMES.map(f => f.lake_jobs), col: "#ECC776", suf: "" },
-      { title: "Blanket import Mathlib", vals: FRAMES.map(f => f.mathlib_monoliths), col: "#F26A6A", suf: "", max: 35 },
-      { title: "Folder-Level Cycles", vals: FRAMES.map(f => f.folder_cycles.length), col: "#BA8CFF", suf: "", max: 3 },
+      { title: "Kernel-Live Constants", vals: FRAMES.map(f => f.audit ? f.audit.reachable_constants : null), col: "#ECC776", suf: "", tight: true },
+      { title: "Kernel-Live Structs", vals: FRAMES.map(f => f.audit ? f.audit.reach_structs : null), col: "#BA8CFF", suf: "", tight: true },
+      { title: "Code LOC (Stripped)", vals: FRAMES.map(f => f.code_loc), col: "#3DD69E", suf: "", tight: true },
+      { title: "Standalone Cone Files", vals: FRAMES.map(f => f.files), col: "#58DCE3", suf: "", tight: true },
+      { title: "Lake Build Jobs", vals: FRAMES.map(f => f.lake_jobs), col: "#F0A954", suf: "", tight: false },
+      { title: "Blanket Monoliths + Cycles", vals: FRAMES.map(f => f.mathlib_monoliths + f.folder_cycles.length), col: "#F26A6A", suf: "", max: 35, tight: false },
     ];
     document.getElementById("spark-grid").innerHTML = specs.map(s => `
       <div class="card">
         <h3>${s.title}</h3>
-        ${sparkSvg(s.vals, s.col, s.suf, s.max)}
+        ${sparkSvg(s.vals, s.col, s.suf, s.max, s.tight)}
       </div>
     `).join("");
   }
