@@ -791,7 +791,29 @@ def mk' (F : ∀ {ι : Type} [Finite ι], L.Sub ι → L'.Sub ι)
   rkProp := trivial
 
 @[simp] theorem map_sup (φ : Lin.Mor L L' Lin.IsHom Q) : φ (X ⊔ Y) = φ X ⊔ φ Y := by simp [Lin.Sub.sup_eq_map]
-@[simp] theorem map_inf (φ : Lin.Mor L L' Lin.IsHom Q) : φ (X ⊓ Y) = φ X ⊓ φ Y := by sorry
+@[simp] theorem map_inf (φ : Lin.Mor L L' Lin.IsHom Q) : φ (X ⊓ Y) = φ X ⊓ φ Y := by
+  let inl : Mat ι (ι ⊕ ι) := Mat.inl
+  let inr : Mat ι (ι ⊕ ι) := Mat.inr
+  let diag : Mat ι (ι ⊕ ι) := Mat.pair 1 1
+  have hinf : ∀ {K : Lin} (A B : K.Sub ι), A ⊓ B = (A.map inl ⊔ B.map inr).comap diag := by
+    intro K A B
+    ext x
+    simp only [mem_inf, mem_comap, mem_sup, mem_map]
+    constructor
+    · rintro ⟨hx, hy⟩
+      refine ⟨inl.app x, ⟨x, hx, rfl⟩, inr.app x, ⟨x, hy, rfl⟩, ?_⟩
+      ext (i | i) <;> simp [inl, inr, diag]
+    · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, h⟩
+      have ha' : a = x := funext fun i => by simpa [inl, inr, diag] using congrFun h (.inl i)
+      have hb' : b = x := funext fun i => by simpa [inl, inr, diag] using congrFun h (.inr i)
+      exact ⟨ha' ▸ ha, hb' ▸ hb⟩
+  refine le_antisymm (φ.inf_le X Y) ?_
+  calc φ X ⊓ φ Y
+      = ((φ X).map inl ⊔ (φ Y).map inr).comap diag := hinf (φ X) (φ Y)
+    _ = (φ (X.map inl) ⊔ φ (Y.map inr)).comap diag := by rw [φ.map_map, φ.map_map]
+    _ ≤ (φ (X.map inl ⊔ Y.map inr)).comap diag := comap_mono diag (φ.sup_le _ _)
+    _ = φ ((X.map inl ⊔ Y.map inr).comap diag) := (φ.map_comap diag _).symm
+    _ = φ (X ⊓ Y) := by rw [← hinf X Y]
 @[simp] theorem map_finsetInf (φ : Lin.Mor L L' Lin.IsHom Q) {β : Type*} (s : Finset β) (X : β → L.Sub ι) :
     φ (s.inf X) = s.inf fun a => φ (X a) := by
   induction s using Finset.cons_induction <;> simp [*]
