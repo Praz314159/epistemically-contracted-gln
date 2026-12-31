@@ -1,0 +1,231 @@
+import GaussianModel.Foundations.PlanarCrossing.PlaneGraphs
+
+open Classical Finset
+
+noncomputable section
+
+namespace GaussianFoundations.Seed.PlanarityCertificateLabels
+
+variable {E : Type} {b : ℕ} {G : Net (ℕ ⊕ E)} {d d' c : Port (ℕ ⊕ E)} {v v' : List (Port (ℕ ⊕ E))} {ls : List ℕ}
+
+abbrev Edged (d : Port (ℕ ⊕ E)) : Prop := d.1.isRight
+
+abbrev leg (l : ℕ) : Port (ℕ ⊕ E) := (.inl l, true)
+
+def Simple (b : ℕ) (G : Net (ℕ ⊕ E)) : Prop :=
+  0 < b ∧ (allPorts G).Nodup ∧
+  (∀ {d}, d ∈ allPorts G → Edged d → mate d ∈ allPorts G) ∧
+  (∀ {l s}, (.inl l, s) ∈ allPorts G ↔ s = true ∧ l < b)
+
+def vx (G : Net (ℕ ⊕ E)) (d : Port (ℕ ⊕ E)) : List (Port (ℕ ⊕ E)) := epsilon fun v => v ∈ G ∧ d ∈ v
+
+def nx (G : Net (ℕ ⊕ E)) (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E) :=
+  let v := vx G d
+  v.getD ((v.idxOf d + 1) % v.length) d
+
+def corners {α : Type} (v : List α) : List (α × α) := v.zip (v.rotate 1)
+
+lemma mem_ports (hv : v ∈ G) (hd : d ∈ v) : d ∈ allPorts G := mem_allPorts.2 ⟨v, hv, hd⟩
+
+lemma eq_or_mate (h : d'.1 = d.1) : d' = d ∨ d' = mate d := by
+  obtain ⟨e, _ | _⟩ := d <;> obtain ⟨e', _ | _⟩ := d' <;> simp_all
+
+lemma vx_spec (h : d ∈ allPorts G) : vx G d ∈ G ∧ d ∈ vx G d := epsilon_spec (mem_allPorts.1 h)
+
+lemma mem_of_corner {α : Type} {v : List α} {p : α × α} (h : p ∈ corners v) : p.1 ∈ v ∧ p.2 ∈ v := by
+  simpa using List.of_mem_zip h
+
+lemma vertex_unique (h : (allPorts G).count d ≤ 1) (hv : v ∈ G) (hv' : v' ∈ G)
+    (hd : d ∈ v) (hd' : d ∈ v') : v' = v := by
+  obtain ⟨G, rfl⟩ := Multiset.exists_cons_of_mem hv
+  refine (Multiset.mem_cons.1 hv').resolve_right fun hv' => ?_
+  have h1 := Multiset.count_pos.2 (mem_ports hv' hd')
+  have h2 := Multiset.count_pos.2 (Multiset.mem_coe.2 hd)
+  rw [allPorts_cons, Multiset.count_add] at h
+  omega
+
+lemma vx_eq (hS : Simple b G) (hv : v ∈ G) (hd : d ∈ v) : vx G d = v :=
+  have h := vx_spec (mem_ports hv hd)
+  vertex_unique (Multiset.nodup_iff_count_le_one.1 hS.2.1 d) hv h.1 hd h.2
+
+lemma eq_leg (hS : Simple b G) (hd : d ∈ allPorts G) (he : ¬ Edged d) : ∃ l < b, d = leg l := by
+  obtain ⟨l | e, s⟩ := d
+  · obtain ⟨rfl, h⟩ := hS.2.2.2.1 hd; exact ⟨l, h, rfl⟩
+  · simp [Edged] at he
+
+lemma paired_counts (h : Paired (outerVertex ls ::ₘ G)) :
+    (∀ d, Edged d → (allPorts G).count (mate d) = (allPorts G).count d) ∧
+    ((∀ l, (.inl l, false) ∉ allPorts G) → ∀ l, (allPorts G).count (leg l) = ls.count l) := by
+  sorry
+
+lemma Simple.of_paired (hb : 0 < b) (h : Paired (outerVertex (List.range b) ::ₘ G)) (hn : (allPorts G).Nodup)
+    (hl : ∀ l, (.inl l, false) ∉ allPorts G) : Simple b G := by
+  refine ⟨hb, hn, fun hd he => by rwa [← Multiset.count_pos, (paired_counts h).1 _ he, Multiset.count_pos],
+    @fun l s => ?_⟩
+  cases s
+  · simp [hl]
+  · rw [← Multiset.count_pos, (paired_counts h).2 hl, List.count_pos_iff]; simp
+
+lemma nx_spec (hS : Simple b G) (hv : v ∈ G) :
+    v.rotate 1 = v.map (nx G) ∧
+    ∀ {φ : Port (ℕ ⊕ E) → ZMod 2}, (∃ a, Turns φ a v a) ↔ ∀ d ∈ v, φ (nx G d) = φ (mate d) := by
+  sorry
+
+lemma forall_corners (hS : Simple b G) (hv : v ∈ G) {R : Port (ℕ ⊕ E) × Port (ℕ ⊕ E) → Prop} :
+    (∀ p ∈ corners v, R p) ↔ ∀ d ∈ v, R (d, nx G d) := by
+  rw [corners, (nx_spec hS hv).1, ← List.map_prod_left_eq_zip, List.forall_mem_map]
+
+lemma sum_nx (hS : Simple b G) (hv : v ∈ G) (φ : Port (ℕ ⊕ E) → ZMod 2) :
+    (v.map fun d => φ d + φ (nx G d)).sum = 0 := by
+  have := ((v.rotate_perm 1).map φ).sum_eq
+  rw [(nx_spec hS hv).1, List.map_map] at this
+  rw [List.sum_map_add, CharTwo.add_eq_zero]; exact this.symm
+
+@[ext] structure Mark where
+  depth : ℕ
+  up : Bool
+  time : ℕ
+  height : ℕ
+  seen : ℕ
+
+variable {μ : Port (ℕ ⊕ E) → Mark}
+
+abbrev Down (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : Prop :=
+  Edged d ∧ (μ (mate d)).depth < (μ d).depth
+
+def TreeAt (μ : Port (ℕ ⊕ E) → Mark) (v : List (Port (ℕ ⊕ E))) : Prop :=
+  (∀ d ∈ v, ∀ d' ∈ v, (μ d).depth = (μ d').depth) ∧
+  (leg 0 ∈ v → (μ (leg 0)).depth = 0) ∧
+  (∀ d ∈ v, Edged d → (μ d).depth ≤ (μ (mate d)).depth + 1) ∧
+  (∀ (i : ℕ) (hi : i < v.length),
+    (μ v[i]).up ↔ Down μ v[i] ∧ ∀ (j : ℕ) (hj : j < i), ¬ Down μ v[j]) ∧
+  (leg 0 ∈ v ∨ ∃ d ∈ v, (μ d).up)
+
+def Branch (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : Prop := Edged d ∧ ((μ d).up ∨ (μ (mate d)).up)
+
+def Chord (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : Prop := Edged d ∧ ¬ Branch μ d
+
+def cross (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E) := if Branch μ d then mate d else d
+
+def after (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E) := nx G (cross μ d)
+
+@[simp] lemma branch_mate : Branch μ (mate d) ↔ Branch μ d := by simp [Branch, or_comm]
+
+@[simp] lemma cross_cross : cross μ (cross μ d) = d := by by_cases h : Branch μ d <;> simp [cross, h]
+
+lemma map_cross (h : ∀ d, Edged d → (allPorts G).count (mate d) = (allPorts G).count d) :
+    (allPorts G).map (cross μ) = allPorts G := by
+  ext d
+  conv_lhs => rw [← cross_cross (μ := μ) (d := d)]
+  rw [Multiset.count_map_eq_count' _ _ (Function.Involutive.injective fun _ => cross_cross), cross]
+  split_ifs with hb
+  exacts [h d hb.1, rfl]
+
+lemma cross_mem (hS : Simple b G) (hd : d ∈ allPorts G) : cross μ d ∈ allPorts G := by
+  unfold cross; split_ifs with h
+  exacts [hS.2.2.1 hd h.1, hd]
+
+lemma map_after (hS : Simple b G) (μ : Port (ℕ ⊕ E) → Mark) : (allPorts G).map (after G μ) = allPorts G := by
+  have hnx : (allPorts G).map (nx G) = allPorts G := by
+    rw [allPorts, Multiset.map_bind]
+    exact Multiset.bind_congr fun v hv => by simpa [← (nx_spec hS hv).1] using v.rotate_perm 1
+  rw [show after G μ = nx G ∘ cross μ from rfl, ← Multiset.map_map, map_cross, hnx]
+  intro d he
+  have : mate d ∈ allPorts G ↔ d ∈ allPorts G := ⟨fun h => by simpa using hS.2.2.1 h he, (hS.2.2.1 · he)⟩
+  simp only [Multiset.count_eq_of_nodup hS.2.1, this]
+
+lemma of_up (hT : ∀ v ∈ G, TreeAt μ v) (hd : d ∈ allPorts G) (hu : (μ d).up) : Down μ d := by
+  obtain ⟨v, hv, hd⟩ := mem_allPorts.1 hd
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hd
+  exact (((hT v hv).2.2.2.1 i hi).1 hu).1
+
+lemma tree_descend (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) {p : Port (ℕ ⊕ E) → Prop}
+    (h0 : p (leg 0)) (h1 : ∀ v ∈ G, ∀ d ∈ v, ∀ d' ∈ v, p d → p d')
+    (h2 : ∀ d ∈ allPorts G, (μ d).up → p (mate d) → p d) : ∀ d ∈ allPorts G, p d := by
+  sorry
+
+lemma tree_linked (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) : Linked G := by
+  refine ⟨fun v hv h => by simpa [h] using (hT v hv).2.2.2.2, fun c hc d hd d' hd' h => ?_⟩
+  have := tree_descend hS hT (p := fun d => c d.1 ↔ c (.inl 0)) Iff.rfl
+    (fun v hv d hd d' hd' h => Iff.trans ⟨hc v hv d' hd' d hd, hc v hv d hd d' hd'⟩ h) fun _ _ _ h => h
+  exact (this d' hd').2 ((this d hd).1 h)
+
+lemma tree_acyclic (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (g : Port (ℕ ⊕ E) → ZMod 2)
+    (h0 : ∀ d ∈ allPorts G, ¬ Branch μ d → g d = 0) (h1 : ∀ d, Branch μ d → g (mate d) = g d)
+    (h2 : ∀ v ∈ G, (v.map g).sum = 0) : ∀ d ∈ allPorts G, g d = 0 := by
+  sorry
+
+lemma tree_reach (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) :
+    ∀ d ∈ allPorts G, ∃ k, (after G μ)^[k] (leg 0) = d := by
+  sorry
+
+def IsTour (b : ℕ) (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) : Prop :=
+  (μ (leg 0)).time = 0 ∧
+  ∀ d ∈ allPorts G, after G μ d ≠ leg 0 → (μ (after G μ d)).time = (μ d).time + 1
+
+lemma tour_walk (hS : Simple b G) (hτ : IsTour b G μ) {p : Port (ℕ ⊕ E) → Prop} (h0 : p (leg 0))
+    (h1 : ∀ d ∈ allPorts G, after G μ d ≠ leg 0 → p d → p (after G μ d)) : ∀ d ∈ allPorts G, p d := by
+  sorry
+
+lemma time_inj (hS : Simple b G) (hτ : IsTour b G μ) (hd : d ∈ allPorts G) (hd' : d' ∈ allPorts G)
+    (h : (μ d).time = (μ d').time) : d = d' := by
+  have := tour_walk hS hτ (p := fun d => (after G μ)^[(μ d).time] (leg 0) = d) (by simp [hτ.1])
+    fun d hd hn ih => by rw [hτ.2 d hd hn, Function.iterate_succ_apply', ih]
+  rw [← this d hd, h, this d' hd']
+
+lemma time_last (hS : Simple b G) (hτ : IsTour b G μ) (hd : d ∈ allPorts G) (h : after G μ d = leg 0) :
+    ∀ c ∈ allPorts G, (μ c).time ≤ (μ d).time := by
+  refine tour_walk hS hτ (by simp [hτ.1]) fun c hc hn ih => ?_
+  rw [hτ.2 c hc hn]
+  exact lt_of_le_of_ne ih fun e => hn (by rwa [time_inj hS hτ hc hd e])
+
+def opened (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) (t : ℕ) : Finset (Port (ℕ ⊕ E)) :=
+  (allPorts G).toFinset.filter fun d => Chord μ d ∧ (μ d).time < t ∧ t ≤ (μ (mate d)).time
+
+def passed (b : ℕ) (μ : Port (ℕ ⊕ E) → Mark) (t : ℕ) : Finset ℕ := (range b).filter fun l => (μ (leg l)).time < t
+
+def rise (μ : Port (ℕ ⊕ E) → Mark) (d : Port (ℕ ⊕ E)) : ℤ :=
+  if Chord μ d then if (μ d).time < (μ (mate d)).time then 1 else -1 else 0
+
+@[simp] lemma mem_opened {t : ℕ} :
+    d ∈ opened G μ t ↔ d ∈ allPorts G ∧ Chord μ d ∧ (μ d).time < t ∧ t ≤ (μ (mate d)).time := by
+  simp [opened]
+
+@[simp] lemma mem_passed {t l : ℕ} : l ∈ passed b μ t ↔ l < b ∧ (μ (leg l)).time < t := by
+  simp [passed]
+
+def Nested (b : ℕ) (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) : Prop :=
+  (∀ d ∈ allPorts G, Chord μ d → (μ d).time < (μ (mate d)).time →
+    opened G μ (μ (mate d)).time = insert d (opened G μ (μ d).time)) ∧
+  (∀ l < b, opened G μ (μ (leg l)).time = ∅) ∧
+  (∀ l < b, passed b μ (μ (leg l)).time = range l)
+
+def colour (b : ℕ) (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) (g : ℕ ⊕ E → ZMod 2) (d : Port (ℕ ⊕ E)) : ZMod 2 :=
+  ∑ c ∈ opened G μ (μ d).time, g c.1 + ∑ l ∈ passed b μ (μ d).time, g (.inl l)
+
+lemma sum_opened_after (hS : Simple b G) (hτ : IsTour b G μ) {A : Type} [AddCommGroup A]
+    (g : ℕ ⊕ E → A) (hd : d ∈ allPorts G) :
+    ∑ c ∈ opened G μ (μ (after G μ d)).time, g c.1 =
+      ∑ c ∈ opened G μ (μ d).time, g c.1 + rise μ d • g d.1 := by
+  sorry
+
+lemma passed_and_colour (hS : Simple b G) (hτ : IsTour b G μ) :
+    (∀ {α : Type} (F : Finset ℕ → α), F (range b) = F ∅ → ∀ d ∈ allPorts G,
+      F (passed b μ (μ (after G μ d)).time) = F (passed b μ ((μ d).time + 1))) ∧
+    (∀ d ∈ allPorts G, Edged d → passed b μ ((μ d).time + 1) = passed b μ (μ d).time) ∧
+    (∀ l < b, passed b μ ((μ (leg l)).time + 1) = insert l (passed b μ (μ (leg l)).time)) ∧
+    (∀ {g : ℕ ⊕ E → ZMod 2}, ∑ l ∈ range b, g (.inl l) = 0 → ∀ d ∈ allPorts G,
+      colour b G μ g (after G μ d) = colour b G μ g d + if Branch μ d then 0 else g d.1) := by
+  sorry
+
+theorem plane_of_nested (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (hτ : IsTour b G μ)
+    (hN : Nested b G μ) (f : ℕ ⊕ E → ZMod 2) (hf : IsCycle (outerVertex (List.range b) ::ₘ G) f) :
+    IsBoundary (outerVertex (List.range b) ::ₘ G) f := by
+  sorry
+
+theorem nested_of_plane (hS : Simple b G) (hτ : IsTour b G μ)
+    (hp : ∀ f, IsCycle (outerVertex (List.range b) ::ₘ G) f → IsBoundary (outerVertex (List.range b) ::ₘ G) f) :
+    Nested b G μ := by
+  sorry
+
+end GaussianFoundations.Seed.PlanarityCertificateLabels

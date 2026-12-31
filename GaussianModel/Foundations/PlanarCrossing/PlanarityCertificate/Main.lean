@@ -1,93 +1,101 @@
-import GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Soundness
+import GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Tour
 import GaussianModel.Foundations.PlanarCrossing.CompressionStatements
 
-open Classical
+open Classical Finset
 
 noncomputable section
 
 namespace GaussianFoundations.Seed.PlanarityCertificateLabels
 
+variable {E E' : Type} {b B : ℕ} {G : Net (ℕ ⊕ E)} {μ μ' : Port (ℕ ⊕ E) → Mark} {v : List (Port (ℕ ⊕ E))} {ls : List ℕ}
+
+def Step (b : ℕ) (μ : Port (ℕ ⊕ E) → Mark) (d d' : Port (ℕ ⊕ E)) : Prop :=
+  (d' ≠ leg 0 → (μ d').time = (μ d).time + 1) ∧
+  (((μ d').height : ℤ) = (μ d).height + rise μ d) ∧
+  ((μ d').seen = if Edged d then (μ d).seen else ((μ d).seen + 1) % b)
+
+def Mark.Small (b B : ℕ) (m : Mark) : Prop := m.depth < B ∧ m.time < B ∧ m.height < B ∧ m.seen < b
+
+def Passes (b B : ℕ) (μ : Port (ℕ ⊕ E) → Mark) (v : List (Port (ℕ ⊕ E))) : Prop :=
+  TreeAt μ v ∧
+  (∀ p ∈ corners v, Step b μ (cross μ p.1) p.2) ∧
+  (∀ l s, (.inl l, s) ∈ v →
+    s = true ∧ l < b ∧ (μ (leg l)).seen = l ∧ (μ (leg l)).height = 0 ∧ (l = 0 → (μ (leg l)).time = 0)) ∧
+  (∀ d ∈ v, Chord μ d → (μ d).time < (μ (mate d)).time → (μ (mate d)).height = (μ d).height + 1) ∧
+  (∀ d ∈ v, (μ d).Small b B ∧ (Edged d → (μ (mate d)).Small b B))
+
+lemma step_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) {d} (hd : d ∈ allPorts G) :
+    Step b μ d (after G μ d) := by
+  obtain ⟨v, hv, hc⟩ := mem_allPorts.1 (cross_mem hS (μ := μ) hd)
+  simpa [after] using (forall_corners hS hv).1 (hP v hv).2.1 _ hc
+
+lemma leg_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) {l} (hl : l < b) :
+    (μ (leg l)).seen = l ∧ (μ (leg l)).height = 0 ∧ (l = 0 → (μ (leg l)).time = 0) := by
+  obtain ⟨v, hv, hc⟩ := mem_allPorts.1 (hS.2.2.2.2 ⟨rfl, hl⟩)
+  exact ((hP v hv).2.2.1 _ _ hc).2.2
+
+lemma isTour_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) : IsTour b G μ :=
+  ⟨(leg_of_passes hS hP hS.1).2.2 rfl, fun _ hd => (step_of_passes hS hP hd).1⟩
+
+theorem nested_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) : Nested b G μ := by
+  sorry
+
+theorem unique_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v)
+    (hP' : ∀ v ∈ G, Passes b B μ' v) : ∀ d ∈ allPorts G, μ' d = μ d := by
+  sorry
+
+lemma exists_tree_tour (hS : Simple b G) (hl : Linked G) :
+    ∃ μ : Port (ℕ ⊕ E) → Mark, (∀ v ∈ G, TreeAt μ v) ∧ IsTour b G μ := by
+  sorry
+
+theorem exists_certificate (hb : 0 < b) (D : IsDisc (List.range b) G) (hB : (allPorts G).card < B) :
+    ∃ μ : Port (ℕ ⊕ E) → Mark, ∀ v ∈ G, Passes b B μ v := by
+  sorry
+
+abbrev relabel (f : E → E') (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E') := (d.1.map id f, d.2)
+
+lemma passes_relabel (f : E → E') {μ' : Port (ℕ ⊕ E') → Mark}
+    (h : ∀ d, d ∈ v ∨ Edged d → μ' (relabel f d) = μ d) :
+    Passes b B μ' (rename f v) ↔ Passes b B μ v := by
+  sorry
+
+def Locally (b B : ℕ) (μ : Port (ℕ ⊕ E) → Mark) (v : List (Port (ℕ ⊕ E))) : Prop :=
+  ∃ ν : Port (ℕ ⊕ E) → Mark, (∀ d, Edged d → ν d = μ d) ∧ Passes b B ν v
+
+lemma no_false_leg (h : ∀ v ∈ G, Locally b B μ v) (l : ℕ) : (.inl l, false) ∉ allPorts G := fun hd => by
+  obtain ⟨v, hv, hd⟩ := mem_allPorts.1 hd
+  simpa using ((h v hv).choose_spec.2.2.2.1 l false hd).1
+
+def allCorners (G : Net (ℕ ⊕ E)) : Multiset (Port (ℕ ⊕ E) × Port (ℕ ⊕ E)) :=
+  G.bind fun v => .ofList (corners v)
+
+lemma allCorners_fst : (allCorners G).map Prod.fst = allPorts G := by
+  simp [allCorners, allPorts, Multiset.map_bind, corners, List.map_fst_zip]
+
+lemma allCorners_snd : (allCorners G).map Prod.snd = allPorts G := by
+  rw [allCorners, Multiset.map_bind]
+  exact Multiset.bind_congr fun v _ => by simpa [corners, List.map_snd_zip] using v.rotate_perm 1
+
+theorem tight (h : ∀ v ∈ G, Locally b B μ v) (hp : Paired (outerVertex ls ::ₘ G))
+    (h0 : ls.count 0 = 1) : ls.Perm (List.range b) := by
+  sorry
+
+theorem sound (hb : 0 < b) (h : ∀ v ∈ G, Locally b B μ v)
+    (hp : Paired (outerVertex (List.range b) ::ₘ G)) :
+    (∃ ν : Port (ℕ ⊕ E) → Mark, (∀ d, Edged d → ν d = μ d) ∧ ∀ v ∈ G, Passes b B ν v) ∧
+    G.card ≤ B ∧ IsDisc (List.range b) G := by
+  sorry
+
 abbrev Label := Bool → Mark
 
-def markOf (m : ℕ → Bool → Mark) (d : Port (ℕ ⊕ Label)) : Mark := d.1.elim m id d.2
+def edgeMark (d : Port (ℕ ⊕ Label)) : Mark := d.1.elim (fun _ _ => ⟨0, false, 0, 0, 0⟩) id d.2
 
-def Valid (b B : ℕ) (v : List (Port (ℕ ⊕ Label))) : Prop :=
-  v.Nodup ∧ v.length ≤ 3 ∧ Locally b B (markOf fun _ _ => ⟨0, false, 0, 0, 0⟩) v
-
-lemma exists_valid {b B Y : ℕ} (hb : b ≤ Y) (hB : B ≤ Y) (hY : 2 ≤ Y) :
-    ∃ N : Finset (List (Port (ℕ ⊕ Label))), N.card ≤ Y ^ 38 ∧ ∀ v, v ∈ N ↔ Valid b B v := by
-  let mk (c : Fin Y × Bool × Fin Y × Fin Y × Fin Y) : Mark := ⟨c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2⟩
-  have hmk (m : Mark) (h : m.Small b B) : ∃ c, mk c = m :=
-    ⟨(⟨_, h.1.trans_le hB⟩, m.up, ⟨_, h.2.1.trans_le hB⟩, ⟨_, h.2.2.1.trans_le hB⟩, ⟨_, h.2.2.2.trans_le hb⟩), rfl⟩
-  obtain ⟨C, _, _, pt, hC, hpt⟩ : ∃ (C : Type) (_ : Fintype C) (_ : Nonempty C) (pt : C → Port (ℕ ⊕ Label)),
-      Fintype.card C ≤ Y ^ 12 ∧ ∀ v, Valid b B v → ∀ d ∈ v, ∃ c, pt c = d := by
-    refine ⟨(Fin Y ⊕ (Bool → Fin Y × Bool × Fin Y × Fin Y × Fin Y)) × Bool, inferInstance, ⟨.inl ⟨0, by omega⟩, true⟩,
-      fun c => (c.1.map Fin.val (mk ∘ ·), c.2), ?_, ?_⟩
-    · calc _ = (Y ^ 1 + (2 * Y ^ 4) ^ 2) * 2 := by simp; ring
-        _ ≤ (Y ^ 10 + (Y * Y ^ 4) ^ 2) * Y := by gcongr <;> omega
-        _ = 2 * Y ^ 11 := by ring
-        _ ≤ Y * Y ^ 11 := by gcongr
-        _ = _ := by ring
-    · rintro v ⟨-, -, ν, e, P⟩ ⟨l | a, s⟩ hd
-      · exact ⟨(.inl ⟨l, (P.legs l s hd).2.1.trans_le hb⟩, s), rfl⟩
-      have (t : Bool) : (a t).Small b B := by
-        have := P.small _ hd
-        simp only [mate_mk, edged_inr, e, markOf, Sum.elim_inr, id, true_implies] at this
-        cases s <;> cases t <;> first | exact this.1 | exact this.2
-      choose c hc using fun t => hmk _ (this t)
-      exact ⟨(.inr c, s), by simp [Function.comp_def, hc]⟩
-  refine ⟨(Finset.univ.image fun c : Fin 4 × (Fin 3 → C) => (List.ofFn (pt ∘ c.2)).take c.1).filter (Valid b B), ?_,
-    fun v => Finset.mem_filter.trans (and_iff_right_of_imp fun h => ?_)⟩
-  · refine (Finset.card_filter_le _ _).trans (Finset.card_image_le.trans ?_)
-    calc _ = 2 ^ 2 * Fintype.card C ^ 3 := by simp
-      _ ≤ Y ^ 2 * (Y ^ 12) ^ 3 := by gcongr
-      _ = _ := by ring
-  · choose! c hc using hpt v h
-    have hl := h.2.1
-    refine Finset.mem_image.2 ⟨(⟨v.length, by omega⟩, fun i => c (v.getD i (leg 0))), Finset.mem_univ _,
-      List.ext_getElem (by simpa using hl) fun i h1 h2 => ?_⟩
-    rw [List.getElem_take, List.getElem_ofFn]
-    simp [h2, hc]
+def Valid (b B : ℕ) (v : List (Port (ℕ ⊕ Label))) : Prop := v.length ≤ 3 ∧ Locally b B edgeMark v
 
 end PlanarityCertificateLabels
 
 open PlanarityCertificateLabels in
 theorem labelledPlaneGraphStatement_holds : LabelledPlaneGraphStatement := by
-  refine ⟨76, fun b M hb => ?_⟩
-  have hY := Nat.le_self_pow two_ne_zero (M + b + 1)
-  obtain ⟨N, hc, hN⟩ := exists_valid (b := b) (B := 4 * M) (Y := (M + b + 1) ^ 2) (by omega) (by nlinarith) (by omega)
-  have loc {G : Net (ℕ ⊕ Label)} (h : ∀ v ∈ G, v ∈ N) (v) (hv : v ∈ G) := ((hN v).1 (h v hv)).2.2
-  refine ⟨Label, N, by rwa [← pow_mul] at hc, fun v hv => ?_, fun G h hp => ?_, fun ls G h hp => tight (loc h) hp,
-    fun E G D hM h3 => ?_⟩
-  · exact ⟨((hN v).1 hv).2.1, fun l h => by simpa using ((hN v).1 hv).2.2.legs h⟩
-  · exact (sound hb (loc h) hp).imp_left fun h => by omega
-  have S := Simple.of_paired hb D.paired D.nodup D.legs
-  obtain ⟨μ, P⟩ := exists_certificate (B := 4 * M) hb D (by
-    have := Multiset.card_pos_iff_exists_mem.2 ⟨_, S.root_mem⟩
-    have : (allPorts G).card ≤ G.card * 3 := by
-      simpa [allPorts, Function.comp_def] using Multiset.sum_map_le_sum_map List.length (fun _ => 3) h3
-    omega)
-  let f (e : E) : Label := fun s => μ (.inr e, s)
-  have hf (d) : markOf (fun l s => μ (.inl l, s)) (relabel f d) = μ d := by obtain ⟨l | e, s⟩ := d <;> rfl
-  refine ⟨f, fun v hv => ?_, fun f' h' v hv => ?_⟩
-  · have inj (d) (hd : d ∈ v) (c) (hc : c ∈ v) (e : relabel f d = relabel f c) : d = c :=
-      (S.tour P).time_inj (mem_ports hv hd) (mem_ports hv hc) (by rw [← hf, e, hf])
-    refine (hN _).2 ⟨(S.vertex_nodup hv).map_on inj, by simpa [rename] using h3 v hv, _, ?_,
-      (passes_relabel f inj fun d _ => hf d).2 (P v hv)⟩
-    rintro ⟨l | e, s⟩ <;> simp [markOf]
-  · obtain ⟨ν, e, P'⟩ := glue (b := b) (B := 4 * M) (μ := fun d => markOf (fun _ _ => ⟨0, false, 0, 0, 0⟩) (relabel f' d))
-      (fun v hv => by
-        obtain ⟨n, -, ν, e, P⟩ := (hN _).1 (h' v hv)
-        exact ⟨fun d => ν (relabel f' d), fun d h => e _ (edged_relabel.2 h),
-          (passes_relabel f' (fun d hd c hc => List.inj_on_of_nodup_map n hd hc) fun _ _ => rfl).1 P⟩) D.paired
-    refine List.map_congr_left ?_
-    rintro ⟨l | a, s⟩ hd
-    · rfl
-    have (t : Bool) : f' a t = f a t := by
-      refine (e (.inr a, t) (by simp)).symm.trans (S.unique P P' _ ?_)
-      have h1 := mem_ports hv hd
-      have h2 := S.mate_mem h1 (by simp)
-      cases s <;> cases t <;> assumption
-    simp [funext this]
+  sorry
 
 end GaussianFoundations.Seed
