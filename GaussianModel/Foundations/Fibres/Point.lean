@@ -55,18 +55,15 @@ theorem map_sigma {ι : α → Type} [∀ a, Finite (ι a)] {X : ∀ a, L.Sub (�
   · simp [x.rk_eq, h, P.sigma h]
 
 theorem map_pi {X : α → L.Sub ι} (h : ∀ a, P (X a)) : x (.pi X) = .pi fun a => x (X a) := by
-  have e (L : Lin) (X : α → L.Sub ι) : pi X = (sigma fun a => X a).reindex (Equiv.sigmaEquivProd α ι) := by ext; simp
-  rw [e, e, x.map_reindex _ (P.sigma h), x.map_sigma h]
+  rw [pi_eq_sigma, pi_eq_sigma, x.map_reindex _ (P.sigma h), x.map_sigma h]
 
 theorem map_right (h : P X) : x (X.right κ) = (x X).right κ := x.map_pi fun _ => h
 
 theorem map_left (h : P X) : x (X.left κ) = (x X).left κ := by
-  have e (L : Lin) (X : L.Sub ι) : X.left κ = (X.right κ).reindex (Equiv.prodComm κ ι) := by ext; simp
-  rw [e, e, x.map_reindex _ (P.right h), x.map_right h]
+  rw [left_eq_right, left_eq_right, x.map_reindex _ (P.right h), x.map_right h]
 
 theorem map_pow {Q : L.Sub Unit} (h : P Q) : x (Q.pow κ) = (x Q).pow κ := by
-  have e (L : Lin) (Q : L.Sub Unit) : Q.pow κ = (Q.right κ).reindex (Equiv.prodPUnit κ) := by ext; simp
-  rw [e, e, x.map_reindex _ (P.right h), x.map_right h]
+  rw [pow_eq_right, pow_eq_right, x.map_reindex _ (P.right h), x.map_right h]
 
 theorem map_prod {Y : L.Sub κ} (h : P X) (h' : P Y) : x (X.prod Y) = (x X).prod (x Y) :=
   eq_of_le_of_rk_le (le_inf (x.le_comap (P.prod h h') h inf_le_left) (x.le_comap (P.prod h h') h' inf_le_right))

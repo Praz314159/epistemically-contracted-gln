@@ -136,7 +136,6 @@ end sigma
 section pi
 variable (X Y : α → L.Sub ι)
 
-theorem pi_eq_sigma : pi X = (sigma X).reindex (.sigmaEquivProd α ι) := by ext; simp
 @[simp] theorem pi_top : (pi fun _ : α => (⊤ : L.Sub ι)) = ⊤ := by simp [pi_eq_sigma]
 @[simp] theorem pi_bot : (pi fun _ : α => (⊥ : L.Sub ι)) = ⊥ := by simp [pi_eq_sigma]
 theorem pi_inf : (pi fun a => X a ⊓ Y a) = pi X ⊓ pi Y := by ext; simp [forall_and]
@@ -162,8 +161,6 @@ end pi
 section copies
 variable (X X' : L.Sub ι) (Y Y' : L.Sub κ) (Q Q' : L.Sub Unit) {β : Type*} (s : Finset β)
 
-theorem left_eq_right : X.left κ = (X.right κ).reindex (.prodComm κ ι) := by ext; simp
-theorem pow_eq_right : Q.pow κ = (Q.right κ).reindex (.prodPUnit κ) := by ext; simp
 @[simp] theorem pow_unit : Q.pow Unit = Q := by ext; simp [Unique.forall_iff]
 @[simp] theorem pow_left : (Q.pow ι).left κ = Q.pow (ι × κ) := by ext; simpa using forall_comm
 @[simp] theorem pow_right : (Q.pow κ).right ι = Q.pow (ι × κ) := by ext; simp

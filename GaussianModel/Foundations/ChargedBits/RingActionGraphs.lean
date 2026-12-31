@@ -40,11 +40,10 @@ theorem inj : ∀ x ∈ G, Mat.fst.app x = 0 → x = 0 := fun x m e => by
 theorem rk_eq [Ranked L] : rk G = 1 := by rw [← rk_map_eq h.inj, h.map_fst]; simp
 
 theorem rk_tens [Ranked L] (s : Sends G X X) : rk (G.tens X) = rk X := by
-  have eq : (G.tens X).map (.pull (Sum.inl (), ·)) = X := le_antisymm (map_le_iff.2 fun x m => by simpa using (mem_tens.1 m).2 _)
-    fun x m => ⟨fun p => p.1.elim (fun _ => x p.2) fun _ => a (x p.2), by simpa [h _] using ⟨m, h.sends.1 s x m⟩, by simp⟩
-  conv_rhs => rw [← eq]
-  refine (rk_map_eq (f := .pull (Sum.inl (), ·)) fun x m e => ?_).symm
-  simp [funext_iff, Unique.forall_iff, h _] at m e ⊢; simp [← m.1, e]
+  rw [← rk_map_eq (f := .pull (Sum.inl (), ·)) (X := G.tens X) fun x m e => by
+    simp [funext_iff, Unique.forall_iff, h _] at m e ⊢; simp [← m.1, e]]
+  refine congrArg rk (le_antisymm (map_le_iff.2 fun x m => by simpa using (mem_tens.1 m).2 _) fun x m => ?_)
+  exact ⟨fun p => p.1.elim (fun _ => x p.2) fun _ => a (x p.2), by simpa [h _] using ⟨m, h.sends.1 s x m⟩, by simp⟩
 
 theorem hom (φ : Hom L L') : ∃ b, IsGraph (φ G) b := by
   have t (u : L'.M) : ∃ x ∈ φ G, x (.inl ()) = u := by

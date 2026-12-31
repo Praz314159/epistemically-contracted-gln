@@ -52,8 +52,6 @@ def image : Lax (Core.lin L) R.lin where
   le_comap l := by
     rw [← map_le_iff] at l ⊢
     rw [← lim_image_map]; exact R.Λ.lim_mono ((R.avoids _).mono fun _ a => Slice.image_mono a l)
-  homProp := trivial
-  rkProp := trivial
 
 theorem image_apply (F : L.Sheaf ι) : R.image F = R.Λ.lim fun n => (R.N n).image F := rfl
 
