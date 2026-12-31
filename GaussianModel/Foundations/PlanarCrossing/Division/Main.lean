@@ -106,7 +106,28 @@ lemma labels_step_iff (hn : ∀ v ∈ G, ∀ j < 3, n v j ∈ G) (h : Labels p G
     (all : ∀ u ∈ G, r u t % 2 ^ p.a = r v t % 2 ^ p.a → f u ∈ X) :
     Step (2 ^ p.k) (2 ^ p.a) X p.own p.nb t (f v) ↔
       Step (2 ^ p.k) (2 ^ p.a) G r (fun v j => r (n v j)) t v := by
-  sorry
+  have hnb : ∀ u ∈ G, ∀ j < 3, ∀ m ≤ p.s, p.nb (f u) j m = r (n u j) m := by
+    intro u hu j hj m hm
+    rw [Par.nb, h.2.2 u hu j hj]
+    exact hr (n u j) (hn u hu j hj) m hm
+  have hsum : ∀ (φ ψ : ℕ → ℕ), (∀ u ∈ G, φ (f u) = ψ u) →
+      (∑ y ∈ X, if p.own y t % 2 ^ p.a = r v t % 2 ^ p.a then φ y else 0) =
+        ∑ u ∈ G, if r u t % 2 ^ p.a = r v t % 2 ^ p.a then ψ u else 0 := by
+    intro φ ψ hφ
+    rw [sum_subset hX fun y hy hyX => ?_, sum_image fun _ hu _ hw => labels_inj h hu hw]
+    · exact sum_congr rfl fun u hu => by rw [hr u hu t ht.le, hφ u hu]
+    · obtain ⟨u, hu, rfl⟩ := mem_image.1 hy
+      exact if_neg fun heq => hyX (all u hu (hr u hu t ht.le ▸ heq))
+  have hmass : mass (2 ^ p.k) (2 ^ p.a) X p.own p.nb t (r v t % 2 ^ p.a) =
+      mass (2 ^ p.k) (2 ^ p.a) G r (fun v j => r (n v j)) t (r v t % 2 ^ p.a) :=
+    hsum _ _ fun u hu => by
+      congr 2
+      exact sum_congr rfl fun j hj => by rw [hnb u hu j (mem_range.1 hj) t ht.le]
+  have hpull : ∀ B, pull (2 ^ p.a) X p.own p.nb t (r v t % 2 ^ p.a) B =
+      pull (2 ^ p.a) G r (fun v j => r (n v j)) t (r v t % 2 ^ p.a) B := fun B =>
+    hsum _ _ fun u hu => sum_congr rfl fun j hj => by
+      rw [hnb u hu j (mem_range.1 hj) t ht.le, hnb u hu j (mem_range.1 hj) (t + 1) ht]
+  simp only [Step, Choice, hr v hv t ht.le, hr v hv (t + 1) ht, hmass, hpull]
 
 theorem pieces_only (h : Labels p G n f) (hs : OnSurface ports G ls γ) (hw : Wire ports G n)
     (ht : Solves G n p r) (hr : ∀ v ∈ G, ∀ t ≤ p.s, p.own (f v) t = r v t)
