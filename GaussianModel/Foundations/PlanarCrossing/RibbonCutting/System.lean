@@ -29,7 +29,65 @@ lemma IsCode.val {W Q a : ℕ} (h : IsCode W Q a) :
   rw [decode, ite_eq_left h, List.toFinset_val, List.Nodup.dedup (hs.imp ne_of_lt)]
 
 lemma IsCode.inj {W Q a b : ℕ} (ha : IsCode W Q a) (hb : IsCode W Q b) (h : decode W Q a = decode W Q b) :
-    a = b := by sorry
+    a = b := by
+  have hsorted : ∀ {x}, IsCode W Q x →
+      ((List.range (fld W x 0)).map fun i => fld W x (i + 1)).Pairwise (· < ·) := by
+    intro x hx
+    rw [List.pairwise_iff_getElem]
+    intro i j _ hj hij
+    have := hx.2.1
+    simp at hj ⊢
+    exact hx.2.2.1 j (by omega) i (by omega) hij hj
+  have hperm : ((List.range (fld W a 0)).map fun i => fld W a (i + 1)).Perm
+      ((List.range (fld W b 0)).map fun i => fld W b (i + 1)) := by
+    rw [← Multiset.coe_eq_coe, ← ha.val, ← hb.val, h]
+  have hlist : ((List.range (fld W a 0)).map fun i => fld W a (i + 1)) =
+      ((List.range (fld W b 0)).map fun i => fld W b (i + 1)) :=
+    hperm.eq_of_pairwise (fun _ _ _ _ h1 h2 => (lt_asymm h1 h2).elim) (hsorted ha) (hsorted hb)
+  have hlen : fld W a 0 = fld W b 0 := by
+    simpa using congrArg List.length hlist
+  have hfld : ∀ i < Q + 1, fld W a i = fld W b i := by
+    intro i hi
+    cases i with
+    | zero => exact hlen
+    | succ k =>
+      have hk : k < Q := by omega
+      by_cases hlt : k < fld W a 0
+      · have hlt' : k < fld W b 0 := hlen ▸ hlt
+        have hget := congrArg (fun l => l[k]?) hlist
+        simpa [hlt, hlt'] using hget
+      · have hle : fld W a 0 ≤ k := Nat.le_of_not_lt hlt
+        have hle' : fld W b 0 ≤ k := hlen ▸ hle
+        rw [ha.2.2.2 k hk hle, hb.2.2.2 k hk hle']
+  have hrec : ∀ n x y, x < 2 ^ (W * n) → y < 2 ^ (W * n) →
+      (∀ i < n, fld W x i = fld W y i) → x = y := by
+    intro n
+    induction n with
+    | zero =>
+      intro x y hx hy _
+      simp at hx hy
+      omega
+    | succ n ih =>
+      intro x y hx hy hxy
+      have hmod : x % 2 ^ W = y % 2 ^ W := by
+        simpa [fld] using hxy 0 (Nat.zero_lt_succ n)
+      have hpow : 2 ^ (W * (n + 1)) = 2 ^ (W * n) * 2 ^ W := by
+        rw [Nat.mul_succ, pow_add]
+      have hx' : x / 2 ^ W < 2 ^ (W * n) :=
+        (Nat.div_lt_iff_lt_mul (by positivity)).2 (hpow ▸ hx)
+      have hy' : y / 2 ^ W < 2 ^ (W * n) :=
+        (Nat.div_lt_iff_lt_mul (by positivity)).2 (hpow ▸ hy)
+      have hdiv : x / 2 ^ W = y / 2 ^ W := by
+        apply ih _ _ hx' hy'
+        intro i hi
+        have hstep : ∀ z, fld W (z / 2 ^ W) i = fld W z (i + 1) := by
+          intro z
+          simp only [fld, Nat.div_div_eq_div_mul]
+          rw [← pow_add, show W + W * i = W * (i + 1) by ring]
+        rw [hstep, hstep]
+        exact hxy (i + 1) (Nat.succ_lt_succ hi)
+      rw [← Nat.div_add_mod x (2 ^ W), ← Nat.div_add_mod y (2 ^ W), hdiv, hmod]
+  exact hrec (Q + 1) a b ha.1 hb.1 hfld
 
 lemma exists_code {W Q : ℕ} (hQ : Q < 2 ^ W) {X : Finset ℕ} (hX : X.card ≤ Q) (h : ∀ x ∈ X, x < 2 ^ W) :
     ∃ a, IsCode W Q a ∧ decode W Q a = X := by sorry
