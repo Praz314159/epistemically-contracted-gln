@@ -1,6 +1,6 @@
 import GaussianModel.Foundations.Theta.MatrixAction
 import GaussianModel.Foundations.Theta.Defs
-import GaussianModel.Foundations.Slopes.Morphism
+import GaussianModel.Foundations.Slopes.Degree
 import GaussianModel.Foundations.Sheaves.Reduction.Basic
 import GaussianModel.Foundations.Sheaves.Reduction.Primes
 
@@ -87,15 +87,82 @@ theorem bundle_plot : Bdl (plot 𝓜 a) := class_plot 𝓜.bdl_graph
 
 theorem deg_plot (h : ∀ (v : Spot) n k i, v.abs (a n k i) ≤ Real.exp (D v * n !)) :
     deg (Sum.elim (fun _ => 0) fun _ => Finsupp.linearCombination ℝ 𝓜.div D) (plot 𝓜 a) = 0 := by
-  let f : L.Map ι κ := ⟨op 𝓜 a, _, rel_plot 𝓜⟩
-  have r b x y : (𝓜.graph b).Rel x y ↔ (fun _ => 𝓜.act b (x ())) = y := by simp [Lin.Sub.Rel, 𝓜.mem_graph, funext_iff, Unique.forall_iff]
-  let g b : L.Map Unit Unit := ⟨_, _, r b⟩
-  have m : f.Mor (fun _ => 0) fun _ => Finsupp.linearCombination ℝ 𝓜.div D := by
-    refine .of_entries (a := fun k i => g (block a k i)) (fun k i => ?_) fun _ _ => rfl
-    rw [Lin.Map.mor_iff, show (g (block a k i)).graph = 𝓜.graph _ from rel_ext fun _ _ => Lin.Map.rel_graph.trans (r ..).symm, 𝓜.deg_graph]
-    · simp [𝓜.bdl_graph]
-    · exact fun v c l => .of_forall fun n _ _ => by rw [block_val ⟨D, h⟩]; exact (h ..).trans (by gcongr)
-  rw [← show f.graph = plot 𝓜 a from rel_ext fun _ _ => Lin.Map.rel_graph.trans (rel_plot ..).symm, m.deg_eq]; simp
+  let E : L.Div := Finsupp.linearCombination ℝ 𝓜.div D
+  let R : L.Sub (ι ⊕ ((κ × ι) × (Unit ⊕ Unit))) :=
+    (⊤ : L.Sub ι).prod (pi fun p : κ × ι => 𝓜.graph (block a p.1 p.2))
+  let D_R : ι ⊕ ((κ × ι) × (Unit ⊕ Unit)) → L.Div :=
+    Sum.elim (fun _ => 0) fun p => Sum.elim (fun _ => 0) (fun _ => E) p.2
+  have hR : Bdl R := Bdl.prod Bdl.top (Bdl.pi fun _ => 𝓜.bdl_graph _)
+  have hdegR : deg D_R R = 0 := by
+    rw [deg_prod _ _ Bdl.top (Bdl.pi fun _ => 𝓜.bdl_graph _), deg_pi _ fun _ => 𝓜.bdl_graph _, deg_top]
+    simp only [map_zero, Finset.sum_const_zero, zero_add]
+    exact Finset.sum_eq_zero fun p _ => 𝓜.deg_graph fun v c l =>
+      .of_forall fun n _ _ => by rw [block_val ⟨D, h⟩]; exact (h ..).trans (by gcongr)
+  let δ : Mat (ι ⊕ ((κ × ι) × (Unit ⊕ Unit))) (κ × ι) :=
+    .pull (fun p => .inl p.2) - .pull (fun p => .inr (p, .inl ()))
+  have hδ : δ.Integral D_R 0 := .sub (.pull fun _ => le_rfl) (.pull fun _ => le_rfl)
+  have hδ_top : R.map δ = ⊤ := top_unique fun z _ =>
+    ⟨Sum.elim 0 fun q => Sum.elim (fun _ => -z q.1) (fun _ => 𝓜.act (block a q.1.1 q.1.2) (-z q.1)) q.2,
+      by simp [R, 𝓜.mem_graph], by ext p; simp [δ]⟩
+  have hlow1 : 0 ≤ deg D_R (R ⊓ ker δ) := by
+    have h1 := deg_exact hδ hR
+    rw [hdegR, hδ_top, deg_top] at h1
+    simp only [Pi.zero_apply, map_zero, Finset.sum_const_zero, add_zero] at h1
+    exact h1
+  let π : Mat (ι ⊕ ((κ × ι) × (Unit ⊕ Unit))) (ι ⊕ κ) :=
+    .pair .fst (.of (fun v k => ∑ i, v (.inr ((k, i), .inr ()))) fun g x k => by simp [map_sum])
+  have hπ : π.Integral D_R (Sum.elim (fun _ => 0) fun _ => E) :=
+    Mat.Integral.fst.pair fun k x hx => by
+      simp only [Mat.of_app]
+      exact Finset.sum_eq_zero fun i _ => hx (.inr ((k, i), .inr ())) le_rfl
+  have hπ_map : (R ⊓ ker δ).map π = plot 𝓜 a := by
+    ext w
+    constructor
+    · rintro ⟨v, ⟨hvR, hvδ⟩, rfl⟩
+      rw [mem_plot]
+      ext k
+      simp only [π, Mat.pair_app, Mat.pull_app, Mat.of_app, Sum.elim_inl, Sum.elim_inr, op_apply]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have h1 : v (.inr ((k, i), .inl ())) = v (.inl i) :=
+        (sub_eq_zero.1 (by simpa [δ] using congrFun hvδ (k, i))).symm
+      have h2 := (𝓜.mem_graph (block a k i) _).1 ((mem_pi.1 (mem_prod.1 hvR).2) (k, i))
+      simpa [h1] using h2
+    · intro hw
+      rw [mem_plot] at hw
+      refine ⟨Sum.elim (fun i => w (.inl i)) fun q =>
+        Sum.elim (fun _ => w (.inl q.1.2)) (fun _ => 𝓜.act (block a q.1.1 q.1.2) (w (.inl q.1.2))) q.2,
+        ⟨by simp [R, 𝓜.mem_graph], by ext p; simp [δ]⟩, ?_⟩
+      ext (i | k)
+      · simp [π]
+      · simpa [π, op_apply] using congrFun hw k
+  have hπ_inj : ∀ v ∈ R ⊓ ker δ, π.app v = 0 → v = 0 := by
+    intro v ⟨hvR, hvδ⟩ hz
+    have hx : ∀ i, v (.inl i) = 0 := fun i => by simpa [π] using congrFun hz (.inl i)
+    ext (i | ⟨p, ⟨⟩ | ⟨⟩⟩)
+    · exact hx i
+    · have := congrFun hvδ p
+      simpa [δ, hx, sub_eq_zero] using this
+    · have h1 : v (.inr (p, .inl ())) = 0 := by
+        have := congrFun hvδ p
+        simpa [δ, hx, sub_eq_zero] using this
+      have h2 := (𝓜.mem_graph (block a p.1 p.2) _).1 ((mem_pi.1 (mem_prod.1 hvR).2) p)
+      simpa [h1] using h2.symm
+  have hlow2 : deg D_R (R ⊓ ker δ) ≤ deg (Sum.elim (fun _ => 0) fun _ => E) (plot 𝓜 a) := by
+    rw [← hπ_map]
+    exact deg_le_map hπ (by in_class) hπ_inj
+  have hup : deg (Sum.elim (fun _ => 0) fun _ => E) (plot 𝓜 a) ≤ 0 := by
+    have h1 := deg_le_map (.fst (D := fun _ => 0) (E := fun _ => E)) (bundle_plot 𝓜 (a := a)) fun x hx z => by
+      have hx0 : (fun i => x (.inl i)) = 0 := by simpa using z
+      have hy0 : (fun k => x (.inr k)) = 0 := by
+        have := mem_plot.1 hx
+        rw [hx0, map_zero] at this
+        exact this.symm
+      ext (i | k)
+      · exact congrFun hx0 i
+      · exact congrFun hy0 k
+    rw [graph_map_fst (rel_plot 𝓜), deg_top] at h1
+    simpa using h1
+  linarith
 
 theorem ht_image_le {b : ℝ} (hb : 0 ≤ b) (h : ∀ n k i, |(a n k i : ℝ)| ≤ Real.exp (b * n !))
     (h' : ∀ (p : Place) n k i, Rat.padicValuation p.1 (a n k i) ≤ 1) : ht (image 𝓜 a ⊤) ≤ Nat.card ι * b := by
