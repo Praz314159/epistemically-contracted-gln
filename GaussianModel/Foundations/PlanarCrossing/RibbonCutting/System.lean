@@ -543,7 +543,53 @@ lemma port_lt (y j : ℕ) : F.port y j < 2 ^ F.h ^ 4 := by
 /-! ### Ribbon-cutting correspondence and size bound -/
 
 lemma net_eq (Y : Multiset ℕ) :
-    F.net Y = Y.map fun y => (List.range (F.len y)).map fun j => toPort (F.port y j) := by sorry
+    F.net Y = Y.map fun y => (List.range (F.len y)).map fun j => toPort (F.port y j) := by
+  unfold net
+  refine Multiset.map_congr rfl fun y _ => ?_
+  refine List.ext_getElem ?_ fun j hj _ => ?_
+  · simp [Par.labelledPorts, ports, globalPorts, len, idx]
+  · have hj' : j < (F.raw (F.idx y)).length := by
+      simpa [Par.labelledPorts, ports, globalPorts, idx] using hj
+    have hsize : F.idx y < F.size := by
+      by_contra h
+      simp [raw, h] at hj'
+    have htoPort0 : ∀ W, toPort (2 * W) = (W, false) := fun W => by
+      simp [toPort]
+    have htoPort1 : ∀ W, toPort (2 * W + 1) = (W, true) := fun W => by
+      simp [toPort]
+      omega
+    simp only [Par.labelledPorts, ports, globalPorts, List.getElem_map, List.getElem_mapIdx,
+      List.getElem_range]
+    have hidx : F.par.vert y / 2 ^ F.h = F.idx y := rfl
+    simp only [hidx]
+    have hget? : (F.raw (F.idx y))[j]? = some (F.raw (F.idx y))[j] :=
+      List.getElem?_eq_getElem hj'
+    have hd : (F.raw (F.idx y))[j] ∈ F.raw (F.idx y) := List.getElem_mem hj'
+    generalize (F.raw (F.idx y))[j] = d at hget? hd ⊢
+    rcases d with ⟨⟨k, c⟩ | e, s⟩
+    · simp only [raw, hsize, ↓reduceDIte] at hd
+      have ⟨hk, hc⟩ := (F.tile ⟨F.idx y, hsize⟩).2 k c s hd
+      have hnot2 : ¬ 2 ≤ c := by omega
+      simp only [port, place, kind, hget?, Option.elim_some, Sum.elim_inl]
+      by_cases hk1 : k < F.h ^ 3
+      · simp [hk1, hnot2, recode, code, codeOf, sideOf, wordOf, htoPort1]
+      · by_cases hp : (k - F.h ^ 3) % (2 * F.w) < F.w
+        · simp [hk1, hp, hnot2, recode, code, codeOf, sideOf, wordOf, htoPort1]
+        · have hw : 0 < 2 * F.w := by
+            rcases Nat.eq_zero_or_pos F.w with hw0 | hwpos
+            · simp [numLegs, hw0] at hk
+              exact absurd hk hk1
+            · omega
+          have hr : (k - F.h ^ 3) / (2 * F.w) < F.h := by
+            rw [Nat.div_lt_iff_lt_mul hw]
+            rw [numLegs] at hk
+            have : F.h * (2 * F.w) = 2 * F.h * F.w := by ring
+            omega
+          have hmin : min ((k - F.h ^ 3) / (2 * F.w)) F.h = (k - F.h ^ 3) / (2 * F.w) :=
+            Nat.min_eq_left hr.le
+          simp [hk1, hp, hnot2, hmin, recode, code, codeOf, sideOf, wordOf, htoPort0]
+    · simp only [port, place, kind, hget?, Option.elim_some, Sum.elim_inr]
+      cases s <;> simp [recode, code, codeOf, sideOf, wordOf, htoPort0, htoPort1]
 
 lemma item_ports_eq {a : ℕ} (h : IsCode (F.h ^ 4) F.par.Q a) :
     (F.item.ports a : Multiset _) = loose (F.net (F.piece a).val) := by sorry
