@@ -208,7 +208,47 @@ lemma tree_linked (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) : Linked G :
 lemma tree_acyclic (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (g : Port (ℕ ⊕ E) → ZMod 2)
     (h0 : ∀ d ∈ allPorts G, ¬ Branch μ d → g d = 0) (h1 : ∀ d, Branch μ d → g (mate d) = g d)
     (h2 : ∀ v ∈ G, (v.map g).sum = 0) : ∀ d ∈ allPorts G, g d = 0 := by
-  sorry
+  let M := (allPorts G).toFinset.sup fun d => (μ d).depth
+  have hle : ∀ d ∈ allPorts G, (μ d).depth ≤ M := fun d hd =>
+    Finset.le_sup (f := fun d => (μ d).depth) (Multiset.mem_toFinset.2 hd)
+  have hup : ∀ c ∈ allPorts G, (μ c).up → g c = 0 := by
+    intro c hc hu
+    induction hn : M - (μ c).depth using Nat.strong_induction_on generalizing c with
+    | h n ih =>
+      obtain ⟨v, hv, hcv⟩ := mem_allPorts.1 hc
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hcv
+      have huniq : ∀ j : Fin v.length, j.1 ≠ i → g v[j.1] = 0 := by
+        intro ⟨j, hj⟩ hji
+        have hd := mem_ports hv (List.getElem_mem hj)
+        by_cases hB : Branch μ v[j]
+        · have hnu : ¬ (μ v[j]).up := fun huj => by
+            have hi' := ((hT v hv).2.2.2.1 i hi).1 hu
+            have hj' := ((hT v hv).2.2.2.1 j hj).1 huj
+            rcases lt_or_gt_of_ne hji with hlt | hlt
+            · exact hi'.2 j hlt hj'.1
+            · exact hj'.2 i hlt hi'.1
+          have hmu : (μ (mate v[j])).up := hB.2.resolve_left hnu
+          have hm := hS.2.2.1 hd hB.1
+          have hlt := (of_up hT hm hmu).2
+          rw [mate_mate, ← (hT v hv).1 _ hcv _ (List.getElem_mem hj)] at hlt
+          have hle_m := hle _ hm
+          rw [← h1 _ hB]
+          exact ih _ (by omega) _ hm hmu rfl
+        · exact h0 _ hd hB
+      have hsum : (v.map g).sum = ∑ j : Fin v.length, g v[j.1] := by
+        conv_lhs => rw [← List.ofFn_getElem (xs := v)]
+        simp [List.map_ofFn, List.sum_ofFn]
+      have h0v := h2 v hv
+      rw [hsum, Finset.sum_eq_single ⟨i, hi⟩
+        (fun j _ hne => huniq j (by simpa [Fin.ext_iff] using hne)) (by simp)] at h0v
+      exact h0v
+  intro d hd
+  by_cases hB : Branch μ d
+  · rcases hB.2 with hu | hmu
+    · exact hup d hd hu
+    · rw [← h1 d hB]
+      exact hup _ (hS.2.2.1 hd hB.1) hmu
+  · exact h0 d hd hB
 
 lemma tree_reach (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) :
     ∀ d ∈ allPorts G, ∃ k, (after G μ)^[k] (leg 0) = d := by
