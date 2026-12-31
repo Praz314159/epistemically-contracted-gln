@@ -279,8 +279,233 @@ theorem pieces_only (h : Labels p G n f) (hs : OnSurface ports G ls γ) (hw : Wi
 
 end Pieces
 
+private lemma exists_labelledPorts_map {L E : Type} {p : Par} {ports : ℕ → List (Port (L ⊕ E))}
+    {G : Finset ℕ} {ls : List L} {γ : ℕ} {n : ℕ → ℕ → ℕ} {f : ℕ → ℕ}
+    (hs : OnSurface ports G ls γ) (hw : Wire ports G n) (hlab : Labels p G n f) :
+    ∃ φ : Port (L ⊕ E) → Port (L ⊕ E × ℕ × ℕ), Function.Injective φ ∧
+      (∀ d, φ (mate d) = mate (φ d)) ∧
+      (∀ v ∈ G, p.labelledPorts ports (f v) = (ports v).map φ) ∧
+      ((outerVertex (E := E) ls : Multiset _).map φ =
+        (outerVertex (E := E × ℕ × ℕ) ls : Multiset _)) ∧
+      (∀ S ⊆ G, allPorts ((S.val.map f).map (p.labelledPorts ports)) =
+        (allPorts (S.val.map ports)).map φ) := by
+  let owner (d : Port (L ⊕ E)) : ℕ := if h : ∃ u ∈ G, d ∈ ports u then h.choose else 0
+  have howner : ∀ u ∈ G, ∀ d ∈ ports u, owner d = u := fun u hu d hd => by
+    have h : ∃ u ∈ G, d ∈ ports u := ⟨u, hu, hd⟩
+    simp only [owner, h, ↓reduceDIte]
+    exact port_owner hs h.choose_spec.1 hu h.choose_spec.2 hd
+  let g_e (e : E) : E × ℕ × ℕ :=
+    (e, fld p.hb (f (owner (.inr e, true))) 3, fld p.hb (f (owner (.inr e, false))) 3)
+  let φ : Port (L ⊕ E) → Port (L ⊕ E × ℕ × ℕ) := fun d => (d.1.map id g_e, d.2)
+  have hlab_ports : ∀ v ∈ G, p.labelledPorts ports (f v) = (ports v).map φ := fun v hv => by
+    refine List.ext_getElem (by simp [Par.labelledPorts, hlab.2.1 v hv]) fun j hj _ => ?_
+    simp only [Par.labelledPorts, hlab.2.1 v hv, List.getElem_mapIdx, List.getElem_map]
+    have hj_len : j < (ports v).length := by simpa [Par.labelledPorts, hlab.2.1 v hv] using hj
+    have hj3 : j < 3 := lt_of_lt_of_le hj_len (hs.1 v hv)
+    have hget : (ports v)[j]? = some (ports v)[j] := List.getElem?_eq_getElem hj_len
+    rcases hd : (ports v)[j] with ⟨l | e, b⟩
+    · simp [φ]
+    · rw [hd] at hget
+      have hnv : n v j ∈ G := hw.1.1 v hv j hj3
+      have hme : (.inr e, !b) ∈ ports (n v j) := hw.2.1 v hv j e b hget
+      have hdv : (.inr e, b) ∈ ports v := List.mem_of_getElem? hget
+      rw [hlab.2.2 v hv j hj3]
+      cases b <;> simp at hme <;> simp [φ, g_e, howner v hv _ hdv, howner _ hnv _ hme]
+  refine ⟨φ, fun ⟨a, s⟩ ⟨b, t⟩ heq => ?_, fun ⟨_, _⟩ => rfl, hlab_ports,
+    by simp [outerVertex, φ, Function.comp_def], fun S hS => ?_⟩
+  · cases a <;> cases b <;> simp [φ, g_e] at heq
+    · exact Prod.ext (congrArg Sum.inl heq.1) heq.2
+    · exact Prod.ext (congrArg Sum.inr heq.1.1) heq.2
+  · have hmap : (S.val.map f).map (p.labelledPorts ports) = (S.val.map ports).map (List.map φ) := by
+      rw [Multiset.map_map, Multiset.map_map]
+      exact Multiset.map_congr rfl fun v hv => hlab_ports v (hS hv)
+    simp [hmap, allPorts, Multiset.map_bind, Multiset.bind_map]
+
+private lemma piece_linked {L E : Type} {p : Par} {ports : ℕ → List (Port (L ⊕ E))}
+    {G : Finset ℕ} {n r : ℕ → ℕ → ℕ} {f : ℕ → ℕ} {φ : Port (L ⊕ E) → Port (L ⊕ E × ℕ × ℕ)}
+    (hw : Wire ports G n) (hconn : Conn G n (r · p.s)) (hlab : Labels p G n f)
+    (hφ_mate : ∀ d, φ (mate d) = mate (φ d))
+    (hlab_ports : ∀ v ∈ G, p.labelledPorts ports (f v) = (ports v).map φ)
+    (hall : ∀ S ⊆ G, allPorts ((S.val.map f).map (p.labelledPorts ports)) =
+      (allPorts (S.val.map ports)).map φ)
+    (hne : ∀ v ∈ G, ports v ≠ []) (A : ℕ) :
+    Linked (((G.filter (r · p.s = A)).image f).val.map (p.labelledPorts ports)) := by
+  let S := G.filter (r · p.s = A)
+  rw [labels_val hlab r A]
+  refine ⟨fun l hl => ?_, fun c hc d hd d' hd' hcd => ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hl
+    obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.1 hy
+    rw [hlab_ports v (mem_filter.1 hv).1]
+    simpa using hne v (mem_filter.1 hv).1
+  · have hcv : ∀ v ∈ S, ∀ x ∈ ports v, ∀ x' ∈ ports v, c (φ x).1 → c (φ x').1 :=
+      fun v hv x hx x' hx' => by
+        have hmem : (ports v).map φ ∈ (S.val.map f).map (p.labelledPorts ports) := by
+          rw [← hlab_ports v (mem_filter.1 hv).1]
+          exact Multiset.mem_map_of_mem _ (Multiset.mem_map_of_mem _ hv)
+        exact hc _ hmem _ (List.mem_map_of_mem hx) _ (List.mem_map_of_mem hx')
+    let P (v : ℕ) : Prop := r v p.s = A ∧ ∃ x ∈ ports v, c (φ x).1
+    have hP : ∀ v ∈ G, P v ↔ P (r v p.s) := hconn.2.2 P fun v hv j hj hr_eq => by
+      by_cases hvA : r v p.s = A
+      · have hvS : v ∈ S := mem_filter.2 ⟨hv, hvA⟩
+        have hnvS : n v j ∈ S := mem_filter.2 ⟨hw.1.1 v hv j hj, hr_eq.trans hvA⟩
+        rcases wire_cases hw hv j with hself | ⟨e, b, he, hme⟩
+        · rw [hself]
+        · have hd1 : (.inr e, b) ∈ ports v := List.mem_of_getElem? he
+          have hsame : (φ (.inr e, b)).1 = (φ (.inr e, !b)).1 :=
+            (congrArg Prod.fst (hφ_mate (.inr e, b))).symm
+          exact ⟨fun ⟨_, x, hx, hcx⟩ =>
+              ⟨hr_eq.trans hvA, _, hme, hsame ▸ hcv v hvS x hx (.inr e, b) hd1 hcx⟩,
+            fun ⟨_, x, hx, hcx⟩ =>
+              ⟨hvA, _, hd1, hsame.symm ▸ hcv _ hnvS x hx (.inr e, !b) hme hcx⟩⟩
+      · simp [P, hvA, hr_eq]
+    rw [hall S (filter_subset _ _)] at hd hd'
+    obtain ⟨d₀, hd₀, rfl⟩ := Multiset.mem_map.1 hd
+    obtain ⟨d₀', hd₀', rfl⟩ := Multiset.mem_map.1 hd'
+    obtain ⟨_, hv, hx⟩ := mem_allPorts.1 hd₀
+    obtain ⟨v, hvS, rfl⟩ := Multiset.mem_map.1 hv
+    obtain ⟨_, hv', hx'⟩ := mem_allPorts.1 hd₀'
+    obtain ⟨v', hv'S, rfl⟩ := Multiset.mem_map.1 hv'
+    have hPA : P A := (mem_filter.1 hvS).2 ▸ (hP v (mem_filter.1 hvS).1).1
+      ⟨(mem_filter.1 hvS).2, d₀, hx, hcd⟩
+    obtain ⟨_, x, hx1, hcx⟩ := (hP v' (mem_filter.1 hv'S).1).2 ((mem_filter.1 hv'S).2.symm ▸ hPA)
+    exact hcv v' hv'S x hx1 d₀' hx' hcx
+
+private lemma left_ports_sum {L E : Type} {ports : ℕ → List (Port (L ⊕ E))}
+    {G : Finset ℕ} {ls : List L} {γ : ℕ} (hs : OnSurface ports G ls γ) :
+    ((allPorts (G.val.map ports)).map fun d => d.1.isLeft.toNat).sum = ls.length := by
+  let wT (d : Port (L ⊕ E)) : ℕ := (d.1.isLeft && d.2).toNat
+  let wF (d : Port (L ⊕ E)) : ℕ := (d.1.isLeft && !d.2).toNat
+  have hno : ∀ d ∈ allPorts (G.val.map ports), wF d = 0 ∧ d.1.isLeft.toNat = wT d := by
+    rintro ⟨l | _, _ | _⟩ hd
+    · obtain ⟨_, hv, hdv⟩ := mem_allPorts.1 hd
+      obtain ⟨v, hvG, rfl⟩ := Multiset.mem_map.1 hv
+      exact absurd hdv (hs.2.1 v hvG l)
+    all_goals exact ⟨rfl, rfl⟩
+  have h2 := congrArg (fun M => (M.map wT).sum) hs.2.2.2.1
+  rw [Multiset.map_map, show wT ∘ mate = wF from funext fun ⟨_, _⟩ => rfl,
+    allPorts_cons, Multiset.map_add, Multiset.map_add, Multiset.sum_add, Multiset.sum_add] at h2
+  have hGF : ((allPorts (G.val.map ports)).map wF).sum = 0 :=
+    Multiset.sum_eq_zero fun x hx => by
+      obtain ⟨d, hd, rfl⟩ := Multiset.mem_map.1 hx; exact (hno d hd).1
+  have hGL : ((allPorts (G.val.map ports)).map fun d => d.1.isLeft.toNat).sum =
+      ((allPorts (G.val.map ports)).map wT).sum :=
+    congrArg Multiset.sum (Multiset.map_congr rfl fun d hd => (hno d hd).2)
+  have hOT : ((outerVertex (E := E) ls : Multiset _).map wT).sum = 0 := by
+    simp [outerVertex, wT, Function.comp_def]
+  have hOF : ((outerVertex (E := E) ls : Multiset _).map wF).sum = ls.length := by
+    simp [outerVertex, wF, Function.comp_def]
+  omega
+
+private lemma sum_loose_le {L E : Type} {ports : ℕ → List (Port (L ⊕ E))}
+    {G : Finset ℕ} {ls : List L} {γ : ℕ} {n : ℕ → ℕ → ℕ}
+    (hs : OnSurface ports G ls γ) (hw : Wire ports G n) (c : ℕ → ℕ) :
+    ∑ A ∈ G.image c, (loose ((G.filter (c · = A)).val.map ports)).card ≤ cut G n c + ls.length := by
+  let wL (d : Port (L ⊕ E)) : ℕ := d.1.isLeft.toNat
+  have hlist : ∀ (l : List (Port (L ⊕ E))) (Q : Port (L ⊕ E) → Prop) {_ : DecidablePred Q} (b : ℕ → ℕ),
+      (∀ j e s, l[j]? = some (.inr e, s) → Q (.inr e, s) → 1 ≤ b j) →
+      ((l : Multiset _).filter Q).card ≤ (l.map wL).sum + ∑ j ∈ range l.length, b j := by
+    intro l Q _
+    induction l with
+    | nil => intros; simp
+    | cons a t ih =>
+      intro b hb
+      have htail := ih (fun j => b (j + 1)) fun j e s hj => hb (j + 1) e s hj
+      rw [List.length_cons, Finset.sum_range_succ', List.map_cons, List.sum_cons,
+        ← Multiset.cons_coe, Multiset.filter_cons]
+      by_cases hQa : Q a
+      · rcases a with ⟨l | e, s⟩
+        · have hw : wL (.inl l, s) = 1 := rfl
+          simp only [hQa, ↓reduceIte, Multiset.card_add, Multiset.card_singleton, hw]; omega
+        · have := hb 0 e s rfl hQa
+          simp only [hQa, ↓reduceIte, Multiset.card_add, Multiset.card_singleton]; omega
+      · simp only [hQa, ↓reduceIte, zero_add]; omega
+  calc ∑ A ∈ G.image c, (loose ((G.filter (c · = A)).val.map ports)).card
+      ≤ ∑ A ∈ G.image c, ∑ v ∈ G.filter (c · = A),
+          (((ports v).map wL).sum + ∑ j ∈ range 3, if c (n v j) = c v then 0 else 1) := by
+        refine sum_le_sum fun A _ => ?_
+        set S := G.filter (c · = A)
+        rw [loose, allPorts, Multiset.filter_bind, Multiset.card_bind, Multiset.map_map]
+        refine sum_le_sum fun v hv => ?_
+        obtain ⟨hvG, hvA⟩ := mem_filter.1 hv
+        refine (hlist (ports v) _ (fun j => if c (n v j) = c v then 0 else 1) fun j e s hget hQ => ?_).trans
+          (Nat.add_le_add_left (sum_le_sum_of_subset (range_mono (hs.1 v hvG))) _)
+        have hj3 : j < 3 := lt_of_lt_of_le (List.getElem?_eq_some_iff.1 hget).1 (hs.1 v hvG)
+        have hne : c (n v j) ≠ c v := fun heq => hQ <| mem_allPorts.2 ⟨_,
+          Multiset.mem_map_of_mem _ (mem_filter.2 ⟨hw.1.1 v hvG j hj3, heq.trans hvA⟩),
+          hw.2.1 v hvG j e s hget⟩
+        simp only [hne, ↓reduceIte, le_rfl]
+    _ = ∑ v ∈ G, (((ports v).map wL).sum + ∑ j ∈ range 3, if c (n v j) = c v then 0 else 1) :=
+        sum_fiberwise_of_maps_to (fun v hv => mem_image_of_mem c hv) _
+    _ = ((allPorts (G.val.map ports)).map wL).sum + cut G n c := by
+        rw [sum_add_distrib, cut]; congr 1
+        simp only [allPorts, Multiset.map_bind, Multiset.sum_bind, Multiset.map_map,
+          Multiset.map_coe, Multiset.sum_coe]; rfl
+    _ = cut G n c + ls.length := by rw [left_ports_sum hs, add_comm]
+
 theorem piecesClaim : PiecesClaim := by
-  sorry
+  intro L E p ports G ls γ hs hG
+  obtain ⟨n, hw⟩ := exists_wire hs
+  obtain ⟨r, hsol, hr_lt, hr_rep, hconn, hcard, hcut⟩ :=
+    exists_history hw.1 hG fun c hc => sparse hs hw c hc
+  obtain ⟨f, hlab, hown⟩ := exists_labels hw.1.1 hG hr_lt
+  obtain ⟨φ, hφ_inj, hφ_mate, hlab_ports, houter, hall⟩ := exists_labelledPorts_map hs hw hlab
+  refine ⟨pieces p G r f, ?_, ?_, ?_⟩
+  · intro H
+    refine ⟨fun ⟨pass, cover, paired⟩ => pieces_only hlab hs hw hsol hown pass cover paired, ?_⟩
+    rintro rfl
+    refine ⟨fun X hX => ?_, ?_, ?_⟩
+    · obtain ⟨A, hA, rfl⟩ := mem_image.1 hX
+      obtain ⟨v₀, hv₀, hv₀A⟩ := mem_image.1 hA
+      refine ⟨⟨f v₀, mem_image_of_mem f (mem_filter.2 ⟨hv₀, hv₀A⟩)⟩, ?_⟩
+      simp only [mem_image, mem_filter, forall_exists_index, and_imp]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rintro _ v hv _ rfl; exact hlab.1 v hv
+      · rintro _ v hv _ rfl j hj hne
+        rw [hlab.2.2 v hv j hj, hw.2.2 v hv j (by simpa [hlab.2.1 v hv] using hne)]
+      · rintro _ v hv _ rfl
+        rw [hown v hv 0 (Nat.zero_le _), hsol.1 v hv, hlab.2.1 v hv]
+      · rintro _ v hv hvA rfl t ht
+        exact (labels_step_iff hw.1.1 hlab hown (image_subset_image (filter_subset _ _)) ht hv
+          (mem_image_of_mem f (mem_filter.2 ⟨hv, hvA⟩)) fun u hu heq => mem_image_of_mem f
+            (mem_filter.2 ⟨hu, by
+              rw [← (hr_rep u hu t ht.le).2, heq, (hr_rep v hv t ht.le).2, hvA]⟩)).2
+          (hsol.2.1 t ht v hv)
+      · rintro _ v hv hvA rfl t ht
+        obtain ⟨huG, huA⟩ := hr_rep v hv t ht
+        exact ⟨f (r v t % 2 ^ p.a), ⟨_, ⟨huG, huA.trans hvA⟩, rfl⟩, by
+          rw [hlab.2.1 _ huG, hown v hv t ht]⟩
+      · rintro _ v hv _ rfl; rw [hown v hv p.s le_rfl]; exact hsol.2.2 v hv
+      · rintro _ v hv hvA rfl _ v' hv' hv'A rfl
+        rw [hown v hv p.s le_rfl, hown v' hv' p.s le_rfl, hvA, hv'A]
+    · rw [bind_pieces hlab r, Multiset.map_map]
+      simpa using Multiset.map_congr rfl fun v hv => hlab.2.1 v hv
+    · rw [bind_pieces hlab r, Paired, allPorts_cons, hall G subset_rfl, ← houter,
+        ← Multiset.map_add, ← allPorts_cons, Multiset.map_map,
+        show mate ∘ φ = φ ∘ mate from funext fun d => (hφ_mate d).symm,
+        ← Multiset.map_map, hs.2.2.2.1]
+  · intro X hX
+    obtain ⟨A, _, rfl⟩ := mem_image.1 hX
+    exact ⟨card_image_le.trans (hcard A), fun hne =>
+      piece_linked hw hconn hlab hφ_mate hlab_ports hall hne A⟩
+  · have hloose_eq : ∀ A,
+        (loose (((G.filter (r · p.s = A)).image f).val.map (p.labelledPorts ports))).card =
+          (loose ((G.filter (r · p.s = A)).val.map ports)).card := fun A => by
+      rw [labels_val hlab r A, loose, loose, hall _ (filter_subset _ _), Multiset.filter_map,
+        Multiset.card_map]
+      congr 1
+      refine Multiset.ext.2 fun d => ?_
+      simp only [Multiset.count_filter, Function.comp_apply, ← hφ_mate, Multiset.mem_map,
+        hφ_inj.eq_iff, exists_eq_right]
+      split_ifs <;> rfl
+    have hsum_loose : ∑ X ∈ pieces p G r f, (loose (X.val.map (p.labelledPorts ports))).card ≤
+        cut G n (r · p.s) + ls.length := by
+      rw [sum_pieces hlab r]
+      simp_rw [hloose_eq]
+      exact sum_loose_le hs hw (r · p.s)
+    calc 2 ^ p.k * ∑ X ∈ pieces p G r f, (loose (X.val.map (p.labelledPorts ports))).card
+        ≤ 2 ^ p.k * (cut G n (r · p.s) + ls.length) := Nat.mul_le_mul_left _ hsum_loose
+      _ = 2 ^ p.k * cut G n (r · p.s) + 2 ^ p.k * ls.length := Nat.mul_add ..
+      _ ≤ 2 * G.card + γ * p.Q + 2 ^ p.k * ls.length := Nat.add_le_add_right hcut _
 
 theorem divisionClaim : DivisionClaim := by
   sorry
