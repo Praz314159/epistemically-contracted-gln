@@ -168,7 +168,26 @@ theorem eq_volume (μ : Measure Z) [IsMulLeftInvariant μ]
   norm_num
 
 theorem map_mul_right_volume (g : Z) :
-    Measure.map (· * g) (volume : Measure Z) = volume := by sorry
+    Measure.map (· * g) (volume : Measure Z) = volume := by
+  haveI : IsFiniteMeasureOnCompacts (Measure.map (· * g) (volume : Measure Z)) :=
+    ⟨fun K hK => by
+      rw [Measure.map_apply (measurable_mul_const g) hK.measurableSet]
+      exact ((Homeomorph.mulRight g).isCompact_preimage.2 hK).measure_lt_top⟩
+  have hsmul := isMulLeftInvariant_eq_smul (Measure.map (· * g) (volume : Measure Z)) volume
+  have h1 : (Measure.map (· * g) (volume : Measure Z)) Z.unitSlab =
+      volume (Z.unitSlab : Set Z) := by
+    rw [Measure.map_apply (measurable_mul_const g) Z.unitSlab.isCompact.measurableSet]
+    have hpre : (· * g) ⁻¹' (Z.unitSlab : Set Z) =
+        (Z.real (Z.pos g) * ·) ⁻¹' (Z.unitSlab : Set Z) := by
+      ext z
+      change Z.pos (z * g) ∈ Icc 0 1 ↔ Z.pos (Z.real (Z.pos g) * z) ∈ Icc 0 1
+      simp [add_comm]
+    rw [hpre, measure_preimage_mul]
+  have hvol : (volume : Measure Z) Z.unitSlab = 1 := haarMeasure_self
+  have hc : haarScalarFactor (Measure.map (· * g) (volume : Measure Z)) volume = 1 := by
+    have := congrArg (fun μ : Measure Z => μ Z.unitSlab) hsmul
+    simpa [h1, hvol] using this.symm
+  simpa [hc] using hsmul
 
 instance : IsMulRightInvariant (volume : Measure Z) := ⟨Z.map_mul_right_volume⟩
 
