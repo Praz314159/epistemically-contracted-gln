@@ -544,7 +544,17 @@ theorem rk_map_eq {f : Mat ι κ} {X : L.Sub ι} (h : ∀ x ∈ X, f.app x = 0 �
 theorem rk_le_card (X : L.Sub ι) : rk X ≤ Nat.card ι := by simpa using rk_mono (le_top (a := X))
 theorem rk_le_one (X : L.Sub Unit) : rk X ≤ 1 := by simpa using rk_le_card X
 
-theorem rk_comap (f : Mat ι κ) (Y : L.Sub κ) : rk (Y.comap f) = Nat.card ι - exc (map f ⊤) Y := by sorry
+theorem rk_comap (f : Mat ι κ) (Y : L.Sub κ) : rk (Y.comap f) = Nat.card ι - exc (map f ⊤) Y := by
+  have htop : rk (ker (L := L) f) + rk (map f (⊤ : L.Sub ι)) = Nat.card ι := by
+    simpa using rk_exact f (⊤ : L.Sub ι)
+  have hcomap : rk (ker (L := L) f) + rk (map f (⊤ : L.Sub ι) ⊓ Y) = rk (Y.comap f) := by
+    have hker : Y.comap f ⊓ ker f = ker f := inf_eq_right.2 (comap_mono f bot_le)
+    have hmap : (Y.comap f).map f = map f (⊤ : L.Sub ι) ⊓ Y := by
+      simpa using map_inf_comap f (⊤ : L.Sub ι) Y
+    simpa [hker, hmap] using rk_exact f (Y.comap f)
+  have hexc : exc (map f (⊤ : L.Sub ι)) Y = rk (map f (⊤ : L.Sub ι)) - rk (map f (⊤ : L.Sub ι) ⊓ Y) :=
+    excess_eq_rank_sub_rank_inf₂ (map f (⊤ : L.Sub ι)) Y
+  linarith
 
 theorem excess_map_le₃ (f : Mat ι κ) (X Y : L.Sub ι) : exc (X.map f) (Y.map f) ≤ exc X Y := by
   have hsup : rk ((X ⊔ Y) ⊓ ker f) + rk ((X ⊔ Y).map f) = rk (X ⊔ Y) := rk_exact f (X ⊔ Y)
