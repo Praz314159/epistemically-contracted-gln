@@ -171,9 +171,207 @@ end AfterPort
 
 end Circuits
 
+private lemma reportCode_lt (F : Framed) (a r : ℕ) : F.reportCode a r < 2 ^ F.h ^ 4 := by
+  unfold Framed.reportCode
+  rw [← sum_filter]
+  set S := (range (3 * F.par.Q)).filter fun m =>
+    F.isLoose a m ∧ ((range m).filter (F.isLoose a)).card = r
+  have hlt_card : ∀ {m₁ m₂}, m₁ < m₂ → F.isLoose a m₁ →
+      ((range m₁).filter (F.isLoose a)).card < ((range m₂).filter (F.isLoose a)).card := fun {m₁ m₂} hlt h1 =>
+    card_lt_card ((ssubset_iff_of_subset (filter_subset_filter _ (range_mono hlt.le))).2
+      ⟨m₁, mem_filter.2 ⟨mem_range.2 hlt, h1⟩, by simp⟩)
+  have huniq : ∀ m₁ ∈ S, ∀ m₂ ∈ S, m₁ = m₂ := by
+    intro m₁ hm₁ m₂ hm₂
+    rw [mem_filter] at hm₁ hm₂
+    rcases lt_trichotomy m₁ m₂ with hlt | rfl | hgt
+    · exact ((hlt_card hlt hm₁.2.1).ne (hm₁.2.2.trans hm₂.2.2.symm)).elim
+    · rfl
+    · exact ((hlt_card hgt hm₂.2.1).ne (hm₂.2.2.trans hm₁.2.2.symm)).elim
+  rcases S.eq_empty_or_nonempty with hS | ⟨m, hm⟩
+  · simp [hS]
+  · have hSm : S = {m} := by
+      ext x
+      simp only [mem_singleton]
+      exact ⟨fun hx => huniq x hx m hm, fun hx => hx ▸ hm⟩
+    rw [hSm, sum_singleton]
+    exact F.port_lt _ _
+
+private lemma easy_count_part {S : ℕ → Framed}
+    (f : ℤ → ℕ) (hf : ∀ z, (f z : ℤ) ≤ |z|) (hf0 : ∀ z, f z ≠ 0 → z ≠ 0)
+    {Ω : Type} [Ctx Ω] {P : Ω → ℕ} {a b : Ω → ℕ}
+    (hP : IsPar (fun i => (S i).h) (fun i => (S i).n) P) (ha : Easy a) (hb : Easy b) :
+    Easy fun ω => f ((S (P ω)).count (a ω) (b ω)) := by
+  refine hP.table (fun i x j => f ((S i).count x j)) 1 (fun i x j => ?_) (fun i x j h => ?_) ha hb
+  · have h1 : (f ((S i).count x j) : ℤ) ≤ 2 ^ (S i).h := (hf _).trans ((S i).count_le x j)
+    have h2 : f ((S i).count x j) ≤ 2 ^ (S i).h := by exact_mod_cast h1
+    simpa using h2
+  · have ⟨h1, h2⟩ := (S i).count_ne (hf0 _ h)
+    exact ⟨h1, by simpa using h2.le⟩
+
+private lemma easy_start_part {S : ℕ → Framed}
+    (f : ℤ → ℕ) (hf : ∀ z, (f z : ℤ) ≤ |z|) (hf0 : ∀ z, f z ≠ 0 → z ≠ 0)
+    {Ω : Type} [Ctx Ω] {P : Ω → ℕ} {b : Ω → ℕ}
+    (hP : IsPar (fun i => (S i).h) (fun i => (S i).n) P) (hb : Easy b) :
+    Easy fun ω => f ((S (P ω)).P.start (b ω)) := by
+  have hT := hP.table (fun i x j => if x = 0 then f ((S i).P.start j) else 0) 1
+    (fun i x j => by
+      split_ifs
+      · have h1 : (f ((S i).P.start j) : ℤ) ≤ 2 ^ (S i).h := (hf _).trans ((S i).fits.start_le j)
+        have h2 : f ((S i).P.start j) ≤ 2 ^ (S i).h := by exact_mod_cast h1
+        simpa using h2
+      · exact Nat.zero_le _)
+    (fun i x j h => by
+      split_ifs at h with hx
+      · refine ⟨hx ▸ Nat.two_pow_pos _, ?_⟩
+        by_contra hge
+        have hle : (S i).h ≤ j := by simp at hge; omega
+        exact hf0 _ h ((S i).fits.start_zero j hle)
+      · exact absurd rfl h)
+    (.const 0) hb
+  simpa using hT
+
+private lemma easy_item_count {D : ℕ} {S : ℕ → Framed}
+    (hQ : ∀ i, (S i).par.Q ≤ (S i).h ^ D)
+    (f : ℤ → ℕ) (hf : ∀ z, (f z : ℤ) ≤ |z|) (hf0 : ∀ z, f z ≠ 0 → z ≠ 0)
+    {Ω : Type} [Ctx Ω] {P : Ω → ℕ} {a b : Ω → ℕ}
+    (hP : IsPar (fun i => (S i).h) (fun i => (S i).n) P) (ha : Easy a) (hb : Easy b) :
+    Easy fun ω => ∑ y ∈ (S (P ω)).piece (a ω), f ((S (P ω)).count ((S (P ω)).idx y) (b ω)) := by
+  have hsQ : Short fun ω => (S (P ω)).par.Q := hP.short (fun i => (S i).par.Q) D hQ
+  have hcode : Test fun ω => IsCode ((S (P ω)).h ^ 4) (S (P ω)).par.Q (a ω) := by
+    unfold IsCode
+    easy [hsQ, easy_fld]
+  have hsum : Easy fun ω => ∑ i ∈ range (S (P ω)).par.Q,
+      if IsCode ((S (P ω)).h ^ 4) (S (P ω)).par.Q (a ω) ∧
+        i < fld ((S (P ω)).h ^ 4) (a ω) 0
+      then f ((S (P ω)).count ((S (P ω)).idx (fld ((S (P ω)).h ^ 4) (a ω) (i + 1))) (b ω))
+      else 0 := by
+    easy [hsQ, hcode, easy_count_part (S := S) f hf hf0, easy_idx, easy_fld]
+  refine hsum.congr fun ω => ?_
+  unfold Framed.piece
+  exact (sum_decode (fun y => f ((S (P ω)).count ((S (P ω)).idx y) (b ω)))).symm
+
+private lemma fits_of_fast {D K V : ℕ} (F : Framed)
+    (hQ : F.par.Q ≤ F.h ^ D) (hV1 : 3 * F.par.Q ≤ V) (hV2 : F.h ^ 3 ≤ V) (hK : D + 5 ≤ K)
+    (h0 : Fast F.h F.n K fun a _ _ => (F.system.valid a).toNat)
+    (h1 : Fast F.h F.n K fun a _ _ => F.system.key a)
+    (h2 : Fast F.h F.n K fun a _ _ => F.item.deg a)
+    (h3 : Fast F.h F.n K fun a j _ => F.item.word a j)
+    (h4 : Fast F.h F.n K fun a j _ => (F.item.side a j).toNat)
+    (h5 : Fast F.h F.n K fun a j _ => F.item.plus a j)
+    (h6 : Fast F.h F.n K fun a j _ => F.item.minus a j)
+    (h7 : Fast F.h F.n K fun a _ _ => F.node.deg a)
+    (h8 : Fast F.h F.n K fun a j _ => F.node.word a j)
+    (h9 : Fast F.h F.n K fun a j _ => (F.node.side a j).toNat)
+    (h10 : Fast F.h F.n K fun a j _ => F.node.plus a j)
+    (h11 : Fast F.h F.n K fun a j _ => F.node.minus a j) :
+    F.system.Fits F.h F.n K V := by
+  have hItemCount : ∀ a, F.system.valid a → ∀ j < F.h,
+      ∀ (f : ℤ → ℕ), (∀ z, (f z : ℤ) ≤ |z|) →
+      ∑ y ∈ F.piece a, f (F.count (F.idx y) j) < 2 ^ F.h ^ 2 := by
+    intro a ha j _ f hf
+    have hcard : (F.piece a).card ≤ F.par.Q := (of_decide_eq_true ha).2.2.1
+    have hterm : ∀ y ∈ F.piece a, f (F.count (F.idx y) j) ≤ 2 ^ F.h := fun y _ => by
+      have hb : (f (F.count (F.idx y) j) : ℤ) ≤ 2 ^ F.h := (hf _).trans (F.count_le _ _)
+      exact_mod_cast hb
+    calc ∑ y ∈ F.piece a, f (F.count (F.idx y) j)
+        ≤ (F.piece a).card * 2 ^ F.h := by simpa [smul_eq_mul] using sum_le_card_nsmul _ _ _ hterm
+      _ ≤ F.par.Q * 2 ^ F.h := Nat.mul_le_mul_right _ hcard
+      _ = 2 ^ (69 * (F.k + 2) + F.h) := by rw [pow_add]; rfl
+      _ < 2 ^ F.h ^ 2 := Nat.pow_lt_pow_right one_lt_two (by have := F.k_le; have := F.sq_le; omega)
+  have hNodeCount : ∀ j, ∀ (f : ℤ → ℕ), (∀ z, (f z : ℤ) ≤ |z|) → f (F.P.start j) < 2 ^ F.h ^ 2 := by
+    intro j f hf
+    have hb1 : (f (F.P.start j) : ℤ) ≤ 2 ^ F.h := (hf _).trans (F.fits.start_le j)
+    have hb2 : f (F.P.start j) ≤ 2 ^ F.h := by exact_mod_cast hb1
+    exact hb2.trans_lt (Nat.pow_lt_pow_right one_lt_two (by have := F.sq_le; omega))
+  refine ⟨h0, h1,
+    ⟨h2, h3, h4, h5, h6, fun a _ => ?_, fun a _ j _ => ?_, fun a ha j hj => ?_⟩,
+    ⟨h7, h8, h9, h10, h11, fun _ _ => hV2, fun u _ k hk => ?_, fun _ _ j _ => ?_⟩,
+    fun a ha => ?_⟩
+  · dsimp only [Framed.system, Framed.item]
+    calc ((range (3 * F.par.Q)).filter (F.isLoose a)).card ≤ (range (3 * F.par.Q)).card := card_filter_le _ _
+      _ = 3 * F.par.Q := card_range _
+      _ ≤ V := hV1
+  · exact (Nat.div_le_self _ 2).trans_lt (reportCode_lt F a j)
+  · exact ⟨hItemCount a ha j hj Int.toNat (fun z => by rw [le_abs]; omega),
+      hItemCount a ha j hj (fun z => (-z).toNat) (fun z => by rw [le_abs]; omega)⟩
+  · have hz : 0 < 2 ^ F.h := Nat.two_pow_pos _
+    have hu' : u % 2 ^ F.h < 2 ^ F.h := Nat.mod_lt _ (Nat.two_pow_pos _)
+    have hk' : k < 2 ^ F.h := hk.trans_le ((Nat.le_add_right _ _).trans F.legs)
+    have hb' : (u.testBit k).toNat < 2 ^ F.h := by
+      have hlt : 1 < 2 ^ F.h := Nat.one_lt_two_pow (by have := F.k_le; omega)
+      have hle := Bool.toNat_le (u.testBit k)
+      omega
+    exact (pair_lt (pair_lt hz hu') (pair_lt hk' hb')).trans_le
+      (Nat.pow_le_pow_right two_pos (by have := F.sq_le; omega))
+  · exact ⟨hNodeCount j Int.toNat (fun z => by rw [le_abs]; omega),
+      hNodeCount j (fun z => (-z).toNat) (fun z => by rw [le_abs]; omega)⟩
+  · dsimp only [Framed.system]
+    refine ⟨?_, reportCode_lt F a 0⟩
+    have hh2 : 2 ≤ F.h := by have := F.k_le; omega
+    have hpow : 1 ≤ F.h ^ D := Nat.one_le_pow D F.h (by omega)
+    have hQ1 : F.par.Q + 1 ≤ F.h ^ (D + 1) := calc
+      F.par.Q + 1 ≤ F.h ^ D + F.h ^ D := add_le_add hQ hpow
+      _ = 2 * F.h ^ D := (two_mul _).symm
+      _ ≤ F.h * F.h ^ D := Nat.mul_le_mul_right _ hh2
+      _ = F.h ^ (D + 1) := (pow_succ' _ _).symm
+    have hexp : F.h ^ 4 * (F.par.Q + 1) ≤ F.h ^ K := calc
+      F.h ^ 4 * (F.par.Q + 1) ≤ F.h ^ 4 * F.h ^ (D + 1) := Nat.mul_le_mul_left _ hQ1
+      _ = F.h ^ (4 + (D + 1)) := (pow_add _ _ _).symm
+      _ ≤ F.h ^ K := Nat.pow_le_pow_right (by omega) (by omega)
+    exact ((of_decide_eq_true ha).1.1).trans_le (Nat.pow_le_pow_right two_pos hexp)
+
+private lemma eventually_fits_seq {D : ℕ} (S : ℕ → Framed) (V : ℕ → ℕ)
+    (hw : ∀ i, (S i).w ≤ (S i).h ^ D) (hQ : ∀ i, (S i).par.Q ≤ (S i).h ^ D)
+    (hV1 : ∀ i, 3 * (S i).par.Q ≤ V i) (hV2 : ∀ i, (S i).h ^ 3 ≤ V i) :
+    ∀ᶠ K in atTop, ∀ i, (S i).system.Fits (S i).h (S i).n K (V i) := by
+  have fast := eventually_fast (fun i => (S i).h) (fun i => (S i).n) (fun i => (S i).two_le)
+  have hf0 := fast (fun i a _ _ => ((S i).system.valid a).toNat) fun Ω _ P a _ _ hP ha _ _ => by
+    dsimp only [Framed.system]
+    exact (Short.toNat (Test.decide (test_valid hw hQ hP ha))).easy
+  have hf1 := fast (fun i a _ _ => (S i).system.key a) fun Ω _ P a _ _ hP ha _ _ => by
+    dsimp only [Framed.system]
+    exact easy_reportCode hw hQ hP ha (.const 0)
+  have hf2 := fast (fun i a _ _ => (S i).item.deg a) fun Ω _ P a _ _ hP ha _ _ => by
+    have hsQ : Short fun ω => (S (P ω)).par.Q := hP.short (fun i => (S i).par.Q) D hQ
+    dsimp only [Framed.item]
+    easy [hsQ, test_isLoose hw hQ]
+  have hf3 := fast (fun i a j _ => (S i).item.word a j) fun Ω _ P a b _ hP ha hb _ => by
+    dsimp only [Framed.item]
+    easy [easy_reportCode hw hQ]
+  have hf4 := fast (fun i a j _ => ((S i).item.side a j).toNat) fun Ω _ P a b _ hP ha hb _ => by
+    dsimp only [Framed.item]
+    easy [easy_reportCode hw hQ]
+  have hf5 := fast (fun i a j _ => (S i).item.plus a j) fun Ω _ P a b _ hP ha hb _ =>
+    easy_item_count hQ Int.toNat (fun z => by rw [le_abs]; omega) (fun z h => by omega) hP ha hb
+  have hf6 := fast (fun i a j _ => (S i).item.minus a j) fun Ω _ P a b _ hP ha hb _ =>
+    easy_item_count hQ (fun z => (-z).toNat) (fun z => by rw [le_abs]; omega) (fun z h => by omega) hP ha hb
+  have hf7 := fast (fun i a _ _ => (S i).node.deg a) fun Ω _ P _ _ _ hP _ _ _ => by
+    dsimp only [Framed.node]
+    easy
+  have hf8 := fast (fun i a j _ => (S i).node.word a j) fun Ω _ P a b _ hP ha hb _ => by
+    dsimp only [Framed.node]
+    easy [easy_quad]
+  have hf9 := fast (fun i a j _ => ((S i).node.side a j).toNat) fun Ω _ P _ _ _ _ _ _ _ => by
+    dsimp only [Framed.node]
+    exact .const 0
+  have hf10 := fast (fun i a j _ => (S i).node.plus a j) fun Ω _ P _ b _ hP _ hb _ =>
+    easy_start_part Int.toNat (fun z => by rw [le_abs]; omega) (fun z h => by omega) hP hb
+  have hf11 := fast (fun i a j _ => (S i).node.minus a j) fun Ω _ P _ b _ hP _ hb _ =>
+    easy_start_part (fun z => (-z).toNat) (fun z => by rw [le_abs]; omega) (fun z h => by omega) hP hb
+  filter_upwards [eventually_ge_atTop (D + 5),
+    hf0, hf1, hf2, hf3, hf4, hf5, hf6, hf7, hf8, hf9, hf10, hf11] with
+    K hK h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 i
+  exact fits_of_fast (S i) (hQ i) (hV1 i) (hV2 i) hK
+    (h0 i) (h1 i) (h2 i) (h3 i) (h4 i) (h5 i) (h6 i) (h7 i) (h8 i) (h9 i) (h10 i) (h11 i)
+
 theorem fits (D : ℕ) : ∃ K, ∀ (F : Framed) (V : ℕ),
     F.w ≤ F.h ^ D → F.par.Q ≤ F.h ^ D → 3 * F.par.Q ≤ V → F.h ^ 3 ≤ V →
-    F.system.Fits F.h F.n K V := by sorry
+    F.system.Fits F.h F.n K V := by
+  by_contra h
+  push Not at h
+  choose S V hw hQ hV1 hV2 hbad using h
+  obtain ⟨K, hK⟩ := (eventually_fits_seq S V hw hQ hV1 hV2).exists
+  exact hbad K (hK K)
 
 theorem narrow (hS : SurfaceClaim) (hP : PiecesClaim) : NarrowClaim := by sorry
 
