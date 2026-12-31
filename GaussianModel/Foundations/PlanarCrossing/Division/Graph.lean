@@ -44,7 +44,67 @@ lemma wire_cases {n : ℕ → ℕ → ℕ} (hw : Wire ports G n) {v : ℕ} (hv :
   · exact .inl (hw.2.2 v hv j ex)
 
 theorem exists_wire (h : OnSurface ports G ls γ) : ∃ n, Wire ports G n := by
-  sorry
+  have huniq : ∀ {p q : ℕ × ℕ} {d}, p.1 ∈ G → q.1 ∈ G →
+      (ports p.1)[p.2]? = some d → (ports q.1)[q.2]? = some d → p = q := by
+    rintro ⟨u, j⟩ ⟨v, k⟩ d hu hv hj hk
+    obtain rfl : u = v := port_owner h hu hv (List.mem_of_getElem? hj) (List.mem_of_getElem? hk)
+    rw [List.getElem?_eq_some_iff] at hj hk
+    obtain ⟨hj, rfl⟩ := hj
+    obtain ⟨hk, heq⟩ := hk
+    exact Prod.ext rfl ((List.Nodup.getElem_inj_iff (nodup_ports h hu)).1 heq.symm)
+  have hpair : ∀ p : ℕ × ℕ,
+      (∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b)) →
+      ∃ q : ℕ × ℕ, q.1 ∈ G ∧
+        ∀ e b, (ports p.1)[p.2]? = some (.inr e, b) → (ports q.1)[q.2]? = some (.inr e, !b) := by
+    rintro ⟨v, j⟩ ⟨e, b, hv, hj⟩
+    have hm := edge_mate h.2.2.2.1
+      (mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ hv, List.mem_of_getElem? hj⟩)
+    obtain ⟨_, hu, hdu⟩ := mem_allPorts.1 hm
+    obtain ⟨u, huG, rfl⟩ := Multiset.mem_map.1 hu
+    obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.1 hdu
+    refine ⟨(u, k), huG, fun e' b' hj' => ?_⟩
+    rw [hj] at hj'
+    obtain ⟨rfl, rfl⟩ : e = e' ∧ b = b' := by simpa using hj'
+    simp [hk, hget]
+  let σ : ℕ × ℕ → ℕ × ℕ := fun p =>
+    if hp : ∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b) then
+      Classical.choose (hpair p hp)
+    else p
+  have hσ_edge : ∀ {p : ℕ × ℕ} {e b}, p.1 ∈ G → (ports p.1)[p.2]? = some (.inr e, b) →
+      (σ p).1 ∈ G ∧ (ports (σ p).1)[(σ p).2]? = some (.inr e, !b) := by
+    intro p e b hv hj
+    have hp : ∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b) := ⟨e, b, hv, hj⟩
+    have hspec := Classical.choose_spec (hpair p hp)
+    rw [show σ p = Classical.choose (hpair p hp) from dif_pos hp]
+    exact ⟨hspec.1, hspec.2 e b hj⟩
+  have hσ_fix : ∀ {p : ℕ × ℕ}, ¬ (∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b)) →
+      σ p = p := fun hpe => dif_neg hpe
+  have hσ_mem : ∀ p ∈ G ×ˢ range 3, σ p ∈ G ×ˢ range 3 := by
+    intro p hp
+    by_cases hpe : ∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b)
+    · obtain ⟨e, b, hv, hj⟩ := hpe
+      obtain ⟨hu, hk⟩ := hσ_edge hv hj
+      have hlt : (σ p).2 < (ports (σ p).1).length := (List.getElem?_eq_some_iff.1 hk).1
+      exact mem_product.2 ⟨hu, mem_range.2 (lt_of_lt_of_le hlt (h.1 _ hu))⟩
+    · exact (hσ_fix hpe).symm ▸ hp
+  have hσ_inv : ∀ p, σ (σ p) = p := by
+    intro p
+    by_cases hpe : ∃ e b, p.1 ∈ G ∧ (ports p.1)[p.2]? = some (.inr e, b)
+    · obtain ⟨e, b, hv, hj⟩ := hpe
+      obtain ⟨hu, hk⟩ := hσ_edge hv hj
+      obtain ⟨hw, hm⟩ := hσ_edge hu hk
+      exact huniq hw hv (by simpa using hm) hj
+    · rw [hσ_fix hpe, hσ_fix hpe]
+  refine ⟨fun v j => (σ (v, j)).1,
+    ⟨fun v hv j hj => (mem_product.1 (hσ_mem (v, j) (mem_product.2 ⟨hv, mem_range.2 hj⟩))).1,
+      fun F => ?_⟩,
+    fun v hv j e b hj => List.mem_of_getElem? (hσ_edge hv hj).2,
+    fun v _ j hne => congrArg Prod.fst (hσ_fix fun ⟨e, b, _, hj⟩ => hne e b hj)⟩
+  simp only [← Finset.sum_product']
+  exact Finset.sum_bij (fun p _ => σ p) hσ_mem
+    (fun _ _ _ _ heq => by simpa [hσ_inv] using congrArg σ heq)
+    (fun p hp => ⟨σ p, hσ_mem p hp, hσ_inv p⟩)
+    (fun p _ => by simp [hσ_inv])
 
 end Wire
 
