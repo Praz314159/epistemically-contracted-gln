@@ -222,7 +222,33 @@ variable (G : Type) [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [C
 theorem isOpen_iff_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
     (s : Set (Multiplicative ℝ × G)) :
     IsOpen s ↔ ∀ x ∈ s, ∃ ε > 0, ∀ y,
-      max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2)) < ε → y ∈ s := by sorry
+      max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2)) < ε → y ∈ s := by
+  refine ⟨fun hs x hx => ?_, fun h => isOpen_iff_forall_mem_open.2 fun x hx => ?_⟩
+  · obtain ⟨u, v, hu, hv, hxu, hxv, huv⟩ := isOpen_prod_iff.1 hs x.1 x.2 hx
+    obtain ⟨ε₁, hε₁, hball₁⟩ :=
+      Metric.isOpen_iff.1
+        (hu.preimage (continuous_id : Continuous fun t : ℝ => Multiplicative.ofAdd t))
+        x.1.toAdd hxu
+    obtain ⟨ε₂, hε₂, hball₂⟩ : ∃ ε₂ > 0, ∀ g : G, ν (x.2⁻¹ * g) < ε₂ → g ∈ v := by
+      rcases vᶜ.eq_empty_or_nonempty with hne | hne
+      · exact ⟨1, one_pos, fun g _ => by simpa [compl_empty_iff.1 hne]⟩
+      · obtain ⟨g₀, hg₀, hmin⟩ := hv.isClosed_compl.isCompact.exists_isMinOn hne
+          (hν.comp (continuous_const.mul continuous_id)).continuousOn
+        refine ⟨ν (x.2⁻¹ * g₀),
+          map_pos_of_ne_one ν (inv_mul_eq_one.not.2 fun h => hg₀ (h ▸ hxv)),
+          fun g hg => by_contra fun hgv => not_le.2 hg (hmin hgv)⟩
+    refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂, fun y hy => ?_⟩
+    rcases max_lt_iff.1 hy with ⟨h1, h2⟩
+    refine huv ⟨hball₁ (a := y.1.toAdd) ?_, hball₂ y.2 (h2.trans_le (min_le_right _ _))⟩
+    rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm]
+    exact h1.trans_le (min_le_left _ _)
+  · obtain ⟨ε, hε, hball⟩ := h x hx
+    have hcont : Continuous fun y : Multiplicative ℝ × G =>
+        max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2)) :=
+      (continuous_const.sub (continuous_id.comp continuous_fst)).abs.max
+        (hν.comp (continuous_const.mul continuous_snd))
+    exact ⟨(fun y => max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2))) ⁻¹' Iio ε,
+      hball, isOpen_Iio.preimage hcont, by simpa using hε⟩
 
 theorem isCompact_closedBall_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
     (x : Multiplicative ℝ × G) (r : ℝ) :
