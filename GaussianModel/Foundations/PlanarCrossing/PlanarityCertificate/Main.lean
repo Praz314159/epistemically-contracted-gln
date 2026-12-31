@@ -182,7 +182,86 @@ theorem unique_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v)
 
 lemma exists_tree_tour (hS : Simple b G) (hl : Linked G) :
     ∃ μ : Port (ℕ ⊕ E) → Mark, (∀ v ∈ G, TreeAt μ v) ∧ IsTour b G μ := by
-  sorry
+  have h0 : leg 0 ∈ allPorts G := hS.2.2.2.2 ⟨rfl, hS.1⟩
+  let V : ℕ → List (Port (ℕ ⊕ E)) → Prop := Nat.rec
+    (fun v => leg 0 ∈ v)
+    (fun _ ih v => ih v ∨ ∃ c ∈ v, Edged c ∧ ih (vx G (mate c)))
+  have hreach : ∀ v ∈ G, ∃ k, V k v := by
+    let c (w : ℕ ⊕ E) := ∀ d ∈ allPorts G, d.1 = w → ∃ k, V k (vx G d)
+    have hc0 : c (leg 0).1 := fun d hd heq => by
+      obtain ⟨_ | _, _⟩ := d <;> cases heq
+      obtain ⟨rfl, _⟩ := hS.2.2.2.1 hd
+      exact ⟨0, (vx_spec h0).2⟩
+    have hstep : ∀ v ∈ G, ∀ d ∈ v, ∀ d' ∈ v, c d.1 → c d'.1 := fun v hv d hd d' hd' hcd e he hee => by
+      obtain ⟨k, hk⟩ := hcd d (mem_ports hv hd) rfl
+      rw [vx_eq hS hv hd] at hk
+      rcases eq_or_mate hee with rfl | rfl
+      · exact ⟨k, by rwa [vx_eq hS hv hd']⟩
+      · have hed : Edged (mate d') := by
+          obtain ⟨_ | _, _⟩ := d'
+          · exact absurd (hS.2.2.2.1 he).1 (by simp [(hS.2.2.2.1 (mem_ports hv hd')).1])
+          · rfl
+        exact ⟨k + 1, Or.inr ⟨mate d', (vx_spec he).2, hed, by rwa [mate_mate, vx_eq hS hv hd']⟩⟩
+    intro v hv
+    obtain ⟨d, hd⟩ := List.exists_mem_of_ne_nil v (hl.ne v hv)
+    simpa [vx_eq hS hv hd] using hl.spread c hstep (leg 0) h0 d (mem_ports hv hd) hc0 d (mem_ports hv hd) rfl
+  let depV (v : List (Port (ℕ ⊕ E))) : ℕ := sInf {k | V k v}
+  have hdepV : ∀ v ∈ G, V (depV v) v ∧ ∀ k, V k v → depV v ≤ k := fun v hv =>
+    ⟨Nat.sInf_mem (hreach v hv), fun _ hk => Nat.sInf_le hk⟩
+  let down (d : Port (ℕ ⊕ E)) : Prop := Edged d ∧ depV (vx G (mate d)) < depV (vx G d)
+  let up (d : Port (ℕ ⊕ E)) : Bool :=
+    decide (∃ (i : ℕ) (hi : i < (vx G d).length), (vx G d)[i] = d ∧ down d ∧
+      ∀ (j : ℕ) (hj : j < i), ¬ down ((vx G d)[j]'(hj.trans hi)))
+  let μ₀ : Port (ℕ ⊕ E) → Mark := fun d => ⟨depV (vx G d), up d, 0, 0, 0⟩
+  have hT₀ : ∀ v ∈ G, TreeAt μ₀ v := by
+    intro v hv
+    obtain ⟨G', hG⟩ := Multiset.exists_cons_of_mem hv
+    have hv_nd : v.Nodup := Multiset.coe_nodup.1 (Multiset.nodup_add.1 (by simpa [hG] using hS.2.1)).1
+    have hup : ∀ (i : ℕ) (hi : i < v.length),
+        (μ₀ v[i]).up ↔ Down μ₀ v[i] ∧ ∀ (j : ℕ) (hj : j < i), ¬ Down μ₀ v[j] := fun i hi => by
+      simp only [μ₀, up, down, Down, decide_eq_true_eq, vx_eq hS hv (List.getElem_mem hi)]
+      exact ⟨fun ⟨i', _, heq, h⟩ => hv_nd.getElem_inj_iff.1 heq ▸ h, fun h => ⟨i, hi, rfl, h⟩⟩
+    refine ⟨fun d hd d' hd' => by simp [μ₀, vx_eq hS hv hd, vx_eq hS hv hd'],
+      fun h0v => Nat.eq_zero_of_le_zero (by simpa [μ₀, vx_eq hS hv h0v] using (hdepV v hv).2 0 h0v),
+      fun d hd he => by
+        simpa [μ₀, vx_eq hS hv hd] using
+          (hdepV v hv).2 _ (Or.inr ⟨d, hd, he, (hdepV _ (vx_spec (hS.2.2.1 (mem_ports hv hd) he)).1).1⟩),
+      hup, or_iff_not_imp_left.2 fun h0v => ?_⟩
+    obtain ⟨hk, hmin⟩ := hdepV v hv
+    cases hd : depV v with
+    | zero => exact absurd (by simpa [V, hd] using hk) h0v
+    | succ m =>
+      rw [hd] at hk
+      obtain ⟨c, hc, he, hm⟩ := hk.resolve_left fun hm => absurd (hmin m hm) (by omega)
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hc
+      have hcd : Down μ₀ v[i] := ⟨he, by
+        have := (hdepV _ (vx_spec (hS.2.2.1 (mem_ports hv hc) he)).1).2 m hm
+        simpa [μ₀, vx_eq hS hv hc, hd] using Nat.lt_succ_of_le this⟩
+      let S := {j | ∃ hj : j < v.length, Down μ₀ v[j]}
+      obtain ⟨hj, hdj⟩ := Nat.sInf_mem (s := S) ⟨i, hi, hcd⟩
+      exact ⟨v[sInf S], List.getElem_mem hj, (hup _ hj).2
+        ⟨hdj, fun k hk hdk => Nat.not_lt_of_ge (Nat.sInf_le (s := S) ⟨hk.trans hj, hdk⟩) hk⟩⟩
+  let f := after G μ₀
+  have hf_mem : ∀ {d}, d ∈ allPorts G → f d ∈ allPorts G := fun hd =>
+    map_after hS μ₀ ▸ Multiset.mem_map_of_mem f hd
+  have hf_iter : ∀ k, f^[k] (leg 0) ∈ allPorts G :=
+    Nat.rec h0 fun _ ih => by simpa [Function.iterate_succ_apply'] using hf_mem ih
+  have hf_inj : ∀ {d₁ d₂}, d₁ ∈ allPorts G → d₂ ∈ allPorts G → f d₁ = f d₂ → d₁ = d₂ :=
+    fun h1 h2 => (Multiset.nodup_map_iff_inj_on hS.2.1).1 ((map_after hS μ₀).symm ▸ hS.2.1) _ h1 _ h2
+  let time (d : Port (ℕ ⊕ E)) : ℕ := sInf {k | f^[k] (leg 0) = d}
+  refine ⟨fun d => ⟨depV (vx G d), up d, time d, 0, 0⟩, hT₀,
+    Nat.eq_zero_of_le_zero (Nat.sInf_le rfl), fun d hd hne => ?_⟩
+  change time (f d) = time d + 1
+  have hk : f^[time d] (leg 0) = d := Nat.sInf_mem (tree_reach hS hT₀ d hd)
+  have hj : f^[time (f d)] (leg 0) = f d := Nat.sInf_mem (tree_reach hS hT₀ (f d) (hf_mem hd))
+  have hle : time (f d) ≤ time d + 1 := Nat.sInf_le (show f^[time d + 1] (leg 0) = f d by
+    rw [Function.iterate_succ_apply', hk])
+  cases h : time (f d) with
+  | zero => exact absurd (h ▸ hj).symm hne
+  | succ m =>
+    rw [h, Function.iterate_succ_apply'] at hj
+    have hge : time d ≤ m := Nat.sInf_le (hf_inj (hf_iter m) hd hj)
+    omega
 
 theorem exists_certificate (hb : 0 < b) (D : IsDisc (List.range b) G) (hB : (allPorts G).card < B) :
     ∃ μ : Port (ℕ ⊕ E) → Mark, ∀ v ∈ G, Passes b B μ v := by
