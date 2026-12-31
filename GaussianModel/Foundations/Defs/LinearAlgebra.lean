@@ -517,7 +517,13 @@ theorem rk_le_one (X : L.Sub Unit) : rk X ≤ 1 := by simpa using rk_le_card X
 
 theorem rk_comap (f : Mat ι κ) (Y : L.Sub κ) : rk (Y.comap f) = Nat.card ι - exc (map f ⊤) Y := by sorry
 
-theorem excess_map_le₃ (f : Mat ι κ) (X Y : L.Sub ι) : exc (X.map f) (Y.map f) ≤ exc X Y := by sorry
+theorem excess_map_le₃ (f : Mat ι κ) (X Y : L.Sub ι) : exc (X.map f) (Y.map f) ≤ exc X Y := by
+  have hsup : rk ((X ⊔ Y) ⊓ ker f) + rk ((X ⊔ Y).map f) = rk (X ⊔ Y) := rk_exact f (X ⊔ Y)
+  have hY : rk (Y ⊓ ker f) + rk (Y.map f) = rk Y := rk_exact f Y
+  have hker : rk (Y ⊓ ker f) ≤ rk ((X ⊔ Y) ⊓ ker f) :=
+    rk_mono (inf_le_inf_right (ker f) le_sup_right)
+  rw [exc, exc, ← Lin.Sub.map_sup]
+  linarith
 
 theorem excess_comap_le₄ (f : Mat ι κ) (X Y : L.Sub κ) : exc (X.comap f) (Y.comap f) ≤ exc X Y := by sorry
 
