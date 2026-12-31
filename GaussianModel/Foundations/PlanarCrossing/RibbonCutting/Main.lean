@@ -165,7 +165,301 @@ lemma easy_reportCode (hP : IsPar (fun i => (S i).h) (fun i => (S i).n) P) (ha :
 include hw hQ in
 set_option maxHeartbeats 1000000 in
 lemma test_valid (hP : IsPar (fun i => (S i).h) (fun i => (S i).n) P) (ha : Easy a) :
-    Test fun ω => (S (P ω)).Valid (a ω) := by sorry
+    Test fun ω => (S (P ω)).Valid (a ω) := by
+  have hsQ : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.Q :=
+    fun hP' => hP'.short (fun i => (S i).par.Q) D hQ
+  have hsk : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.k :=
+    fun hP' => hP'.short (fun i => (S i).par.k) 1 fun i => by
+      have := (S i).k_le; simp [Framed.par]; omega
+  have hsa : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.a :=
+    fun hP' => hP'.short (fun i => (S i).par.a) 2 fun i => by
+      have := (S i).k_le; dsimp [Framed.par]; nlinarith
+  have hss : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.s :=
+    fun hP' => hP'.short (fun i => (S i).par.s) 1 fun i => by
+      have := (S i).k_le; simp [Par.s, Framed.par]; omega
+  have hsd : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.d :=
+    fun hP' => hP'.short (fun i => (S i).par.d) 2 fun i => by
+      have := (S i).k_le; dsimp [Par.d, Framed.par]; nlinarith
+  have hshb : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Short fun ω => (S (P' ω)).par.hb :=
+    fun hP' => hP'.short (fun i => (S i).par.hb) 3 fun i => by
+      have h1 := (S i).k_le
+      have h2 : (S i).par.d ≤ (S i).h ^ 2 := by dsimp [Par.d, Framed.par]; nlinarith
+      have h3 : (S i).par.s + 1 ≤ (S i).h := by dsimp [Par.s, Framed.par]; omega
+      calc (S i).par.hb = (S i).par.d * ((S i).par.s + 1) := rfl
+        _ ≤ (S i).h ^ 2 * (S i).h := Nat.mul_le_mul h2 h3
+        _ = (S i).h ^ 3 := by ring
+  have hesize : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy fun ω => (S (P' ω)).size :=
+    fun hP' => hP'.easy (fun i => (S i).size) 1 fun i =>
+      (S i).size_le.trans (by simpa using Nat.pow_le_pow_right two_pos (S i).n_le)
+  have easy_elt : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' i' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy i' →
+      Easy fun ω => (S (P' ω)).elt (a' ω) (i' ω) := by
+    intro Ω' _ P' a' i' hP' ha' hi'
+    unfold Framed.elt
+    easy [easy_fld]
+  have easy_vert : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {y' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy y' →
+      Easy fun ω => (S (P' ω)).par.vert (y' ω) := by
+    intro Ω' _ P' y' hP' hy'
+    unfold Par.vert
+    easy [easy_fld, hshb]
+  have easy_nb : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {y' j' t' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy y' → Easy j' → Easy t' →
+      Easy fun ω => (S (P' ω)).par.nb (y' ω) (j' ω) (t' ω) := by
+    intro Ω' _ P' y' j' t' hP' hy' hj' ht'
+    unfold Par.nb
+    easy [easy_fld, hsd, hshb]
+  have easy_own : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {y' t' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy y' → Easy t' →
+      Easy fun ω => (S (P' ω)).par.own (y' ω) (t' ω) := by
+    intro Ω' _ P' y' t' hP' hy' ht'
+    unfold Par.own
+    easy [easy_nb]
+  have test_isCode : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' →
+      Test fun ω => IsCode ((S (P' ω)).h ^ 4) (S (P' ω)).par.Q (a' ω) := by
+    intro Ω' _ P' a' hP' ha'
+    unfold IsCode
+    easy [hsQ, easy_fld]
+  have easy_mass : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' t' A' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy t' → Easy A' →
+      Easy fun ω => mass (2 ^ (S (P' ω)).par.k) (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+        (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (A' ω) := by
+    intro Ω' _ P' a' t' A' hP' ha' ht' hA'
+    have hsum : Easy fun ω => ∑ i ∈ range (S (P' ω)).par.Q,
+        if IsCode ((S (P' ω)).h ^ 4) (S (P' ω)).par.Q (a' ω) ∧ i < fld ((S (P' ω)).h ^ 4) (a' ω) 0 then
+          if (S (P' ω)).par.own ((S (P' ω)).elt (a' ω) i) (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then
+            1 + 2 ^ (S (P' ω)).par.k * ∑ j ∈ range 3,
+              if (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i) j (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then 0 else 1
+          else 0
+        else 0 := by
+      easy [hsQ, hsk, hsa, test_isCode, easy_fld, easy_elt, easy_own, easy_nb]
+    refine hsum.congr fun ω => ?_
+    unfold mass Framed.piece Framed.elt
+    exact (sum_decode (fun y =>
+      if (S (P' ω)).par.own y (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then
+        1 + 2 ^ (S (P' ω)).par.k * ∑ j ∈ range 3,
+          if (S (P' ω)).par.nb y j (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then 0 else 1
+      else 0)).symm
+  have easy_pull : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' t' A' B' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy t' → Easy A' → Easy B' →
+      Easy fun ω => pull (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+        (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (A' ω) (B' ω) := by
+    intro Ω' _ P' a' t' A' B' hP' ha' ht' hA' hB'
+    have hsum : Easy fun ω => ∑ i ∈ range (S (P' ω)).par.Q,
+        if IsCode ((S (P' ω)).h ^ 4) (S (P' ω)).par.Q (a' ω) ∧ i < fld ((S (P' ω)).h ^ 4) (a' ω) 0 then
+          if (S (P' ω)).par.own ((S (P' ω)).elt (a' ω) i) (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then
+            ∑ j ∈ range 3,
+              if (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i) j (t' ω) = B' ω ∧
+                 (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i) j (t' ω + 1) % 2 ^ (S (P' ω)).par.a =
+                   B' ω % 2 ^ (S (P' ω)).par.a
+              then 1 else 0
+          else 0
+        else 0 := by
+      easy [hsQ, hsa, test_isCode, easy_fld, easy_elt, easy_own, easy_nb]
+    refine hsum.congr fun ω => ?_
+    unfold pull Framed.piece Framed.elt
+    exact (sum_decode (fun y =>
+      if (S (P' ω)).par.own y (t' ω) % 2 ^ (S (P' ω)).par.a = A' ω then
+        ∑ j ∈ range 3,
+          if (S (P' ω)).par.nb y j (t' ω) = B' ω ∧
+             (S (P' ω)).par.nb y j (t' ω + 1) % 2 ^ (S (P' ω)).par.a =
+               B' ω % 2 ^ (S (P' ω)).par.a
+          then 1 else 0
+      else 0)).symm
+  have test_choice : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' t' x' B' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy t' → Easy x' → Easy B' →
+      Test fun ω => Choice (2 ^ (S (P' ω)).par.k) (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+        (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (x' ω) (B' ω) := by
+    intro Ω' _ P' a' t' x' B' hP' ha' ht' hx' hB'
+    unfold Choice
+    easy [hsk, hsa, easy_own, easy_mass, easy_pull]
+  have test_maxChoice : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' t' x' B' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy t' → Easy x' → Easy B' →
+      Test fun ω => ∀ i' < (S (P' ω)).par.Q, i' < fld ((S (P' ω)).h ^ 4) (a' ω) 0 → ∀ j' < 4,
+        Choice (2 ^ (S (P' ω)).par.k) (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+          (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (x' ω)
+          ((S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i') j' (t' ω)) →
+        (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i') j' (t' ω) ≤ B' ω := by
+    intro Ω' _ P' a' t' x' B' hP' ha' ht' hx' hB'
+    easy [hsQ, easy_fld, easy_elt, easy_nb, test_choice]
+  have test_existsChoice : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' t' x' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy t' → Easy x' →
+      Test fun ω => ∃ i₁ < (S (P' ω)).par.Q, i₁ < fld ((S (P' ω)).h ^ 4) (a' ω) 0 ∧ ∃ j₁ < 4,
+        Choice (2 ^ (S (P' ω)).par.k) (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+          (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (x' ω)
+          ((S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i₁) j₁ (t' ω)) ∧
+        (S (P' ω)).par.own (x' ω) (t' ω + 1) % 2 ^ (S (P' ω)).par.a =
+          (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i₁) j₁ (t' ω) % 2 ^ (S (P' ω)).par.a ∧
+        ∀ i' < (S (P' ω)).par.Q, i' < fld ((S (P' ω)).h ^ 4) (a' ω) 0 → ∀ j' < 4,
+          Choice (2 ^ (S (P' ω)).par.k) (2 ^ (S (P' ω)).par.a) ((S (P' ω)).piece (a' ω))
+            (S (P' ω)).par.own (S (P' ω)).par.nb (t' ω) (x' ω)
+            ((S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i') j' (t' ω)) →
+          (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i') j' (t' ω) ≤
+            (S (P' ω)).par.nb ((S (P' ω)).elt (a' ω) i₁) j₁ (t' ω) := by
+    intro Ω' _ P' a' t' x' hP' ha' ht' hx'
+    easy [hsQ, hsa, easy_fld, easy_elt, easy_own, easy_nb, test_choice, test_maxChoice]
+  have test_portUniq : ∀ {Ω' : Type} [Ctx Ω'] {P' : Ω' → ℕ} {a' y' j' : Ω' → ℕ},
+      IsPar (fun i => (S i).h) (fun i => (S i).n) P' → Easy a' → Easy y' → Easy j' →
+      Test fun ω => ∀ i' < (S (P' ω)).par.Q, i' < fld ((S (P' ω)).h ^ 4) (a' ω) 0 →
+        ∀ j₂ < (S (P' ω)).len ((S (P' ω)).elt (a' ω) i'),
+          (S (P' ω)).port (y' ω) (j' ω) = (S (P' ω)).port ((S (P' ω)).elt (a' ω) i') j₂ →
+          y' ω = (S (P' ω)).elt (a' ω) i' ∧ j' ω = j₂ := by
+    intro Ω' _ P' a' y' j' hP' ha' hy' hj'
+    easy [hsQ, easy_fld, easy_elt, short_len, easy_port hw]
+  have hc := test_isCode hP ha
+  have h1 : Test fun ω => 0 < fld ((S (P ω)).h ^ 4) (a ω) 0 := by easy [easy_fld]
+  have h3 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      ∀ j < (S (P ω)).len ((S (P ω)).elt (a ω) i),
+        ∀ i' < (S (P ω)).par.Q, i' < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+          ∀ j' < (S (P ω)).len ((S (P ω)).elt (a ω) i'),
+            (S (P ω)).port ((S (P ω)).elt (a ω) i) j = (S (P ω)).port ((S (P ω)).elt (a ω) i') j' →
+            (S (P ω)).elt (a ω) i = (S (P ω)).elt (a ω) i' ∧ j = j' := by
+    easy [hsQ, easy_fld, easy_elt, short_len, test_portUniq]
+  have h4 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      (S (P ω)).idx ((S (P ω)).elt (a ω) i) < (S (P ω)).size := by
+    easy [hsQ, easy_fld, easy_elt, easy_idx, hesize]
+  have h5 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      (S (P ω)).elt (a ω) i < 2 ^ ((S (P ω)).par.hb * 5) := by
+    easy [hsQ, easy_fld, easy_elt, hshb]
+  have h6 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      ∀ j < 3, (S (P ω)).kind ((S (P ω)).idx ((S (P ω)).elt (a ω) i)) j < 2 ∧
+        (S (P ω)).place ((S (P ω)).idx ((S (P ω)).elt (a ω) i)) j < (S (P ω)).h ^ 3 →
+        fld (S (P ω)).par.hb ((S (P ω)).elt (a ω) i) j = fld (S (P ω)).par.hb ((S (P ω)).elt (a ω) i) 3 := by
+    easy [hsQ, hshb, easy_fld, easy_elt, easy_idx, easy_kind, easy_place]
+  have h7 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      (S (P ω)).par.own ((S (P ω)).elt (a ω) i) 0 % 2 ^ (S (P ω)).par.a =
+        (S (P ω)).par.vert ((S (P ω)).elt (a ω) i) := by
+    easy [hsQ, hsa, easy_fld, easy_elt, easy_own, easy_vert]
+  have h8 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      ∀ t < (S (P ω)).par.s,
+        (S (P ω)).par.own ((S (P ω)).elt (a ω) i) t / 2 ^ (S (P ω)).par.a =
+          mass (2 ^ (S (P ω)).par.k) (2 ^ (S (P ω)).par.a) ((S (P ω)).piece (a ω))
+            (S (P ω)).par.own (S (P ω)).par.nb t
+            ((S (P ω)).par.own ((S (P ω)).elt (a ω) i) t % 2 ^ (S (P ω)).par.a) ∧
+        ∃ i₁ < (S (P ω)).par.Q, i₁ < fld ((S (P ω)).h ^ 4) (a ω) 0 ∧ ∃ j₁ < 4,
+          Choice (2 ^ (S (P ω)).par.k) (2 ^ (S (P ω)).par.a) ((S (P ω)).piece (a ω))
+            (S (P ω)).par.own (S (P ω)).par.nb t ((S (P ω)).elt (a ω) i)
+            ((S (P ω)).par.nb ((S (P ω)).elt (a ω) i₁) j₁ t) ∧
+          (S (P ω)).par.own ((S (P ω)).elt (a ω) i) (t + 1) % 2 ^ (S (P ω)).par.a =
+            (S (P ω)).par.nb ((S (P ω)).elt (a ω) i₁) j₁ t % 2 ^ (S (P ω)).par.a ∧
+          ∀ i' < (S (P ω)).par.Q, i' < fld ((S (P ω)).h ^ 4) (a ω) 0 → ∀ j' < 4,
+            Choice (2 ^ (S (P ω)).par.k) (2 ^ (S (P ω)).par.a) ((S (P ω)).piece (a ω))
+              (S (P ω)).par.own (S (P ω)).par.nb t ((S (P ω)).elt (a ω) i)
+              ((S (P ω)).par.nb ((S (P ω)).elt (a ω) i') j' t) →
+            (S (P ω)).par.nb ((S (P ω)).elt (a ω) i') j' t ≤
+              (S (P ω)).par.nb ((S (P ω)).elt (a ω) i₁) j₁ t := by
+    easy [hsQ, hss, hsa, easy_fld, easy_elt, easy_own, easy_mass, test_existsChoice]
+  have h9 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      ∀ t ≤ (S (P ω)).par.s, ∃ i' < (S (P ω)).par.Q, i' < fld ((S (P ω)).h ^ 4) (a ω) 0 ∧
+        (S (P ω)).par.vert ((S (P ω)).elt (a ω) i') =
+          (S (P ω)).par.own ((S (P ω)).elt (a ω) i) t % 2 ^ (S (P ω)).par.a := by
+    easy [hsQ, hss, hsa, easy_fld, easy_elt, easy_vert, easy_own]
+  have h10 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      (S (P ω)).par.own ((S (P ω)).elt (a ω) i) (S (P ω)).par.s < 2 ^ (S (P ω)).par.a := by
+    easy [hsQ, hss, hsa, easy_fld, easy_elt, easy_own]
+  have h11 : Test fun ω => ∀ i < (S (P ω)).par.Q, i < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+      ∀ i' < (S (P ω)).par.Q, i' < fld ((S (P ω)).h ^ 4) (a ω) 0 →
+        (S (P ω)).par.own ((S (P ω)).elt (a ω) i') (S (P ω)).par.s =
+          (S (P ω)).par.own ((S (P ω)).elt (a ω) i) (S (P ω)).par.s := by
+    easy [hsQ, hss, easy_fld, easy_elt, easy_own]
+  refine (hc.and (h1.and (h3.and (h4.and (h5.and (h6.and (h7.and (h8.and (h9.and (h10.and h11)))))))))).congr fun ω => ?_
+  set F := S (P ω)
+  set x := a ω
+  unfold Framed.Valid
+  refine and_congr_right fun hcode => ?_
+  have hQle : fld (F.h ^ 4) x 0 ≤ F.par.Q := by
+    unfold IsCode at hcode; exact hcode.2.1
+  have hmem : ∀ y, y ∈ F.piece x ↔ ∃ i < F.par.Q, i < fld (F.h ^ 4) x 0 ∧ F.elt x i = y := by
+    intro y; unfold Framed.piece Framed.elt; rw [mem_decode]; simp [hcode]
+  have hsum1 : ∑ _y ∈ F.piece x, 1 = fld (F.h ^ 4) x 0 := by
+    unfold Framed.piece
+    rw [Finset.sum_const, smul_eq_mul, mul_one]
+    change (decode (F.h ^ 4) F.par.Q x).val.card = _
+    rw [hcode.val]; simp
+  have hall : ∀ (Q : ℕ → Prop),
+      (∀ y ∈ F.piece x, Q y) ↔ (∀ i < F.par.Q, i < fld (F.h ^ 4) x 0 → Q (F.elt x i)) := by
+    intro Q; simp only [hmem]; constructor
+    · intro h i hiQ hil; exact h _ ⟨i, hiQ, hil, rfl⟩
+    · rintro h _ ⟨i, hiQ, hil, rfl⟩; exact h i hiQ hil
+  have hex : ∀ (Q : ℕ → Prop),
+      (∃ y ∈ F.piece x, Q y) ↔ (∃ i < F.par.Q, i < fld (F.h ^ 4) x 0 ∧ Q (F.elt x i)) := by
+    intro Q; simp only [hmem]; constructor
+    · rintro ⟨_, ⟨i, hiQ, hil, rfl⟩, hQ⟩; exact ⟨i, hiQ, hil, hQ⟩
+    · rintro ⟨i, hiQ, hil, hQ⟩; exact ⟨_, ⟨i, hiQ, hil, rfl⟩, hQ⟩
+  have hch : ∀ {t y B}, y ∈ F.piece x →
+      Choice (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t y B →
+      ∃ i < F.par.Q, i < fld (F.h ^ 4) x 0 ∧ ∃ j < 4, B = F.par.nb (F.elt x i) j t := by
+    intro t y B hy hB
+    unfold Choice at hB
+    rcases hB with rfl | hle
+    · obtain ⟨i, hiQ, hil, rfl⟩ := (hmem y).1 hy
+      refine ⟨i, hiQ, hil, 3, by omega, ?_⟩
+      unfold Par.own; rfl
+    · have hmass_pos : 0 < mass (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t
+          (F.par.own y t % 2 ^ F.par.a) := by
+        unfold mass
+        have hterm : 1 ≤ if F.par.own y t % 2 ^ F.par.a = F.par.own y t % 2 ^ F.par.a then
+            1 + 2 ^ F.par.k * ∑ j ∈ range 3,
+              if F.par.nb y j t % 2 ^ F.par.a = F.par.own y t % 2 ^ F.par.a then 0 else 1
+          else 0 := by simp
+        exact hterm.trans (Finset.single_le_sum
+          (f := fun z => if F.par.own z t % 2 ^ F.par.a = F.par.own y t % 2 ^ F.par.a then
+            1 + 2 ^ F.par.k * ∑ j ∈ range 3,
+              if F.par.nb z j t % 2 ^ F.par.a = F.par.own y t % 2 ^ F.par.a then 0 else 1
+          else 0)
+          (fun _ _ => Nat.zero_le _) hy)
+      have hpull_ne : pull (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t
+          (F.par.own y t % 2 ^ F.par.a) B ≠ 0 := by
+        intro hz; rw [hz, mul_zero] at hle; omega
+      unfold pull at hpull_ne
+      obtain ⟨z, hz, hz_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpull_ne
+      split_ifs at hz_ne with hown
+      · obtain ⟨j, hj, hj_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz_ne
+        split_ifs at hj_ne with hnb
+        · obtain ⟨i, hiQ, hil, rfl⟩ := (hmem z).1 hz
+          exact ⟨i, hiQ, hil, j, by rw [mem_range] at hj; omega, hnb.1.symm⟩
+        · exact absurd rfl hj_ne
+      · exact absurd rfl hz_ne
+  have hstep : ∀ {t i}, i < F.par.Q → i < fld (F.h ^ 4) x 0 →
+      ((F.par.own (F.elt x i) t / 2 ^ F.par.a =
+          mass (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t
+            (F.par.own (F.elt x i) t % 2 ^ F.par.a) ∧
+        ∃ i₁ < F.par.Q, i₁ < fld (F.h ^ 4) x 0 ∧ ∃ j₁ < 4,
+          Choice (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t (F.elt x i)
+            (F.par.nb (F.elt x i₁) j₁ t) ∧
+          F.par.own (F.elt x i) (t + 1) % 2 ^ F.par.a =
+            F.par.nb (F.elt x i₁) j₁ t % 2 ^ F.par.a ∧
+          ∀ i' < F.par.Q, i' < fld (F.h ^ 4) x 0 → ∀ j' < 4,
+            Choice (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t (F.elt x i)
+              (F.par.nb (F.elt x i') j' t) →
+            F.par.nb (F.elt x i') j' t ≤ F.par.nb (F.elt x i₁) j₁ t) ↔
+      Step (2 ^ F.par.k) (2 ^ F.par.a) (F.piece x) F.par.own F.par.nb t (F.elt x i)) := by
+    intro t i hiQ hil
+    have hy : F.elt x i ∈ F.piece x := (hmem _).2 ⟨i, hiQ, hil, rfl⟩
+    unfold Step
+    refine and_congr_right fun _ => ⟨?_, ?_⟩
+    · rintro ⟨i₁, _, _, j₁, _, hB, hmod, hmax⟩
+      refine ⟨F.par.nb (F.elt x i₁) j₁ t, hB, hmod, fun B' hB' => ?_⟩
+      obtain ⟨i', hi'Q, hi'l, j', hj', rfl⟩ := hch hy hB'
+      exact hmax i' hi'Q hi'l j' hj' hB'
+    · rintro ⟨B, hB, hmod, hmax⟩
+      obtain ⟨i₁, hi₁Q, hi₁l, j₁, hj₁, rfl⟩ := hch hy hB
+      exact ⟨i₁, hi₁Q, hi₁l, j₁, hj₁, hB, hmod, fun i' _ _ j' _ hB' => hmax _ hB'⟩
+  rw [Framed.sound_iff, hsum1]
+  simp only [hQle, true_and, hall, hex]
+  refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
+    and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
+      and_congr_left fun _ => ?_
+  exact forall_congr' fun i => imp_congr_right fun hiQ => imp_congr_right fun hil =>
+    forall_congr' fun t => imp_congr_right fun _ => hstep hiQ hil
 
 end AfterPort
 
