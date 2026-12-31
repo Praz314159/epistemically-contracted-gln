@@ -1319,7 +1319,194 @@ theorem system_value_eq (hS : SurfaceClaim) (hP : PiecesClaim) (x : ℕ → ℕ)
 
 theorem system_small (hS : SurfaceClaim) (hP : PiecesClaim) {V V' : ℕ}
     (hV : F.P.Size F.h F.w (2 ^ F.k * V)) (h : 2 * (2 * V + F.h * F.par.Q + F.h ^ 3) ≤ V') (x : ℕ → ℕ) :
-    F.system.Small F.h V' x := by sorry
+    F.system.Small F.h V' x := by
+  intro R hR
+  obtain ⟨hvalid, hpos, hpairedY⟩ := (F.runs_char x R).2.1 hR
+  let H : Multiset (Finset ℕ) := R.val.map F.piece
+  let Y : Multiset ℕ := H.bind Finset.val
+  have hY : ∀ y ∈ Y, F.idx y < F.size := by
+    intro y hy
+    rcases Multiset.mem_bind.1 hy with ⟨X, hX, hyX⟩
+    rcases Multiset.mem_map.1 hX with ⟨a, ha, rfl⟩
+    exact (hvalid a ha).2.2.2.1 y hyX
+  have hG_mem : F.graph R ∈ F.graphs x := by
+    refine ⟨?_, (F.net_props hY).2.1 (inputLegs F.h x) hpairedY⟩
+    intro v hv
+    rcases Multiset.mem_map.1 hv with ⟨y, hy, rfl⟩
+    exact hY y hy
+  obtain ⟨⟨G', hG'val, hSurf⟩, hClosed, hGsize⟩ := (F.surface_props hS x).2 (F.graph R) hG_mem
+  have hNetY_nodup : (allPorts (F.net Y)).Nodup := by
+    apply (F.net_props hY).2.2
+    have hnd := hSurf.nodup
+    rw [hG'val] at hnd
+    exact hnd
+  have hdeg_eq : ∀ a ∈ R, F.item.deg a = (loose (F.net (F.piece a).val)).card := by
+    intro a ha
+    have hports := congrArg Multiset.card (F.item_ports_eq (hvalid a ha).1)
+    simpa [Report.ports] using hports
+  have hdeg_pos : ∀ a ∈ R, 0 < F.item.deg a := by
+    intro a ha
+    by_contra h0
+    have hloose0 : loose (F.net (F.piece a).val) = 0 := by
+      rw [← Multiset.card_eq_zero, ← hdeg_eq a ha]
+      omega
+    have hsound := (hvalid a ha).2
+    have hnd : (allPorts (F.net (F.piece a).val)).Nodup := hsound.2.2.2
+    have hmate_mem : ∀ d ∈ allPorts (F.net (F.piece a).val),
+        mate d ∈ allPorts (F.net (F.piece a).val) := by
+      intro d hd
+      by_contra hnot
+      have hmem : d ∈ loose (F.net (F.piece a).val) := by
+        simp [loose, hd, hnot]
+      simp [hloose0] at hmem
+    have hmate_eq : (allPorts (F.net (F.piece a).val)).map mate = allPorts (F.net (F.piece a).val) := by
+      refine (Multiset.Nodup.ext (hnd.map mate_injective) hnd).2 fun d => ?_
+      constructor
+      · intro hd
+        rcases Multiset.mem_map.1 hd with ⟨d', hd', rfl⟩
+        exact hmate_mem d' hd'
+      · intro hd
+        exact Multiset.mem_map.2 ⟨mate d, hmate_mem d hd, mate_mate d⟩
+    have hpaired_piece : Paired (outerVertex ([] : List (ℕ × ℕ × ℕ)) ::ₘ
+        (F.piece a).val.map (F.par.labelledPorts F.ports)) := by
+      apply ((F.net_props hsound.2.2.1).1 []).1
+      simpa [outerVertex] using hmate_eq
+    have hpaired_vert : Paired (((F.piece a).val.map F.par.vert).map F.ports) := by
+      have hp := (F.net_props hsound.2.2.1).2.1 [] hpaired_piece
+      simpa [Paired, outerVertex] using hp
+    have hle : (F.piece a).val.map F.par.vert ≤ F.graph R := by
+      obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (show a ∈ R.val from ha)
+      have hY_eq : Y = (F.piece a).val + (t.map F.piece).bind Finset.val := by
+        simp [Y, H, ht]
+      change (F.piece a).val.map F.par.vert ≤ Y.map F.par.vert
+      rw [hY_eq, Multiset.map_add]
+      exact Multiset.le_add_right _ _
+    have hzero : (F.piece a).val.map F.par.vert = 0 := hClosed _ hle hpaired_vert
+    have hval0 : (F.piece a).val = 0 := by simpa using hzero
+    obtain ⟨y, hy⟩ := hsound.1.nonempty
+    exact absurd hy (by simp [← Finset.mem_val, hval0])
+  constructor
+  · intro a₁ ha₁ a₂ ha₂ hkey
+    have ha₁' : a₁ ∈ R := Finset.mem_coe.1 ha₁
+    have ha₂' : a₂ ∈ R := Finset.mem_coe.1 ha₂
+    by_contra hne
+    have hkey_mem : ∀ a ∈ R, toPort (F.reportCode a 0) ∈ allPorts (F.net (F.piece a).val) := by
+      intro a ha
+      have h0 : 0 ∈ List.range (F.item.deg a) := List.mem_range.2 (hdeg_pos a ha)
+      have hmem_ports : toPort (F.reportCode a 0) ∈ F.item.ports a := by
+        rw [Report.ports, List.mem_map]
+        exact ⟨0, h0, by simp [item, toPort]⟩
+      have hmem_loose : toPort (F.reportCode a 0) ∈ loose (F.net (F.piece a).val) := by
+        rw [← F.item_ports_eq (hvalid a ha).1]
+        exact Multiset.mem_coe.2 hmem_ports
+      simp only [loose, Multiset.mem_filter] at hmem_loose
+      exact hmem_loose.1
+    obtain ⟨t₁, ht₁⟩ := Multiset.exists_cons_of_mem (show a₁ ∈ R.val from ha₁')
+    have ha₂'' : a₂ ∈ t₁ := by
+      have hmem : a₂ ∈ a₁ ::ₘ t₁ := ht₁ ▸ (show a₂ ∈ R.val from ha₂')
+      rcases Multiset.mem_cons.1 hmem with rfl | hmem
+      · exact absurd rfl hne
+      · exact hmem
+    obtain ⟨t₂, ht₂⟩ := Multiset.exists_cons_of_mem ha₂''
+    have hRval : R.val = a₁ ::ₘ a₂ ::ₘ t₂ := by rw [ht₁, ht₂]
+    have hall_add : allPorts (F.net (F.piece a₁).val) + allPorts (F.net (F.piece a₂).val) ≤
+        allPorts (F.net Y) := by
+      have hY_eq : Y = (F.piece a₁).val + (F.piece a₂).val + (t₂.map F.piece).bind Finset.val := by
+        simp [Y, H, hRval, add_assoc]
+      have hnet_add : ∀ A B, F.net (A + B) = F.net A + F.net B := fun A B => by simp [net]
+      rw [hY_eq, hnet_add, hnet_add, allPorts_add, allPorts_add]
+      exact Multiset.le_add_right _ _
+    have hnd_add : (allPorts (F.net (F.piece a₁).val) + allPorts (F.net (F.piece a₂).val)).Nodup :=
+      Multiset.nodup_of_le hall_add hNetY_nodup
+    have hdisj := (Multiset.nodup_add.1 hnd_add).2.2
+    have hmem₁ : toPort (F.reportCode a₁ 0) ∈ allPorts (F.net (F.piece a₁).val) := hkey_mem a₁ ha₁'
+    have hmem₂ : toPort (F.reportCode a₁ 0) ∈ allPorts (F.net (F.piece a₂).val) := by
+      dsimp only [system] at hkey
+      rw [hkey]
+      exact hkey_mem a₂ ha₂'
+    exact Multiset.disjoint_left.1 hdisj hmem₁ hmem₂
+  · have hG'lt : ∀ v ∈ G', v < 2 ^ F.par.a := by
+      intro v hv
+      have hv' : v ∈ F.graph R := by rwa [← hG'val]
+      have hdiv : v / 2 ^ F.h < 2 ^ F.h :=
+        (hG_mem.1 v hv').trans_le (F.size_le.trans (Nat.pow_le_pow_right (by omega) F.n_le))
+      have hmul : v < 2 ^ F.h * 2 ^ F.h := (Nat.div_lt_iff_lt_mul (by positivity)).1 hdiv
+      simpa [par, pow_add] using hmul
+    obtain ⟨H₀, hH₀_char, _, hH₀_bound⟩ :=
+      hP (ℕ × ℕ × ℕ) F.Edge F.par F.ports G' (inputLegs F.h x) (2 ^ F.h * F.h) hSurf hG'lt
+    have hH_eq : H = H₀.val := by
+      apply (hH₀_char H).1
+      refine ⟨?_, ?_, hpairedY⟩
+      · intro X hX
+        rcases Multiset.mem_map.1 hX with ⟨a, ha, rfl⟩
+        exact (hvalid a ha).2.1
+      · exact hG'val.symm
+    have hloose_le : ∀ X : Finset ℕ,
+        (loose (F.net X.val)).card ≤ (loose (X.val.map (F.par.labelledPorts F.ports))).card := by
+      intro X
+      let M := allPorts (X.val.map (F.par.labelledPorts F.ports))
+      have hall : allPorts (F.net X.val) = M.map (recode F.code) := by
+        dsimp only [M]
+        unfold net allPorts
+        rw [Multiset.bind_map, Multiset.bind_map, Multiset.map_bind]
+        refine Multiset.bind_congr fun y _ => ?_
+        simp
+      rw [loose, hall, Multiset.filter_map, Multiset.card_map]
+      refine Multiset.card_le_card ?_
+      rw [Multiset.le_iff_count]
+      intro d
+      simp only [loose, Multiset.count_filter, Function.comp_apply]
+      by_cases h1 : mate (recode F.code d) ∉ M.map (recode F.code)
+      · have h2 : mate d ∉ allPorts (X.val.map (F.par.labelledPorts F.ports)) :=
+          fun hmem => h1 (Multiset.mem_map.2 ⟨mate d, hmem, rfl⟩)
+        simp only [h1, h2, ↓reduceIte]
+        exact le_rfl
+      · simp only [h1, ↓reduceIte]
+        exact Nat.zero_le _
+    have hsum_deg :
+        ∑ a ∈ R, (F.item.deg a + 1) ≤
+          2 * ∑ X ∈ H₀, (loose (X.val.map (F.par.labelledPorts F.ports))).card := by
+      calc
+        ∑ a ∈ R, (F.item.deg a + 1)
+            ≤ ∑ a ∈ R, 2 * F.item.deg a := by
+              refine Finset.sum_le_sum fun a ha => ?_
+              have := hdeg_pos a ha
+              omega
+        _ = 2 * ∑ a ∈ R, F.item.deg a := (Finset.mul_sum _ _ _).symm
+        _ ≤ 2 * ∑ a ∈ R, (loose ((F.piece a).val.map (F.par.labelledPorts F.ports))).card := by
+              refine Nat.mul_le_mul_left 2 (Finset.sum_le_sum fun a ha => ?_)
+              rw [hdeg_eq a ha]
+              exact hloose_le (F.piece a)
+        _ = 2 * ∑ X ∈ H₀, (loose (X.val.map (F.par.labelledPorts F.ports))).card := by
+              congr 1
+              change (R.val.map fun a => (loose ((F.piece a).val.map (F.par.labelledPorts F.ports))).card).sum =
+                (H₀.val.map fun X => (loose (X.val.map (F.par.labelledPorts F.ports))).card).sum
+              rw [← hH_eq, Multiset.map_map]
+              rfl
+    have hG'card : G'.card ≤ 2 ^ F.h * (2 ^ F.k * V) := by
+      simpa [Finset.card, hG'val] using hGsize (2 ^ F.k * V) hV hpos
+    have hlegs_len : (inputLegs F.h x).length = 2 ^ F.h * F.h ^ 3 := by
+      simp [inputLegs, List.length_flatMap]
+    have hmul_le : 2 ^ F.k * ∑ a ∈ R, (F.item.deg a + 1) ≤ 2 ^ F.k * (2 ^ F.h * V') := by
+      have hk1 : 1 ≤ 2 ^ F.k := Nat.one_le_two_pow
+      calc
+        2 ^ F.k * ∑ a ∈ R, (F.item.deg a + 1)
+            ≤ 2 ^ F.k * (2 * ∑ X ∈ H₀, (loose (X.val.map (F.par.labelledPorts F.ports))).card) :=
+              Nat.mul_le_mul_left _ hsum_deg
+        _ = 2 * (2 ^ F.par.k * ∑ X ∈ H₀, (loose (X.val.map (F.par.labelledPorts F.ports))).card) := by
+              dsimp only [par]; ring
+        _ ≤ 2 * (2 * G'.card + (2 ^ F.h * F.h) * F.par.Q + 2 ^ F.par.k * (inputLegs F.h x).length) :=
+              Nat.mul_le_mul_left 2 hH₀_bound
+        _ ≤ 2 * (2 * (2 ^ F.h * (2 ^ F.k * V)) + 2 ^ F.k * ((2 ^ F.h * F.h) * F.par.Q) +
+              2 ^ F.k * (2 ^ F.h * F.h ^ 3)) := by
+              rw [hlegs_len]
+              refine Nat.mul_le_mul_left 2 (Nat.add_le_add (Nat.add_le_add ?_ ?_) le_rfl)
+              · exact Nat.mul_le_mul_left 2 hG'card
+              · simpa using Nat.mul_le_mul_right ((2 ^ F.h * F.h) * F.par.Q) hk1
+        _ = 2 ^ F.k * (2 ^ F.h * (2 * (2 * V + F.h * F.par.Q + F.h ^ 3))) := by ring
+        _ ≤ 2 ^ F.k * (2 ^ F.h * V') :=
+              Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h)
+    exact Nat.le_of_mul_le_mul_left hmul_le (by positivity)
 
 end Framed
 
