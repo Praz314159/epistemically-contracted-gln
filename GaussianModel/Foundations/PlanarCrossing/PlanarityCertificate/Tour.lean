@@ -252,7 +252,72 @@ lemma tree_acyclic (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (g : Port (
 
 lemma tree_reach (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) :
     ∀ d ∈ allPorts G, ∃ k, (after G μ)^[k] (leg 0) = d := by
-  sorry
+  let R : Port (ℕ ⊕ E) → Prop := fun d => ∃ k, (after G μ)^[k] (leg 0) = d
+  have hmem : ∀ {d}, d ∈ allPorts G → after G μ d ∈ allPorts G := fun {d} hd => by
+    rw [← map_after hS μ]; exact Multiset.mem_map_of_mem _ hd
+  have hinj : ∀ x ∈ allPorts G, ∀ y ∈ allPorts G, after G μ x = after G μ y → x = y :=
+    (Multiset.nodup_map_iff_inj_on hS.2.1).1 (by rw [map_after hS μ]; exact hS.2.1)
+  have hR_step : ∀ {d}, R d → R (after G μ d) := fun ⟨k, hk⟩ =>
+    ⟨k + 1, by rw [Function.iterate_succ_apply', hk]⟩
+  have hR_after : ∀ d ∈ allPorts G, R (after G μ d) ↔ R d := by
+    let T := (allPorts G).toFinset.filter R
+    have hsub : T.image (after G μ) ⊆ T := by
+      intro y hy
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
+      simp only [T, Finset.mem_filter, Multiset.mem_toFinset] at hx ⊢
+      exact ⟨hmem hx.1, hR_step hx.2⟩
+    have heq : T.image (after G μ) = T :=
+      Finset.eq_of_subset_of_card_le hsub (by
+        rw [Finset.card_image_of_injOn fun x hx y hy =>
+          hinj x (Multiset.mem_toFinset.1 (Finset.mem_filter.1 hx).1)
+            y (Multiset.mem_toFinset.1 (Finset.mem_filter.1 hy).1)])
+    intro d hd
+    refine ⟨fun h => ?_, hR_step⟩
+    have : after G μ d ∈ T.image (after G μ) := by
+      rw [heq]; simp [T, hmem hd, h]
+    obtain ⟨x, hx, hxd⟩ := Finset.mem_image.1 this
+    simp only [T, Finset.mem_filter, Multiset.mem_toFinset] at hx
+    rw [← hinj x hx.1 d hd hxd]
+    exact hx.2
+  let φ : Port (ℕ ⊕ E) → ZMod 2 := fun d => if R d then 1 else 0
+  have hφ_after : ∀ d ∈ allPorts G, φ (after G μ d) = φ d := fun d hd => by
+    simp [φ, hR_after d hd]
+  have hφ_nx_cross : ∀ d ∈ allPorts G, φ (nx G d) = φ (cross μ d) := fun d hd => by
+    simpa [after] using hφ_after (cross μ d) (cross_mem hS hd)
+  have hφ_cross : ∀ d ∈ allPorts G, φ (cross μ d) = φ d := by
+    have hg := tree_acyclic hS hT (fun d => φ d + φ (cross μ d))
+      (fun d _ hnb => by simp [cross, hnb, CharTwo.add_self_eq_zero])
+      (fun d hb => by simp [cross, hb, add_comm])
+      (fun v hv => by
+        rw [List.map_congr_left fun d hd => by rw [← hφ_nx_cross d (mem_ports hv hd)]]
+        exact sum_nx hS hv φ)
+    intro d hd
+    exact (CharTwo.add_eq_zero.1 (hg d hd)).symm
+  have hφ_one : ∀ d ∈ allPorts G, φ d = 1 := by
+    refine tree_descend hS hT (by simp [φ, R]; exact ⟨0, rfl⟩)
+      (fun v hv d hd d' hd' h1 => ?_)
+      (fun d hd hu hm => ?_)
+    · have h0 : ∀ (i : ℕ) (hi : i < v.length), φ v[i] = φ (v[0]'(by omega)) := by
+        intro i
+        induction i with
+        | zero => intro _; rfl
+        | succ i ih =>
+          intro hi
+          have hrot : (v.rotate 1)[i]'(by simpa using Nat.lt_of_succ_lt hi) =
+              (v.map (nx G))[i]'(by simpa using Nat.lt_of_succ_lt hi) := by
+            simp only [(nx_spec hS hv).1]
+          simp [List.getElem_rotate, Nat.mod_eq_of_lt hi] at hrot
+          have hmem_i := mem_ports hv (List.getElem_mem (Nat.lt_of_succ_lt hi))
+          rw [hrot, hφ_nx_cross _ hmem_i, hφ_cross _ hmem_i, ih (Nat.lt_of_succ_lt hi)]
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hd
+      obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hd'
+      rw [h0 j hj, ← h0 i hi, h1]
+    · have hb : Branch μ d := ⟨(of_up hT hd hu).1, .inl hu⟩
+      have := hφ_cross d hd
+      simp [cross, hb] at this
+      rw [← this, hm]
+  intro d hd
+  simpa [φ] using hφ_one d hd
 
 def IsTour (b : ℕ) (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) : Prop :=
   (μ (leg 0)).time = 0 ∧
