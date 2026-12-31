@@ -600,6 +600,112 @@ end PlanarityCertificateLabels
 
 open PlanarityCertificateLabels in
 theorem labelledPlaneGraphStatement_holds : LabelledPlaneGraphStatement := by
-  sorry
+  refine ⟨54, fun b M hb => ?_⟩
+  let B := if M = 0 then 0 else 3 * M + 1
+  let MS : Finset Mark :=
+    ((((range B ×ˢ univ) ×ˢ range B) ×ˢ range B) ×ˢ range b).image
+      fun ⟨⟨⟨⟨d, u⟩, t⟩, h⟩, s⟩ => ⟨d, u, t, h, s⟩
+  let LS : Finset Label := (MS ×ˢ MS).image fun p t => cond t p.2 p.1
+  let PS : Finset (Port (ℕ ⊕ Label)) :=
+    ((range b).image fun l => (.inl l, true)) ∪ ((LS ×ˢ univ).image fun p => (.inr p.1, p.2))
+  let PS' : Finset (Option (Port (ℕ ⊕ Label))) := insert none (PS.image some)
+  let U : Finset (List (Port (ℕ ⊕ Label))) :=
+    ((PS' ×ˢ PS') ×ˢ PS').image fun ⟨⟨a, b⟩, c⟩ => a.toList ++ b.toList ++ c.toList
+  let N : Finset (List (Port (ℕ ⊕ Label))) := U.filter (Valid b B)
+  have hmem : ∀ v, v ∈ N ↔ Valid b B v := fun v => by
+    refine ⟨fun h => (mem_filter.1 h).2, fun hv => mem_filter.2 ⟨?_, hv⟩⟩
+    obtain ⟨hlen, ν, hν, hP⟩ := hv
+    have hMS : ∀ m : Mark, m.Small b B → m ∈ MS := fun ⟨d, u, t, h, s⟩ ⟨hd, ht, hh, hs⟩ =>
+      mem_image.2 ⟨⟨⟨⟨⟨d, u⟩, t⟩, h⟩, s⟩, by simp [hd, ht, hh, hs], rfl⟩
+    have hPS : ∀ d ∈ v, d ∈ PS := by
+      rintro ⟨l | α, s⟩ hd
+      · obtain ⟨rfl, hl, _⟩ := hP.2.2.1 l s hd
+        exact mem_union_left _ (mem_image.2 ⟨l, mem_range.2 hl, rfl⟩)
+      · have ⟨h1, h2⟩ := hP.2.2.2.2 (.inr α, s) hd
+        have h2 := h2 rfl
+        rw [hν (.inr α, s) rfl] at h1
+        rw [hν (mate (.inr α, s)) rfl] at h2
+        have hsm : ∀ t, (α t).Small b B := fun t => by cases s <;> cases t <;> first | exact h1 | exact h2
+        have hα : α ∈ LS := mem_image.2 ⟨(α false, α true),
+          mem_product.2 ⟨hMS _ (hsm false), hMS _ (hsm true)⟩, funext fun t => by cases t <;> rfl⟩
+        exact mem_union_right _ (mem_image.2 ⟨(α, s), mem_product.2 ⟨hα, mem_univ _⟩, rfl⟩)
+    have hnone : (none : Option (Port (ℕ ⊕ Label))) ∈ PS' := mem_insert_self ..
+    have hsome : ∀ d ∈ v, some d ∈ PS' := fun d hd => mem_insert_of_mem (mem_image_of_mem some (hPS d hd))
+    have hmk : ∀ a ∈ PS', ∀ b ∈ PS', ∀ c ∈ PS', a.toList ++ b.toList ++ c.toList ∈ U :=
+      fun a ha b hb c hc => mem_image.2 ⟨⟨⟨a, b⟩, c⟩, mem_product.2 ⟨mem_product.2 ⟨ha, hb⟩, hc⟩, rfl⟩
+    match v, hlen, hsome with
+    | [], _, _ => exact hmk _ hnone _ hnone _ hnone
+    | [x], _, hs => exact hmk _ (hs x (by simp)) _ hnone _ hnone
+    | [x, y], _, hs => exact hmk _ (hs x (by simp)) _ (hs y (by simp)) _ hnone
+    | [x, y, z], _, hs => exact hmk _ (hs x (by simp)) _ (hs y (by simp)) _ (hs z (by simp))
+    | _ :: _ :: _ :: _ :: _, hlen, _ => simp at hlen; omega
+  have hN_card : N.card ≤ (M + b + 1) ^ 54 := by
+    have hB : B ≤ (M + b + 1) ^ 2 := by dsimp [B]; split_ifs <;> nlinarith
+    have hMS_c : MS.card ≤ B * 2 * B * B * b := card_image_le.trans (by simp [card_product])
+    have hLS_c : LS.card ≤ MS.card * MS.card := card_image_le.trans (by simp [card_product])
+    have hPS'_c : PS'.card ≤ b + LS.card * 2 + 1 :=
+      (card_insert_le _ _).trans <| Nat.add_le_add_right (card_image_le.trans <|
+        (card_union_le _ _).trans <| Nat.add_le_add
+          (card_image_le.trans (by simp)) (card_image_le.trans (by simp [card_product]))) 1
+    have hU_c : N.card ≤ PS'.card * PS'.card * PS'.card :=
+      (card_filter_le _ _).trans (card_image_le.trans (by simp [card_product]))
+    generalize hX : M + b + 1 = X at hB ⊢; generalize B = n at hMS_c hB
+    have hX2 : 2 ≤ X := by omega
+    have h1 : MS.card ≤ X ^ 8 :=
+      (hMS_c.trans (le_of_eq (by ring : n * 2 * n * n * b = 2 * n ^ 3 * b))).trans <|
+        (show 2 * n ^ 3 * b ≤ X * (X ^ 2) ^ 3 * X by gcongr; omega).trans (le_of_eq (by ring))
+    have h2 : LS.card ≤ X ^ 16 := (hLS_c.trans (Nat.mul_le_mul h1 h1)).trans (le_of_eq (by ring))
+    have h3 : PS'.card ≤ X ^ 18 := calc
+      PS'.card ≤ b + 1 + 2 * LS.card := by omega
+      _ ≤ X ^ 17 + X * X ^ 16 :=
+        Nat.add_le_add ((show b + 1 ≤ X by omega).trans (Nat.le_self_pow (by norm_num) X)) (by gcongr)
+      _ ≤ X * X ^ 17 := by rw [show X ^ 17 + X * X ^ 16 = 2 * X ^ 17 by ring]; gcongr
+      _ = X ^ 18 := by ring
+    exact hU_c.trans ((Nat.mul_le_mul (Nat.mul_le_mul h3 h3) h3).trans (le_of_eq (by ring)))
+  refine ⟨Label, N, hN_card, ?_, ?_, ?_, ?_⟩
+  · intro v hv
+    obtain ⟨hlen, _, _, hP⟩ := (hmem v).1 hv
+    exact ⟨hlen, fun l hl => by simpa using (hP.2.2.1 l false hl).1⟩
+  · intro G hG hp
+    obtain ⟨_, hcard, hdisc⟩ := sound hb (fun v hv => ((hmem v).1 (hG v hv)).2) hp
+    exact ⟨hcard.trans (by dsimp [B]; split_ifs <;> omega), hdisc⟩
+  · exact fun ls G hG hp h0 => tight (fun v hv => ((hmem v).1 (hG v hv)).2) hp h0
+  · intro E G D hM hdeg
+    have hS : Simple b G := Simple.of_paired hb D.paired D.nodup D.legs
+    have hports : (allPorts G).card < B := by
+      obtain ⟨v, hv, _⟩ := mem_allPorts.1 (hS.2.2.2.2 ⟨rfl, hb⟩)
+      have hpos : 0 < G.card := Multiset.card_pos_iff_exists_mem.2 ⟨v, hv⟩
+      have h3 : (allPorts G).card ≤ 3 * G.card := by
+        rw [allPorts, Multiset.card_bind, mul_comm]
+        simp only [Function.comp_def, Multiset.coe_card]
+        simpa using (G.map List.length).sum_le_card_nsmul 3 fun n hn => by
+          obtain ⟨w, hw, rfl⟩ := Multiset.mem_map.1 hn; exact hdeg w hw
+      dsimp [B]; split_ifs <;> omega
+    obtain ⟨μ, hP⟩ := exists_certificate hb D hports
+    let f : E → Label := fun e s => μ (.inr e, s)
+    let ν₀ : Port (ℕ ⊕ Label) → Mark := fun d => d.1.elim (fun l => μ (.inl l, d.2)) (fun α => α d.2)
+    refine ⟨f, fun v hv => (hmem _).2 ⟨by simpa [rename] using hdeg v hv, ν₀,
+      fun d he => by obtain ⟨_ | _, _⟩ := d; exact absurd he (by simp [Edged]); rfl,
+      (passes_relabel f (μ := μ) (μ' := ν₀) fun d _ => by obtain ⟨_ | _, _⟩ := d <;> rfl).2 (hP v hv)⟩, ?_⟩
+    intro f' hf'
+    let ν (v : List (Port (ℕ ⊕ E))) := if hv : v ∈ G then ((hmem _).1 (hf' v hv)).2.choose else edgeMark
+    let μ' (d : Port (ℕ ⊕ E)) := d.1.elim (fun _ => ν (vx G d) (relabel f' d)) (fun e => f' e d.2)
+    have hP' : ∀ v ∈ G, Passes b B μ' v := fun v hv => by
+      have hloc := ((hmem _).1 (hf' v hv)).2.choose_spec
+      have hνv : ν v = ((hmem _).1 (hf' v hv)).2.choose := dif_pos hv
+      refine (passes_relabel f' (μ := μ') (μ' := ν v) ?_).1 (hνv ▸ hloc.2)
+      rintro ⟨l | e, s⟩ hde
+      · simp [μ', vx_eq hS hv (hde.resolve_right (by simp [Edged]))]
+      · exact hνv ▸ hloc.1 (.inr (f' e), s) rfl
+    have heq := unique_passes hS hP hP'
+    intro v hv
+    refine List.map_congr_left fun d hd => ?_
+    obtain ⟨l | e, s⟩ := d
+    · rfl
+    · have h1 := heq (.inr e, s) (mem_ports hv hd)
+      have h2 := heq (.inr e, !s) (hS.2.2.1 (mem_ports hv hd) rfl)
+      have hfe : f' e = f e := funext fun t => by
+        cases s <;> cases t <;> first | simpa [μ', f] using h1 | simpa [μ', f] using h2
+      simp [hfe]
 
 end GaussianFoundations.Seed
