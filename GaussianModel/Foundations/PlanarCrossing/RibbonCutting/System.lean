@@ -385,7 +385,48 @@ lemma sq_le : F.h * 2 + 3 ≤ F.h ^ 2 ∧ F.h ^ 2 * 20 ≤ F.h ^ 4 := by
   rw [show F.h ^ 4 = F.h ^ 2 * F.h ^ 2 by ring]
   exact ⟨by nlinarith, Nat.mul_le_mul_left _ (by nlinarith)⟩
 
-lemma place_le (i j : ℕ) : F.place i j ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ F.kind i j < 4 := by sorry
+lemma place_le (i j : ℕ) : F.place i j ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ F.kind i j < 4 := by
+  unfold place kind
+  cases hget : (F.raw i)[j]? with
+  | none =>
+    simp
+  | some d =>
+    have hd : d ∈ F.raw i := List.mem_of_getElem? hget
+    rcases d with ⟨w, s⟩
+    cases w with
+    | inl p =>
+      rcases p with ⟨k, y⟩
+      simp only [raw] at hd
+      split_ifs at hd with hi
+      · have hky := (F.tile ⟨i, hi⟩).2 k y s hd
+        simp only [Option.elim_some, Sum.elim_inl]
+        omega
+      · simp at hd
+    | inr e =>
+      simp only [Option.elim_some, Sum.elim_inr]
+      have hwords : F.words.length ≤ 2 ^ F.h * 3 := by
+        have hsum : ((List.range F.size).map fun m => (F.raw m).length).sum ≤ F.size * 3 := by
+          calc
+            ((List.range F.size).map fun m => (F.raw m).length).sum
+                ≤ ((List.range F.size).map fun m => (F.raw m).length).length * 3 := by
+                  simpa [nsmul_eq_mul] using
+                    List.sum_le_card_nsmul ((List.range F.size).map fun m => (F.raw m).length) 3
+                      (by
+                        intro x hx
+                        rcases List.mem_map.1 hx with ⟨m, _, rfl⟩
+                        exact F.length_raw_le_three m)
+            _ = F.size * 3 := by simp
+        calc
+          F.words.length = ((List.range F.size).map fun m => (F.raw m).length).sum := by
+            simp [words, List.length_flatMap]
+          _ ≤ F.size * 3 := hsum
+          _ ≤ 2 ^ F.n * 3 := Nat.mul_le_mul_right 3 F.size_le
+          _ ≤ 2 ^ F.h * 3 := Nat.mul_le_mul_right 3 (Nat.pow_le_pow_right (by omega) F.n_le)
+      have hedge : F.edge e ≤ 2 ^ F.h * 3 := by
+        unfold edge List.idxOf
+        exact List.findIdx_le_length.trans hwords
+      have hs : s.toNat ≤ 1 := by cases s <;> decide
+      omega
 
 lemma port_lt (y j : ℕ) : F.port y j < 2 ^ F.h ^ 4 := by sorry
 
