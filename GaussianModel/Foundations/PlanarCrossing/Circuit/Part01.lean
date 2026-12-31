@@ -39,7 +39,40 @@ lemma Has.input (h : Has n inp D s A) {g} (hg : g ∈ inp) : Has n inp D (s + 1)
 
 lemma Has.gate (h : Has n inp D s A) (args : List (Ω → Prop)) (ha : ∀ Q ∈ args, Q ∈ A) (hn : args.length ≤ n)
     (hP : ∀ ω ∈ D, ∀ ω' ∈ D, (∀ Q ∈ args, (Q ω ↔ Q ω')) → P ω → P ω') : Has n inp D (s + 1) (insert P A) := by
-  sorry
+  obtain ⟨l, hl, hl', hA⟩ := h
+  let gateOf : {Q // Q ∈ args} → (Ω → Bool) := fun q => Classical.choose (hA q.1 (ha q.1 q.2))
+  have hgate_mem : ∀ q, gateOf q ∈ l := fun q => (Classical.choose_spec (hA q.1 (ha q.1 q.2))).1
+  have hgate_iff : ∀ R (hR : R ∈ args), ∀ ω ∈ D, (gateOf ⟨R, hR⟩ ω = true ↔ R ω) :=
+    fun R hR => (Classical.choose_spec (hA R (ha R hR))).2
+  let gs : List (Ω → Bool) := args.attach.map gateOf
+  let f : Ω → Bool := fun ω => decide (∃ ω₀ ∈ D, (∀ g ∈ gs, g ω₀ = g ω) ∧ P ω₀)
+  have hgs_sub : gs ⊆ l := by
+    intro g hg
+    obtain ⟨q, -, rfl⟩ := List.mem_map.mp hg
+    exact hgate_mem q
+  have hgs_len : gs.length ≤ n := by
+    simpa [gs] using hn
+  have hf_dep : ∀ ω ω', (∀ g ∈ gs, g ω = g ω') → f ω = f ω' := by
+    intro ω ω' hω
+    simp only [f, decide_eq_decide]
+    constructor
+    · rintro ⟨ω₀, hω₀, hagree, hP₀⟩
+      exact ⟨ω₀, hω₀, fun g hg => (hagree g hg).trans (hω g hg), hP₀⟩
+    · rintro ⟨ω₀, hω₀, hagree, hP₀⟩
+      exact ⟨ω₀, hω₀, fun g hg => (hagree g hg).trans (hω g hg).symm, hP₀⟩
+  refine ⟨f :: l, .gate gs hgs_sub hgs_len hf_dep hl, by simpa using hl', ?_⟩
+  rintro Q (rfl | hQ)
+  · refine ⟨f, List.mem_cons_self, fun ω hω => ?_⟩
+    simp only [f, decide_eq_true_eq]
+    constructor
+    · rintro ⟨ω₀, hω₀, hagree, hP₀⟩
+      refine hP ω₀ hω₀ ω hω (fun R hR => ?_) hP₀
+      have hg : gateOf ⟨R, hR⟩ ∈ gs := List.mem_map.mpr ⟨⟨R, hR⟩, List.mem_attach _ _, rfl⟩
+      rw [← hgate_iff R hR ω₀ hω₀, ← hgate_iff R hR ω hω, hagree _ hg]
+    · intro hPω
+      exact ⟨ω, hω, fun _ _ => rfl, hPω⟩
+  · obtain ⟨g, hg, hiff⟩ := hA Q hQ
+    exact ⟨g, List.mem_cons_of_mem f hg, hiff⟩
 
 lemma Has.subst {inp' : Set (Ω' → Bool)} {D' : Set Ω'} {B : Set (Ω' → Prop)} (h : Has n inp D s A)
     (h' : Has n' inp' D' s' B) (hn : n' ≤ n) (φ : Ω → Ω') (hφ : ∀ ω ∈ D, φ ω ∈ D')
