@@ -131,7 +131,17 @@ def comap (f : Mat ι κ) (X : L.Sub κ) : L.Sub ι := ⟨X.1.comap f.app, L.com
 @[simp] theorem mem_comap {f : Mat ι κ} {X : L.Sub κ} {x} : x ∈ X.comap f ↔ f.app x ∈ X := .rfl
 
 private theorem sup_addSubgroup_eq_map (X Y : AddSubgroup (ι → M)) :
-    X ⊔ Y = (X.comap Mat.fst.app ⊓ Y.comap Mat.snd.app).map (Mat.fst + Mat.snd).app := by sorry
+    X ⊔ Y = (X.comap Mat.fst.app ⊓ Y.comap Mat.snd.app).map (Mat.fst + Mat.snd).app := by
+  ext x
+  rw [AddSubgroup.mem_sup, AddSubgroup.mem_map]
+  constructor
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    refine ⟨Sum.elim a b, ⟨?_, ?_⟩, ?_⟩
+    · simpa [Mat.fst] using ha
+    · simpa [Mat.snd] using hb
+    · simp [Mat.fst, Mat.snd]
+  · rintro ⟨z, ⟨hz₁, hz₂⟩, rfl⟩
+    exact ⟨Mat.fst.app z, hz₁, Mat.snd.app z, hz₂, (Mat.add_app _ _ z).symm⟩
 
 instance : Lattice (L.Sub ι) where
   inf X Y := ⟨X.1 ⊓ Y.1, L.inf X.2 Y.2⟩
