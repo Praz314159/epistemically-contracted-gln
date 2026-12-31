@@ -888,10 +888,150 @@ lemma IsPar.easy (hP : IsPar h n P) (f : I → ℕ) (K : ℕ) (hf : ∀ p, f p �
   .fixed (hP.1.comp f) (((hP.short_h.pow K).1.add (.const 1)).of_le fun ω =>
     Nat.size_le.2 ((hf _).trans_lt (Nat.pow_lt_pow_right one_lt_two (Nat.lt_succ_self _))))
 
+private lemma has_high_bits_zero {n₀ s : ℕ} {D : Set Ω} {f : ℕ} (hf : 2 ≤ f)
+    (hbits : Has f inp D s (bits a)) (m : ℕ) :
+    Has f inp D (s + 1 + m) (insert (fun ω => ∀ i < m, (a ω).testBit (n₀ + i) = false) (bits a)) := by
+  induction m with
+  | zero =>
+    exact hbits.gate (P := fun ω => ∀ i < 0, (a ω).testBit (n₀ + i) = false) [] (by simp) (by simp) (by simp)
+  | succ m ih =>
+    have hstep := ih.gate
+      (P := fun ω => ∀ i < m + 1, (a ω).testBit (n₀ + i) = false)
+      [fun ω => ∀ i < m, (a ω).testBit (n₀ + i) = false, fun ω => (a ω).testBit (n₀ + m) = true]
+      (by
+        intro R hR
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+        rcases hR with rfl | rfl
+        · exact Set.mem_insert _ _
+        · exact Set.mem_insert_of_mem _ ⟨n₀ + m, rfl⟩)
+      hf
+      (by
+        intro ω _ ω' _ he hQm i hi
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+        · exact (he (fun ω => ∀ j < m, (a ω).testBit (n₀ + j) = false) (by simp)).mp
+            (fun j hj => hQm j (Nat.lt_succ_of_lt hj)) i hi
+        · refine Bool.eq_false_iff.mpr fun htrue => ?_
+          have htrue' := (he (fun ω => (a ω).testBit (n₀ + i) = true) (by simp)).mpr htrue
+          have hfalse := hQm i (Nat.lt_succ_self i)
+          rw [hfalse] at htrue'
+          exact Bool.false_ne_true htrue')
+    exact hstep.subset le_rfl fun R hR => by
+      rcases hR with rfl | hR
+      · exact Set.mem_insert _ _
+      · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ hR)
+
+private lemma test_of_fixed_bound (hP : IsPar h n P) {G : Ω → ℕ → Prop} (ha : Easy a)
+    (hG : Fixed G) (h0 : ∀ ω x, G ω x → x < 2 ^ n (P ω)) :
+    Test fun ω => G ω (a ω) := by
+  obtain ⟨Ka, hKa⟩ := ha.1
+  obtain ⟨Kb, hKb⟩ := ha.2
+  refine ⟨Ka + Kb + 3, fun ω₀ L hL => ?_⟩
+  have h2 : 2 ≤ L := (two_le_size ω₀).trans hL
+  let N : ℕ := L ^ Ka
+  let n₀ : ℕ := n (P ω₀)
+  have ha_high : ∀ ω ∈ dom ω₀ L, ∀ i, N ≤ i → (a ω).testBit i = false := fun ω hω i hi =>
+    Bool.eq_false_iff.mpr fun h =>
+      (Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)).not_ge
+        (((hKa ω).trans (Nat.pow_le_pow_left hω.2 Ka)).trans hi)
+  let Q : Ω → Prop := fun ω => ∀ i < N - n₀, (a ω).testBit (n₀ + i) = false
+  have hQ : Has (fan ω₀) inp (dom ω₀ L) (L ^ Kb + 1 + (N - n₀)) (insert Q (bits a)) :=
+    has_high_bits_zero (two_le_fan ω₀) (hKb ω₀ L hL) (N - n₀)
+  have hQ_iff : ∀ ω ∈ dom ω₀ L, Q ω ↔ a ω < 2 ^ n₀ := by
+    intro ω hω
+    refine ⟨fun hq => Nat.lt_pow_two_of_testBit _ fun k hk => ?_, fun hlt i _ => ?_⟩
+    · by_cases hkN : k < N
+      · simpa [Nat.add_sub_of_le hk] using hq (k - n₀) (by omega)
+      · exact ha_high ω hω k (by omega)
+    · refine Bool.eq_false_iff.mpr fun htrue => ?_
+      have hge := (Nat.pow_le_pow_right (by omega) (Nat.le_add_right n₀ i)).trans
+        (Nat.ge_two_pow_of_testBit htrue)
+      omega
+  let P_tbl : Ω → Prop := fun ω => G ω₀ (a ω % 2 ^ n₀)
+  let args : List (Ω → Prop) := (List.range (min n₀ N)).map fun i ω => (a ω).testBit i = true
+  have htbl := hQ.gate (P := P_tbl) args
+    (by
+      intro R hR
+      obtain ⟨i, -, rfl⟩ := List.mem_map.mp hR
+      exact Set.mem_insert_of_mem _ ⟨i, rfl⟩)
+    (by
+      simp only [args, List.length_map, List.length_range]
+      exact (min_le_left n₀ N).trans (hP.2.2 ω₀))
+    (by
+      intro ω hω ω' hω' he hPtbl
+      have hmod : a ω % 2 ^ n₀ = a ω' % 2 ^ n₀ := Nat.eq_of_testBit_eq fun i => by
+        rw [Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow]
+        by_cases hi : i < n₀
+        · by_cases hiN : i < N
+          · have hmem : (fun ω => (a ω).testBit i = true) ∈ args :=
+              List.mem_map.mpr ⟨i, List.mem_range.mpr (lt_min hi hiN), rfl⟩
+            simp [hi, Bool.eq_iff_iff.mpr (he _ hmem)]
+          · simp [hi, ha_high ω hω i (by omega), ha_high ω' hω' i (by omega)]
+        · simp [hi]
+      simpa [P_tbl, hmod] using hPtbl)
+  have hG_iff : ∀ ω ∈ dom ω₀ L, G ω (a ω) ↔ Q ω ∧ P_tbl ω := by
+    intro ω hω
+    have hPeq : P ω = P ω₀ := hP.1 ω₀ ω hω.1
+    have hGeq : G ω = G ω₀ := hG ω₀ ω hω.1
+    rw [hQ_iff ω hω]
+    refine ⟨fun hGa => ?_, fun ⟨hlt, hPtbl⟩ => by simpa [P_tbl, Nat.mod_eq_of_lt hlt, hGeq] using hPtbl⟩
+    have hlt : a ω < 2 ^ n₀ := by simpa [n₀, hPeq] using h0 ω (a ω) hGa
+    exact ⟨hlt, by simpa [P_tbl, Nat.mod_eq_of_lt hlt, hGeq] using hGa⟩
+  have hfinal := htbl.gate (P := fun ω => G ω (a ω)) [Q, P_tbl] (by simp) (two_le_fan ω₀)
+    (fun ω hω ω' hω' he hGa => by
+      rw [hG_iff ω' hω']
+      obtain ⟨hq, ht⟩ := (hG_iff ω hω).mp hGa
+      exact ⟨(he Q (by simp)).mp hq, (he P_tbl (by simp)).mp ht⟩)
+  have hbound : L ^ Kb + 1 + (N - n₀) + 1 + 1 ≤ L ^ (Ka + Kb + 3) := by
+    have h1 : 1 ≤ L ^ (Ka + Kb) := Nat.one_le_pow _ _ (by omega)
+    have hKa_le : L ^ Ka ≤ L ^ (Ka + Kb) := Nat.pow_le_pow_right (by omega) (Nat.le_add_right _ _)
+    have hKb_le : L ^ Kb ≤ L ^ (Ka + Kb) := Nat.pow_le_pow_right (by omega) (Nat.le_add_left _ _)
+    have h8 : 8 ≤ L ^ 3 := by simpa using Nat.pow_le_pow_left h2 3
+    calc
+      L ^ Kb + 1 + (N - n₀) + 1 + 1 ≤ L ^ Kb + L ^ Ka + 3 := by omega
+      _ ≤ 8 * L ^ (Ka + Kb) := by omega
+      _ ≤ L ^ 3 * L ^ (Ka + Kb) := Nat.mul_le_mul_right _ h8
+      _ = L ^ (Ka + Kb + 3) := by rw [← pow_add, add_comm 3]
+  exact hfinal.subset hbound (by simp)
+
 lemma IsPar.table (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ) (K : ℕ) (hF : ∀ p a j, F p a j ≤ 2 ^ h p ^ K)
     (h0 : ∀ p a j, F p a j ≠ 0 → a < 2 ^ n p ∧ j ≤ h p ^ K) (ha : Easy a) (hb : Easy b) :
     Easy fun ω => F (P ω) (a ω) (b ω) := by
-  sorry
+  have hK : Short fun ω => h (P ω) ^ K := hP.short (fun p => h p ^ K) K fun _ => le_rfl
+  let π : (Ω × ℕ) × ℕ → Ω := Prod.fst ∘ Prod.fst
+  have hπ : Proj π := Proj.fst.comp Proj.fst
+  have hG_fixed : Fixed fun y : (Ω × ℕ) × ℕ => fun x => (F (P (π y)) x y.2).testBit y.1.2 = true := by
+    intro y₀ y e
+    funext x
+    dsimp only
+    have hPeq : P (π y) = P (π y₀) := hP.1 _ _ e.1.1
+    rw [hPeq, e.1.2, e.2]
+  have hG_lt : ∀ (y : (Ω × ℕ) × ℕ) x,
+      (F (P (π y)) x y.2).testBit y.1.2 = true → x < 2 ^ n (P (π y)) := by
+    intro y x hbit
+    have hne : F (P (π y)) x y.2 ≠ 0 := by
+      intro hzero
+      simp [hzero] at hbit
+    exact (h0 _ _ _ hne).1
+  have hbit : Test fun y : (Ω × ℕ) × ℕ => (F (P (π y)) (a (π y)) y.2).testBit y.1.2 = true :=
+    test_of_fixed_bound (hP.weaken hπ) (ha.weaken hπ) hG_fixed hG_lt
+  have heq : Test fun y : (Ω × ℕ) × ℕ => y.2 = b (π y) :=
+    Test.eq Short.idx.2 (hb.weaken hπ)
+  have hT : Test fun x : Ω × ℕ =>
+      ∃ j, j ≤ h (P x.1) ^ K ∧ j = b x.1 ∧ (F (P x.1) (a x.1) j).testBit x.2 = true :=
+    Test.exists_le (hK.weaken .fst) (heq.binary And hbit)
+  refine Easy.of_bits hT (hK.1.add (.const 1)) (fun ω k => ?_) (fun ω k h => ?_)
+  · constructor
+    · intro hk
+      have hne : F (P ω) (a ω) (b ω) ≠ 0 := by
+        intro hzero
+        simp [hzero] at hk
+      exact ⟨b ω, (h0 _ _ _ hne).2, rfl, hk⟩
+    · rintro ⟨j, -, rfl, hk⟩
+      exact hk
+  · rcases h with ⟨j, -, -, hk⟩
+    have hle : 2 ^ k ≤ 2 ^ h (P ω) ^ K := (Nat.ge_two_pow_of_testBit hk).trans (hF _ _ _)
+    have hk_le : k ≤ h (P ω) ^ K := (Nat.pow_le_pow_iff_right one_lt_two).mp hle
+    omega
 
 lemma IsPar.call (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ → ℕ) {K : ℕ} (hF : ∀ p, Fast (h p) (n p) K (F p))
     (ha : Easy a) (hb : Easy b) (hc : Easy c) : Easy fun ω => F (P ω) (a ω) (b ω) (c ω) := by
