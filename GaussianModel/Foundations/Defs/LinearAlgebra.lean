@@ -226,7 +226,17 @@ theorem map_inf_comap (f : Mat ι κ) (X : L.Sub ι) (Y : L.Sub κ) : (X ⊓ Y.c
   · rintro ⟨x, ⟨hx, hy⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, hy⟩
   · rintro ⟨⟨x, hx, rfl⟩, hy⟩; exact ⟨x, ⟨hx, hy⟩, rfl⟩
 
-theorem comap_map (f : Mat ι κ) (X : L.Sub ι) : (X.map f).comap f = X ⊔ ker f := by sorry
+theorem comap_map (f : Mat ι κ) (X : L.Sub ι) : (X.map f).comap f = X ⊔ ker f := by
+  ext x
+  rw [mem_comap, mem_map, mem_sup]
+  constructor
+  · rintro ⟨a, ha, hfa⟩
+    refine ⟨a, ha, x - a, ?_, add_sub_cancel a x⟩
+    simp [ker, map_sub, hfa]
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    refine ⟨a, ha, ?_⟩
+    have hfb : f.app b = 0 := hb
+    simp [map_add, hfb]
 
 theorem sup_eq_map (X Y : L.Sub ι) : X ⊔ Y = (X.prod Y).map (.fst + .snd) :=
   ext fun x => SetLike.ext_iff.1 (sup_addSubgroup_eq_map X.1 Y.1) x
