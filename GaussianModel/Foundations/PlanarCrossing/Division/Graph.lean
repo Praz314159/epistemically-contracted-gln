@@ -933,9 +933,199 @@ lemma exists_pair_chain (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} 
   exact hcancel ..
 
 /-- Elementary `ZMod 2` fiber-counting Euler bound: `2 ^ #P ≤ 2 ^ (#T + γ + #B)` with `3 * #B ≤ 2 * #P`. -/
+private lemma three_support (h : OnSurface ports G ls γ) {c : ℕ → ℕ} {cl : Port (L ⊕ E) → ℕ}
+    (hcl : ∀ v ∈ G, ∀ x ∈ ports v, cl x = c v) {P : Finset (ℕ × ℕ)} (hPlt : ∀ p ∈ P, p.1 < p.2)
+    {d : P → Port (L ⊕ E)} (hd : ∀ p, d p ∈ allPorts (G.val.map ports))
+    (hmd : ∀ p, mate (d p) ∈ allPorts (G.val.map ports))
+    (hcld : ∀ p, cl (d p) = p.1.1) (hclmd : ∀ p, cl (mate (d p)) = p.1.2)
+    {φ : Port (L ⊕ E) → ZMod 2} (hφt : ∀ v ∈ G, ∃ a, Turns φ a (ports v) a)
+    (hφe : ∀ x ∈ allPorts (G.val.map ports),
+      ¬ (mate x ∈ allPorts (G.val.map ports) ∧ cl (mate x) = cl x) →
+      (∀ p : P, x.1 ≠ (d p).1) → φ x = φ (mate x))
+    {p : P} (hp : φ (d p) ≠ φ (mate (d p))) :
+    3 ≤ #{i : P × Bool | φ (if i.2 then mate (d i.1) else d i.1) ≠ 0} := by
+  have hfst : ∀ {x y : Port (L ⊕ E)}, x.1 = y.1 → x = y ∨ x = mate y := by
+    rintro ⟨_, _ | _⟩ ⟨_, _ | _⟩ hxy <;> simp_all [mate]
+  have hstep : ∀ {x}, (x = d p ∨ x = mate (d p)) → x ∈ allPorts (G.val.map ports) →
+      φ x ≠ φ (mate x) → cl (mate x) ≠ cl x →
+      ∃ q : P, q ≠ p ∧ (cl x = q.1.1 ∨ cl x = q.1.2) ∧ φ (d q) ≠ φ (mate (d q)) := by
+    intro x hxp hx hφx hclx
+    obtain ⟨x', hx', hx'ne, hcl', hφ', hni'⟩ := another_port h hφt hcl hx hφx hclx
+    have ⟨q, hq⟩ : ∃ q : P, x'.1 = (d q).1 :=
+      by_contra fun hall => hφ' (hφe x' hx' hni' fun q heq => hall ⟨q, heq⟩)
+    rcases hfst hq with rfl | rfl
+    · refine ⟨q, fun hqp => ?_, Or.inl (hcl'.symm.trans (hcld q)), hφ'⟩
+      subst hqp; rcases hxp with rfl | rfl
+      · exact hx'ne rfl
+      · exact hclx (by simpa using hcl')
+    · refine ⟨q, fun hqp => ?_, Or.inr (hcl'.symm.trans (hclmd q)), by simpa using hφ'.symm⟩
+      subst hqp; rcases hxp with rfl | rfl
+      · exact hclx hcl'
+      · exact hx'ne rfl
+  have hplt := hPlt p.1 p.2
+  obtain ⟨q₁, hq₁p, hq₁cl, hq₁φ⟩ := hstep (Or.inl rfl) (hd p) hp (by rw [hcld, hclmd]; omega)
+  obtain ⟨q₂, hq₂p, hq₂cl, hq₂φ⟩ :=
+    hstep (Or.inr rfl) (hmd p) (by simpa using hp.symm) (by rw [mate_mate, hcld, hclmd]; omega)
+  have hq₁₂ : q₁ ≠ q₂ := by
+    rintro rfl; rw [hcld] at hq₁cl; rw [hclmd] at hq₂cl
+    have := hPlt q₁.1 q₁.2
+    exact hq₁p (Subtype.ext (Prod.ext (by omega) (by omega)))
+  calc 3 = #({p, q₁, q₂} : Finset P) := by simp [hq₁p.symm, hq₂p.symm, hq₁₂]
+    _ ≤ #{i : P × Bool | φ (if i.2 then mate (d i.1) else d i.1) ≠ 0} :=
+      card_le_card_of_surjOn Prod.fst fun r hr => by
+        have hφr : φ (d r) ≠ φ (mate (d r)) := by
+          simp only [mem_coe, mem_insert, mem_singleton] at hr
+          rcases hr with rfl | rfl | rfl <;> assumption
+        by_cases h0 : φ (d r) = 0
+        · exact ⟨(r, true), by simp [h0 ▸ hφr.symm], rfl⟩
+        · exact ⟨(r, false), by simp [h0], rfl⟩
+
+private lemma zmod2_fiber_bound {α β : Type} [Fintype α] [Fintype β] [AddCommGroup β]
+    (hβ2 : ∀ y : β, y + y = 0) (K : (α → ZMod 2) → β) (hK : ∀ x y, K (x + y) = K x + K y)
+    (B : Finset (α → ZMod 2)) (hker : ∀ x, K x = 0 → ∃ S ⊆ B, x = ∑ b ∈ S, b) :
+    2 ^ Fintype.card α ≤ Fintype.card β * 2 ^ #B := by
+  let rep : β → (α → ZMod 2) := fun y => if hy : ∃ x, K x = y then hy.choose else 0
+  have hsurj : Function.Surjective fun z : β × B.powerset => rep z.1 + ∑ b ∈ z.2.1, b := fun x => by
+    have hex : ∃ x', K x' = K x := ⟨x, rfl⟩
+    have hrep : K (rep (K x)) = K x := by
+      rw [show rep (K x) = hex.choose from dif_pos hex]
+      exact hex.choose_spec
+    obtain ⟨S, hSB, hS⟩ := hker (x + rep (K x)) (by rw [hK, hrep, hβ2])
+    refine ⟨(K x, ⟨S, mem_powerset.2 hSB⟩), ?_⟩
+    ext i
+    change rep (K x) i + (∑ b ∈ S, b) i = x i
+    have h2 : ∀ a : ZMod 2, a + a = 0 := fun a => by fin_cases a <;> rfl
+    rw [← hS, Pi.add_apply, add_comm (x i), ← add_assoc, h2, zero_add]
+  have hle := Fintype.card_le_of_surjective _ hsurj
+  simpa only [Fintype.card_fun, Fintype.card_prod, Fintype.card_coe, ZMod.card,
+    Finset.card_powerset] using hle
+
+/-- Elementary `ZMod 2` fiber-counting Euler bound: `2 ^ #P ≤ 2 ^ (#T + γ + #B)` with `3 * #B ≤ 2 * #P`. -/
+
 theorem sparse (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} (hw : Wire ports G n)
     (c : ℕ → ℕ) (hc : Conn G n c) : Sparse G n c γ := by
-  sorry
+  intro T
+  have h11 : ∀ x : ZMod 2, x + x = 0 := fun x => by fin_cases x <;> rfl
+  have hadd0 : ∀ x y : ZMod 2, x + y = 0 ↔ x = y := fun x y =>
+    ⟨fun hxy => by rw [← add_zero x, ← h11 y, ← add_assoc, hxy, zero_add], fun hxy => hxy ▸ h11 x⟩
+  have hfst : ∀ {x y : Port (L ⊕ E)}, x.1 = y.1 → x = y ∨ x = mate y := by
+    rintro ⟨_, _ | _⟩ ⟨_, _ | _⟩ hxy <;> simp_all [mate]
+  let P : Finset (ℕ × ℕ) := (T ×ˢ T).filter fun p => p.1 < p.2 ∧ 0 < link G n c p.1 p.2
+  have hsum_eq : ∑ A ∈ T, ∑ B ∈ T, (if A ≠ B ∧ 0 < link G n c A B then 1 else 0) = 2 * #P := by
+    have hsplit : ∀ A B, (if A ≠ B ∧ 0 < link G n c A B then (1 : ℕ) else 0) =
+        (if A < B ∧ 0 < link G n c A B then 1 else 0) +
+        (if B < A ∧ 0 < link G n c B A then 1 else 0) := fun A B => by
+      rw [link_comm hw.1 c B A]; split_ifs <;> omega
+    simp_rw [hsplit, sum_add_distrib]
+    rw [sum_comm (s := T) (f := fun A B => if B < A ∧ 0 < link G n c B A then 1 else 0),
+      ← two_mul, ← sum_product', ← card_filter]
+  rw [hsum_eq]
+  let cl : Port (L ⊕ E) → ℕ := fun x => if hx : ∃ v ∈ G, x ∈ ports v then c hx.choose else 0
+  have hcl : ∀ v ∈ G, ∀ x ∈ ports v, cl x = c v := fun v hv x hx => by
+    have hex : ∃ u ∈ G, x ∈ ports u := ⟨v, hv, hx⟩
+    rw [show cl x = c hex.choose from dif_pos hex]
+    exact congrArg c (port_owner h hex.choose_spec.1 hv hex.choose_spec.2 hx)
+  choose d f hd hmd hcld hclmd hfv hfsupp using fun p : P =>
+    exists_pair_chain h hw hc hcl (mem_filter.1 p.2).2.1 (mem_filter.1 p.2).2.2
+  have hd_inj : ∀ {p q : P}, (d p).1 = (d q).1 → p = q := fun {p q} heq => by
+    have hplt := (mem_filter.1 p.2).2.1
+    have hqlt := (mem_filter.1 q.2).2.1
+    rcases hfst heq with h' | h'
+    · exact Subtype.ext (Prod.ext (by rw [← hcld p, ← hcld q, h']) (by rw [← hclmd p, ← hclmd q, h']))
+    · have h1 : p.1.1 = q.1.2 := by rw [← hcld p, h', hclmd q]
+      have h2 : p.1.2 = q.1.1 := by rw [← hclmd p, h', mate_mate, hcld q]
+      omega
+  let portOf : P × Bool → Port (L ⊕ E) := fun i => if i.2 then mate (d i.1) else d i.1
+  let Φ : Set ((P × Bool) → ZMod 2) := {ψ | ∃ φ, (∀ v ∈ G, ∃ a, Turns φ a (ports v) a) ∧
+    (∀ x ∈ allPorts (G.val.map ports), ¬ (mate x ∈ allPorts (G.val.map ports) ∧ cl (mate x) = cl x) →
+      (∀ p : P, x.1 ≠ (d p).1) → φ x = φ (mate x)) ∧ ψ = fun i => φ (portOf i)}
+  let δ : ((P × Bool) → ZMod 2) →+ (P → ZMod 2) :=
+    { toFun := fun ψ p => ψ (p, false) + ψ (p, true)
+      map_zero' := by ext p; simp
+      map_add' := fun _ _ => by ext p; simp; abel }
+  have hturns : ∀ (op : ZMod 2 → ZMod 2 → ZMod 2) {φ₁ φ₂ : Port (L ⊕ E) → ZMod 2} {a₁ a₂ b₁ b₂ l},
+      Turns φ₁ a₁ l b₁ → Turns φ₂ a₂ l b₂ → Turns (fun x => op (φ₁ x) (φ₂ x)) (op a₁ a₂) l (op b₁ b₂) := by
+    intro op φ₁ φ₂ a₁ a₂ b₁ b₂ l
+    induction l generalizing a₁ a₂ with
+    | nil => rintro rfl rfl; rfl
+    | cons _ _ ih => rintro ⟨rfl, h₁⟩ ⟨rfl, h₂⟩; exact ⟨rfl, ih h₁ h₂⟩
+  have hΦ : ∀ op : ZMod 2 → ZMod 2 → ZMod 2, ∀ ψ₁ ∈ Φ, ∀ ψ₂ ∈ Φ,
+      (fun i => op (ψ₁ i) (ψ₂ i)) ∈ Φ := by
+    rintro op _ ⟨φ₁, ht₁, he₁, rfl⟩ _ ⟨φ₂, ht₂, he₂, rfl⟩
+    refine ⟨fun x => op (φ₁ x) (φ₂ x), fun v hv => ?_, fun x hx hni hne => ?_, rfl⟩
+    · obtain ⟨a₁, ha₁⟩ := ht₁ v hv
+      obtain ⟨a₂, ha₂⟩ := ht₂ v hv
+      exact ⟨op a₁ a₂, hturns op ha₁ ha₂⟩
+    · dsimp only
+      rw [he₁ x hx hni hne, he₂ x hx hni hne]
+  have h3 : ∀ ψ ∈ Φ, δ ψ ≠ 0 → 3 ≤ #{i : P × Bool | ψ i ≠ 0} := by
+    rintro _ ⟨φ, hφt, hφe, rfl⟩ hδ
+    have ⟨p, hp⟩ : ∃ p : P, φ (d p) ≠ φ (mate (d p)) :=
+      by_contra fun hall => hδ (funext fun p => (hadd0 _ _).2 (by_contra fun hne => hall ⟨p, hne⟩))
+    exact three_support h hcl (fun _ hp => (mem_filter.1 hp).2.1) hd hmd hcld hclmd hφt hφe hp
+  obtain ⟨B, hBcard, hBspan⟩ := exists_small_span (fun m => funext fun p => h11 (m p))
+    Φ hΦ δ h3 (univ : Finset (P × Bool))
+  have hB3 : 3 * #B ≤ 2 * #P := by
+    simpa [Fintype.card_prod, Fintype.card_bool, Fintype.card_coe, mul_comm] using hBcard
+  obtain ⟨Λ, hΛ⟩ := h.2.2.2.2
+  let F : (P → ZMod 2) → (L ⊕ E → ZMod 2) := fun α w => ∑ p : P, α p * f p w
+  let bd : (P → ZMod 2) → (T → ZMod 2) := fun α t =>
+    ∑ p : P, α p * ((if t.1 = p.1.1 then 1 else 0) + (if t.1 = p.1.2 then 1 else 0))
+  let K : (P → ZMod 2) → (T → ZMod 2) × (Fin γ → ZMod 2) := fun α => (bd α, Λ (F α))
+  have hK_add : ∀ α₁ α₂, K (α₁ + α₂) = K α₁ + K α₂ := fun α₁ α₂ => by
+    have hF : F (α₁ + α₂) = F α₁ + F α₂ := funext fun w => by
+      simp only [F, Pi.add_apply, add_mul, sum_add_distrib]
+    exact Prod.ext
+      (funext fun t => by simp only [K, bd, Pi.add_apply, Prod.fst_add, add_mul, sum_add_distrib])
+      (by simp only [K, Prod.snd_add, hF, map_add])
+  have hker : ∀ α, K α = 0 → ∃ S ⊆ B, α = ∑ b ∈ S, b := by
+    intro α hK0
+    have hcyc : IsCycle (G.val.map ports) (F α) := by
+      refine ⟨fun u hu => ?_, fun x hx => ?_⟩
+      · obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.1 hu
+        have hlist : ∀ l : List (Port (L ⊕ E)),
+            (l.map fun x => F α x.1).sum = ∑ p : P, α p * (l.map fun x => f p x.1).sum := by
+          intro l
+          induction l with
+          | nil => simp
+          | cons x l ih => simp only [List.map_cons, List.sum_cons, ih, F, ← sum_add_distrib, ← mul_add]
+        rw [hlist]
+        simp_rw [hfv _ v hv]
+        by_cases hvT : v ∈ T
+        · exact congrFun (congrArg Prod.fst hK0) ⟨v, hvT⟩
+        · refine sum_eq_zero fun p _ => ?_
+          have hpT := mem_product.1 (mem_filter.1 p.2).1
+          simp [show v ≠ p.1.1 from fun e => hvT (e ▸ hpT.1),
+            show v ≠ p.1.2 from fun e => hvT (e ▸ hpT.2)]
+      · refine sum_eq_zero fun p _ => ?_
+        have hne : x.1 ≠ (d p).1 := fun heq => by
+          rcases hfst heq with rfl | rfl
+          · exact hx (hd p)
+          · exact hx (hmd p)
+        rw [hfsupp p x fun hm => hx hm.1, if_neg hne, mul_zero]
+    obtain ⟨φ, hφ_eq, hφ_turns⟩ := hΛ (F α) hcyc (congrArg Prod.snd hK0)
+    have hψΦ : (fun i => φ (portOf i)) ∈ Φ :=
+      ⟨φ, fun v hv => hφ_turns _ (Multiset.mem_map_of_mem _ hv), fun x hx hni hne =>
+        (hadd0 _ _).1 ((hφ_eq x hx).symm.trans <| sum_eq_zero fun p _ => by
+          rw [hfsupp p x fun hm => hni ⟨hm.2.1, hm.2.2⟩, if_neg (hne p), mul_zero]), rfl⟩
+    have hδα : δ (fun i => φ (portOf i)) = α := funext fun p => by
+      have hplt := (mem_filter.1 p.2).2.1
+      have hni : ¬ (d p ∈ allPorts (G.val.map ports) ∧ mate (d p) ∈ allPorts (G.val.map ports) ∧
+          cl (mate (d p)) = cl (d p)) := fun hm => by rw [hcld p, hclmd p] at hm; omega
+      change φ (d p) + φ (mate (d p)) = α p
+      rw [← hφ_eq (d p) (hd p)]
+      simp only [F, hfsupp _ (d p) hni]
+      rw [sum_eq_single p (fun q _ hqp => by
+          simp [show (d p).1 ≠ (d q).1 from fun e => hqp (hd_inj e).symm])
+        (fun h => absurd (mem_univ p) h)]
+      simp
+    simpa [hδα] using hBspan _ hψΦ fun _ _ => mem_univ _
+  have hle := zmod2_fiber_bound (fun y => Prod.ext (funext fun _ => h11 _) (funext fun _ => h11 _))
+    K hK_add B hker
+  simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, ZMod.card,
+    ← pow_add] at hle
+  have := (Nat.pow_le_pow_iff_right (by omega : 1 < 2)).1 hle
+  omega
 
 end Euler
 
