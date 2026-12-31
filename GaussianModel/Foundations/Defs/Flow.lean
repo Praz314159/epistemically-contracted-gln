@@ -97,7 +97,24 @@ theorem lie_of_real_image {V : Set Z} (hV : V ∈ 𝓝 (1 : Z))
     linarith
   simpa [hpos] using (hsub z (hS hz)).2
 
-theorem isCompact_preimage_pos {s : Set ℝ} (h : IsCompact s) : IsCompact (Z.pos ⁻¹' s) := by sorry
+theorem isCompact_preimage_pos {s : Set ℝ} (h : IsCompact s) : IsCompact (Z.pos ⁻¹' s) := by
+  have hcont : Continuous fun p : ℝ × Z => Z.real p.1 * p.2 :=
+    (LipschitzWith.of_dist_le_mul (K := 2) fun p q => by
+      have h1 : dist (Z.real p.1) (Z.real q.1) ≤ dist p q := by
+        simpa [Real.dist_eq, Prod.dist_eq] using le_max_left (dist p.1 q.1) (dist p.2 q.2)
+      have h2 : dist p.2 q.2 ≤ dist p q := by
+        simpa [Prod.dist_eq] using le_max_right (dist p.1 q.1) (dist p.2 q.2)
+      have h3 := Z.dist_mul_mul_le (Z.real p.1) p.2 (Z.real q.1) q.2
+      push_cast
+      linarith).continuous
+  have heq : Z.pos ⁻¹' s = (fun p : ℝ × Z => Z.real p.1 * p.2) '' (s ×ˢ {z | Z.pos z = 0}) := by
+    ext z
+    simp only [mem_preimage, mem_image, mem_prod, mem_setOf_eq, Prod.exists]
+    refine ⟨fun hz => ⟨Z.pos z, (Z.real (Z.pos z))⁻¹ * z, ⟨hz, by simp⟩, by simp⟩, ?_⟩
+    rintro ⟨t, k, ⟨ht, hk⟩, rfl⟩
+    simpa [hk] using ht
+  rw [heq]
+  exact (h.prod Z.isCompact_ker).image hcont
 
 theorem isCompact_setOf_pos_mem_Icc (a b : ℝ) :
     IsCompact {z | a ≤ Z.pos z ∧ Z.pos z ≤ b} :=
