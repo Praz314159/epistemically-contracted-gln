@@ -508,7 +508,87 @@ theorem sound (hb : 0 < b) (h : ∀ v ∈ G, Locally b B μ v)
     (hp : Paired (outerVertex (List.range b) ::ₘ G)) :
     (∃ ν : Port (ℕ ⊕ E) → Mark, (∀ d, Edged d → ν d = μ d) ∧ ∀ v ∈ G, Passes b B ν v) ∧
     G.card ≤ B ∧ IsDisc (List.range b) G := by
-  sorry
+  have hfl := no_false_leg h
+  obtain ⟨hpe, hpl⟩ := paired_counts hp
+  have hleg : ∀ l, (allPorts G).count (leg l) = (List.range b).count l := hpl hfl
+  let pick (v : List (Port (ℕ ⊕ E))) : Port (ℕ ⊕ E) → Mark :=
+    if hv : v ∈ G then (h v hv).choose else μ
+  let ν (d : Port (ℕ ⊕ E)) : Mark := if Edged d then μ d else pick (vx G d) d
+  have hνP : ∀ v ∈ G, Passes b B ν v := fun v hv => by
+    have hpk : pick v = (h v hv).choose := dif_pos hv
+    obtain ⟨h1, h2⟩ : (∀ d, Edged d → pick v d = μ d) ∧ Passes b B (pick v) v :=
+      hpk.symm ▸ (h v hv).choose_spec
+    have hagree : ∀ d, d ∈ v ∨ Edged d → ν (relabel id d) = pick v d := fun d hd => by
+      rw [show relabel id d = d by cases d; simp [relabel]]
+      by_cases he : Edged d
+      · simp [ν, he, h1 d he]
+      · have hdv := hd.resolve_right he
+        have hda := mem_ports hv hdv
+        have hcnt : (allPorts G).count d ≤ 1 := by
+          obtain ⟨l | _, false | true⟩ := d
+          · exact absurd hda (hfl l)
+          · exact hleg l ▸ List.nodup_iff_count_le_one.1 List.nodup_range l
+          all_goals exact absurd rfl he
+        have hvx := vertex_unique hcnt hv (vx_spec hda).1 hdv (vx_spec hda).2
+        simp [ν, he, hvx]
+    simpa [rename] using (passes_relabel id hagree).2 h2
+  have h0_cnt : (allPorts G).count (leg 0) = 1 := by
+    rw [hleg 0, List.count_eq_one_of_mem List.nodup_range (List.mem_range.2 hb)]
+  have h0_mem : leg 0 ∈ allPorts G := Multiset.count_pos.1 (by omega)
+  have ht0 : (ν (leg 0)).time = 0 := by
+    obtain ⟨v, hv, h0v⟩ := mem_allPorts.1 h0_mem
+    exact ((hνP v hv).2.2.1 0 true h0v).2.2.2.2 rfl
+  obtain ⟨p₀, hp₀, hp₀_eq⟩ := Multiset.mem_map.1 (allCorners_snd.symm ▸ h0_mem)
+  obtain ⟨C, hC⟩ := Multiset.exists_cons_of_mem hp₀
+  have hC_ne : ∀ p ∈ C, p.2 ≠ leg 0 := fun p hp hpeq => by
+    have h1 : ((p₀ ::ₘ C).map Prod.snd).count (leg 0) = 1 := by rw [← hC, allCorners_snd, h0_cnt]
+    simp only [Multiset.map_cons, hp₀_eq, Multiset.count_cons_self] at h1
+    have hpos := Multiset.count_pos.2 (Multiset.mem_map.2 ⟨p, hp, hpeq⟩)
+    omega
+  let T := (allPorts G).map fun d => (ν d).time
+  let A := C.map fun p => (ν (cross ν p.1)).time
+  have hT_fst : T = (ν (cross ν p₀.1)).time ::ₘ A := by
+    show (allPorts G).map _ = _
+    rw [← map_cross (μ := ν) hpe, ← allCorners_fst, hC]
+    simp [A, Multiset.map_map, Function.comp_def]
+  have hT_snd : T = 0 ::ₘ A.map (· + 1) := by
+    show (allPorts G).map _ = _
+    rw [← allCorners_snd, hC]
+    simp only [Multiset.map_cons, Multiset.map_map, Function.comp_def, hp₀_eq, ht0, A]
+    congr 1
+    refine Multiset.map_congr rfl fun p hp => ?_
+    obtain ⟨v, hv, hpv⟩ := Multiset.mem_bind.1 (hC ▸ Multiset.mem_cons_of_mem hp)
+    exact ((hνP v hv).2.1 p (Multiset.mem_coe.1 hpv)).1 (hC_ne p hp)
+  have hT_nd : T.Nodup := Multiset.nodup_iff_count_le_one.2 fun k => by
+    induction k with
+    | zero => rw [hT_snd, Multiset.count_cons_self, Multiset.count_eq_zero.2 (by simp)]
+    | succ k ih =>
+      have h1 : T.count (k + 1) = A.count k := by
+        rw [hT_snd, Multiset.count_cons_of_ne (Nat.succ_ne_zero k),
+          Multiset.count_map_eq_count' _ _ Nat.succ_injective]
+      have h2 : A.count k ≤ T.count k := by rw [hT_fst, Multiset.count_cons]; omega
+      omega
+  have hnd : (allPorts G).Nodup := Multiset.Nodup.of_map _ hT_nd
+  have hS : Simple b G := Simple.of_paired hb hp hnd hfl
+  have hT : ∀ v ∈ G, TreeAt ν v := fun v hv => (hνP v hv).1
+  have hcard_le : G.card ≤ B := by
+    have hlen : ∀ n ∈ G.map List.length, 1 ≤ n := fun n hn => by
+      obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.1 hn
+      rcases (hT v hv).2.2.2.2 with h0 | ⟨d, hd, _⟩
+      exacts [List.length_pos_of_mem h0, List.length_pos_of_mem hd]
+    have hsub : T.toFinset ⊆ Finset.range B := fun k hk => by
+      obtain ⟨d, hd, rfl⟩ := Multiset.mem_map.1 (Multiset.mem_toFinset.1 hk)
+      obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+      exact Finset.mem_range.2 ((hνP v hv).2.2.2.2 d hdv).1.2.1
+    calc G.card ≤ (allPorts G).card := by
+          simpa [allPorts, Function.comp_def] using Multiset.card_nsmul_le_sum hlen
+      _ = T.toFinset.card := by
+          rw [← Multiset.card_map (fun d => (ν d).time), Multiset.toFinset_card_of_nodup hT_nd]
+      _ ≤ (Finset.range B).card := Finset.card_le_card hsub
+      _ = B := Finset.card_range B
+  exact ⟨⟨ν, fun _ hd => if_pos hd, hνP⟩, hcard_le,
+    ⟨hp, hnd, hfl, tree_linked hS hT,
+      plane_of_nested hS hT (isTour_of_passes hS hνP) (nested_of_passes hS hνP)⟩⟩
 
 abbrev Label := Bool → Mark
 
