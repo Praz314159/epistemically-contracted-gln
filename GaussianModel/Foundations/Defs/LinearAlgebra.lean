@@ -709,7 +709,25 @@ theorem sup_le : φ X ⊔ φ Y ≤ φ (X ⊔ Y) := _root_.sup_le (φ.mono le_sup
   have e (L : Lin) (Q : L.Sub Unit) : Q.pow κ = (Q.right κ).reindex (Equiv.prodPUnit κ) := by ext; simp
   rw [e, e, map_reindex, map_right]
 
-@[simp] theorem map_prod (Y : L.Sub κ) : φ (X.prod Y) = (φ X).prod (φ Y) := by sorry
+@[simp] theorem map_prod (Y : L.Sub κ) : φ (X.prod Y) = (φ X).prod (φ Y) := by
+  have prod_eq_sup : ∀ {M : Lin} (A : M.Sub ι) (B : M.Sub κ),
+      A.prod B = A.map Mat.inl ⊔ B.map Mat.inr := by
+    intro M A B
+    ext z
+    rw [mem_prod, mem_sup]
+    constructor
+    · rintro ⟨hA, hB⟩
+      refine ⟨Mat.inl.app (fun i => z (.inl i)), ⟨_, hA, rfl⟩,
+        Mat.inr.app (fun k => z (.inr k)), ⟨_, hB, rfl⟩, ?_⟩
+      ext (i | k) <;> simp
+    · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
+      exact ⟨by simpa using ha, by simpa using hb⟩
+  refine le_antisymm ?_ ?_
+  · exact le_inf (φ.le_comap inf_le_left) (φ.le_comap inf_le_right)
+  · rw [prod_eq_sup (φ X) (φ Y), prod_eq_sup X Y]
+    exact _root_.sup_le
+      ((φ.map_le X Mat.inl).trans (φ.mono le_sup_left))
+      ((φ.map_le Y Mat.inr).trans (φ.mono le_sup_right))
 
 @[simp] theorem map_map (φ : Lin.Mor L L' Lin.IsHom Q) (f : Mat ι κ) (X : L.Sub ι) : φ (X.map f) = (φ X).map f := φ.homProp.1 f X
 @[simp] theorem map_comap (φ : Lin.Mor L L' Lin.IsHom Q) (f : Mat ι κ) (X : L.Sub κ) : φ (X.comap f) = (φ X).comap f := φ.homProp.2 f X
