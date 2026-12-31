@@ -638,7 +638,38 @@ lemma Easy.loop {B : Ω → ℕ} (s : Ω → ℕ → ℕ) {step : Ω → ℕ →
 
 lemma Easy.sum_range (hq : Short q) (hf : Easy fun x : Ω × ℕ => f x.1 x.2) :
     Easy fun ω => ∑ j ∈ Finset.range (q ω), f ω j := by
-  sorry
+  obtain ⟨Kq, hKq⟩ := hq.1
+  obtain ⟨Kf, hKf⟩ := hf.1
+  refine .loop (fun ω m => ∑ j ∈ Finset.range m, f ω j) (step := fun ω j s => s + f ω j) hq
+    ((Easy.const 0).congr fun _ => (Finset.sum_range_zero _).symm)
+    (fun hπ hv => hv.add (hf.weaken hπ))
+    (fun ω j _ => Finset.sum_range_succ (f ω) j)
+    (hq.1.add ⟨(Kq + 1) * Kf, fun _ => le_rfl⟩)
+    fun ω m hm => ?_
+  have h1 : 1 ≤ size ω := le_trans (by decide) (two_le_size ω)
+  have hterm : ∀ j ∈ Finset.range m, f ω j ≤ 2 ^ size ω ^ ((Kq + 1) * Kf) := by
+    intro j hj
+    have hj_le : j ≤ size ω ^ Kq := ((Finset.mem_range.mp hj).le.trans hm).trans (hKq ω)
+    have hmax : size (ω, j) ≤ size ω ^ (Kq + 1) :=
+      max_le
+        (by simpa only [pow_one] using Nat.pow_le_pow_right h1 (Nat.le_add_left 1 Kq))
+        (hj_le.trans (Nat.pow_le_pow_right h1 (Nat.le_succ Kq)))
+    have hsize : (f ω j).size ≤ size ω ^ ((Kq + 1) * Kf) := by
+      calc
+        (f ω j).size ≤ size (ω, j) ^ Kf := hKf (ω, j)
+        _ ≤ (size ω ^ (Kq + 1)) ^ Kf := Nat.pow_le_pow_left hmax Kf
+        _ = size ω ^ ((Kq + 1) * Kf) := by rw [← pow_mul]
+    exact (Nat.lt_size_self (f ω j)).le.trans (Nat.pow_le_pow_right (by decide) hsize)
+  have hsum : ∑ j ∈ Finset.range m, f ω j ≤ m * 2 ^ size ω ^ ((Kq + 1) * Kf) := by
+    calc
+      ∑ j ∈ Finset.range m, f ω j ≤ (Finset.range m).card • 2 ^ size ω ^ ((Kq + 1) * Kf) :=
+        Finset.sum_le_card_nsmul _ _ _ hterm
+      _ = m * 2 ^ size ω ^ ((Kq + 1) * Kf) := by simp
+  calc
+    ∑ j ∈ Finset.range m, f ω j ≤ m * 2 ^ size ω ^ ((Kq + 1) * Kf) := hsum
+    _ < 2 ^ q ω * 2 ^ size ω ^ ((Kq + 1) * Kf) :=
+      Nat.mul_lt_mul_of_pos_right (hm.trans_lt Nat.lt_two_pow_self) (Nat.two_pow_pos _)
+    _ = 2 ^ (q ω + size ω ^ ((Kq + 1) * Kf)) := (pow_add 2 _ _).symm
 
 lemma Short.card_filter_range {P : Ω → ℕ → Prop} {d : ∀ ω, DecidablePred (P ω)} (hq : Short q)
     (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
