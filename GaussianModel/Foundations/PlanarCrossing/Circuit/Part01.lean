@@ -634,7 +634,117 @@ lemma Easy.loop {B : Ω → ℕ} (s : Ω → ℕ → ℕ) {step : Ω → ℕ →
     (hs : ∀ ω, ∀ j < q ω, s ω (j + 1) = step ω j (s ω j))
     (hB : Tame B) (hle : ∀ ω, ∀ j ≤ q ω, s ω j < 2 ^ B ω) :
     Easy fun ω => s ω (q ω) := by
-  sorry
+  refine ⟨hB.of_le fun ω => Nat.size_le.2 (hle ω (q ω) le_rfl), ?_⟩
+  have hlt0 : Test fun x : Ω × ℕ => x.2 < q x.1 := by
+    have hlt_fix : Test fun y : (Ω × ℕ) × ℕ => y.1.2 < y.2 :=
+      Test.fixed (((Fixed.const (· < ·)).app (Fixed.snd.weaken Proj.fst)).app Fixed.snd)
+    have heq_q : Test fun y : (Ω × ℕ) × ℕ => y.2 = q y.1.1 :=
+      Test.eq Short.idx.2 (hq.2.weaken (Proj.fst.comp Proj.fst))
+    exact (Test.exists_of_tame (P := fun (x : Ω × ℕ) k => x.2 < k ∧ k = q x.1)
+      (hlt_fix.binary And heq_q) ((hq.1.weaken Proj.fst).add (.const 1))
+      (fun _ _ h => by omega)).congr fun x => by simp
+  letI : Ctx (ℕ × (Ω × ℕ)) :=
+    { same := fun x y => same x.2 y.2
+      fan := fun x => fan x.2
+      size := fun x => Max.max (size x.2) x.1.size
+      inp := (· ∘ Prod.snd) '' (inp : Set (Ω × ℕ → Bool)) ∪
+        Set.range fun k (x : ℕ × (Ω × ℕ)) => x.1.testBit k
+      two_le_fan := fun x => two_le_fan x.2
+      two_le_size := fun x => le_max_of_le_left (two_le_size x.2) }
+  have hπ : Proj (Prod.snd : ℕ × (Ω × ℕ) → Ω × ℕ) :=
+    ⟨fun _ _ h => h, fun _ => le_rfl, fun _ => le_max_left _ _, fun g hg => Or.inl ⟨g, hg, rfl⟩⟩
+  have hv : Easy (Prod.fst : ℕ × (Ω × ℕ) → ℕ) := by
+    refine ⟨⟨1, fun x => by rw [pow_one]; exact le_max_right _ _⟩, ⟨2, fun x₀ L hL => ?_⟩⟩
+    have h2 : 2 ≤ L := (two_le_size x₀).trans hL
+    have hbuild : ∀ m, Has (fan x₀) inp (dom x₀ L) (1 + m)
+        (insert (fun _ => False) ((fun k (x : ℕ × (Ω × ℕ)) => x.1.testBit k = true) '' {k | k < m})) := by
+      intro m
+      induction m with
+      | zero =>
+        refine (Has.empty.gate (P := fun _ => False) [] (by simp) (by simp) (by simp)).subset
+          (by simp) ?_
+        rintro R (rfl | ⟨k, hk, rfl⟩)
+        · exact Set.mem_insert _ _
+        · exact absurd hk (Nat.not_lt_zero k)
+      | succ m ih =>
+        refine (ih.input (g := fun x : ℕ × (Ω × ℕ) => x.1.testBit m)
+          (Or.inr ⟨m, rfl⟩)).subset (Nat.le_of_eq (by ring)) ?_
+        rintro R (rfl | ⟨k, hk, rfl⟩)
+        · exact Set.mem_insert_of_mem _ (Set.mem_insert _ _)
+        · rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+          · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨k, hk, rfl⟩)
+          · exact Set.mem_insert _ _
+    refine (hbuild L).mono (by nlinarith) ?_
+    rintro _ ⟨k, rfl⟩
+    by_cases hk : k < L
+    · exact ⟨fun x => x.1.testBit k = true, Set.mem_insert_of_mem _ ⟨k, hk, rfl⟩, fun _ _ => Iff.rfl⟩
+    · refine ⟨fun _ => False, Set.mem_insert _ _, fun x hx => ⟨False.elim, fun hbit => ?_⟩⟩
+      have hlt : k < x.1.size := Nat.lt_size.2 (Nat.ge_two_pow_of_testBit hbit)
+      have hle' : x.1.size ≤ L := (le_max_right (size x.2) x.1.size).trans hx.2
+      omega
+  let step' : ℕ × (Ω × ℕ) → ℕ := fun x => if x.2.2 < q x.2.1 then step x.2.1 x.2.2 x.1 else x.1
+  have hstep' : Easy step' := Easy.ite (hlt0.weaken hπ) (hstep hπ hv) hv
+  obtain ⟨K0, hK0⟩ := h0.2
+  obtain ⟨Kq, hKq⟩ := hq.1
+  obtain ⟨KB, hKB⟩ := hB
+  obtain ⟨Ks, hKs⟩ := hstep'.2
+  let E : ℕ := Kq + KB + 1
+  refine ⟨K0 + (Kq + E * Ks) + 1, fun ω₀ L hL => ?_⟩
+  have h2 : 2 ≤ L := (two_le_size ω₀).trans hL
+  have h1 : 1 ≤ L := by omega
+  let M : ℕ := L ^ Kq
+  let W : ℕ := L ^ KB
+  let L' : ℕ := L ^ E
+  have hLL' : L ≤ L' := by
+    simpa only [pow_one] using Nat.pow_le_pow_right h1 (show 1 ≤ E by omega)
+  have hML' : M ≤ L' := Nat.pow_le_pow_right h1 (show Kq ≤ E by omega)
+  have hWL' : W ≤ L' := Nat.pow_le_pow_right h1 (show KB ≤ E by omega)
+  let t : Ω → ℕ → ℕ := fun ω m => Nat.rec (s ω 0) (fun j acc => if j < q ω then step ω j acc else acc) m
+  have ht_eq : ∀ ω m, t ω m = s ω (Min.min m (q ω)) := by
+    intro ω m
+    induction m with
+    | zero => simp [t]
+    | succ m ih =>
+      change (if m < q ω then step ω m (t ω m) else t ω m) = s ω (Min.min (m + 1) (q ω))
+      split_ifs with hm
+      · rw [ih, Nat.min_eq_left hm.le, Nat.min_eq_left hm, hs ω m hm]
+      · rw [ih, Nat.min_eq_right (Nat.le_of_not_lt hm),
+          Nat.min_eq_right ((Nat.le_of_not_lt hm).trans (Nat.le_succ m))]
+  have ht_size : ∀ ω ∈ dom ω₀ L, ∀ m, (t ω m).size ≤ W := fun ω hω m => by
+    have hlt : t ω m < 2 ^ B ω := by
+      rw [ht_eq ω m]
+      exact hle ω (Min.min m (q ω)) (Nat.min_le_right m (q ω))
+    exact (Nat.size_le.2 hlt).trans ((hKB ω).trans (Nat.pow_le_pow_left hω.2 KB))
+  have hbuild : ∀ m ≤ M, Has (fan ω₀) inp (dom ω₀ L) (L ^ K0 + m * L' ^ Ks) (bits fun ω => t ω m) := by
+    intro m hm
+    induction m with
+    | zero => simpa [t] using hK0 ω₀ L hL
+    | succ m ih =>
+      have hmM : m ≤ M := Nat.le_of_succ_le hm
+      have hmL' : m ≤ L' := hmM.trans hML'
+      have hx₀ : size ((0, (ω₀, m)) : ℕ × (Ω × ℕ)) ≤ L' :=
+        max_le (max_le (hL.trans hLL') hmL') (by simp)
+      have hsub := (ih hmM).subst (hKs (0, (ω₀, m)) L' hx₀) le_rfl (fun ω => (t ω m, (ω, m)))
+        (fun ω hω => ⟨⟨hω.1, rfl⟩,
+          max_le (max_le (hω.2.trans hLL') hmL') ((ht_size ω hω m).trans hWL')⟩)
+        (by
+          rintro g (⟨_, ⟨g₀, hg₀, rfl⟩, rfl⟩ | ⟨k, rfl⟩)
+          · exact Or.inl hg₀
+          · exact Or.inr ⟨k, rfl⟩)
+      refine hsub.subset (Nat.le_of_eq (by ring)) ?_
+      rintro _ ⟨k, rfl⟩
+      exact Or.inr ⟨fun x => (step' x).testBit k = true, ⟨k, rfl⟩, rfl⟩
+  have hbound : L ^ K0 + M * L' ^ Ks ≤ L ^ (K0 + (Kq + E * Ks) + 1) := by
+    calc
+      L ^ K0 + M * L' ^ Ks = L ^ K0 + L ^ Kq * L ^ (E * Ks) := by simp only [M, L', ← pow_mul]
+      _ = L ^ K0 + L ^ (Kq + E * Ks) := by rw [pow_add]
+      _ ≤ L ^ (K0 + (Kq + E * Ks) + 1) := pow_add_pow_le h2 K0 (Kq + E * Ks)
+  refine (hbuild M le_rfl).mono hbound ?_
+  rintro _ ⟨k, rfl⟩
+  refine ⟨fun ω => (t ω M).testBit k = true, ⟨k, rfl⟩, fun ω hω => ?_⟩
+  have hqM : q ω ≤ M := (hKq ω).trans (Nat.pow_le_pow_left hω.2 Kq)
+  dsimp only
+  rw [ht_eq ω M, Nat.min_eq_right hqM]
 
 lemma Easy.sum_range (hq : Short q) (hf : Easy fun x : Ω × ℕ => f x.1 x.2) :
     Easy fun ω => ∑ j ∈ Finset.range (q ω), f ω j := by
