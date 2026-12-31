@@ -397,7 +397,80 @@ lemma Test.testBit (ha : Easy a) (hb : Easy b) : Test fun ω => (a ω).testBit (
     fun _ _ h => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h.2)).congr (by simp)
 
 lemma Test.lt (ha : Easy a) (hb : Easy b) : Test fun ω => a ω < b ω := by
-  sorry
+  have lt_of_msb : ∀ {m n j : ℕ}, m.testBit j = false → n.testBit j = true →
+      (∀ k, j < k → m.testBit k = n.testBit k) → m < n := by
+    intro m n j hm hn hhi
+    have hdiv : m / 2 ^ (j + 1) = n / 2 ^ (j + 1) :=
+      Nat.eq_of_testBit_eq fun i => by
+        rw [Nat.testBit_div_two_pow, Nat.testBit_div_two_pow]
+        exact hhi _ (by omega)
+    have hm_mod : m % 2 ^ (j + 1) < 2 ^ j := by
+      rw [Nat.mod_pow_succ, ← Nat.toNat_testBit, hm]
+      simpa using Nat.mod_lt m (Nat.two_pow_pos j)
+    have hn_mod : 2 ^ j ≤ n % 2 ^ (j + 1) := by
+      rw [Nat.mod_pow_succ, ← Nat.toNat_testBit, hn]
+      simp
+    have hm_eq := Nat.div_add_mod m (2 ^ (j + 1))
+    have hn_eq := Nat.div_add_mod n (2 ^ (j + 1))
+    rw [hdiv] at hm_eq
+    omega
+  have lt_iff : ∀ m n : ℕ,
+      (∃ j, ¬ m.testBit j = true ∧ n.testBit j = true ∧
+        ¬ ∃ k, j < k ∧ ¬ m.testBit k = n.testBit k) ↔ m < n := by
+    intro m n
+    constructor
+    · rintro ⟨j, hm, hn, hhi⟩
+      exact lt_of_msb (Bool.eq_false_iff.mpr hm) hn fun k hk =>
+        Classical.byContradiction fun hne => hhi ⟨k, hk, hne⟩
+    · intro hmn
+      have exists_msb : ∀ N, (∀ k, N ≤ k → m.testBit k = n.testBit k) →
+          ∃ j, m.testBit j ≠ n.testBit j ∧ ∀ k, j < k → m.testBit k = n.testBit k := by
+        intro N
+        induction N with
+        | zero =>
+          intro h0
+          exact absurd (Nat.eq_of_testBit_eq fun k => h0 k (Nat.zero_le k)) hmn.ne
+        | succ N ih =>
+          intro hN
+          by_cases h : m.testBit N = n.testBit N
+          · exact ih fun k hk => if hk' : k = N then hk' ▸ h else hN k (by omega)
+          · exact ⟨N, h, fun k hk => hN k hk⟩
+      obtain ⟨j, hjne, hhi⟩ := exists_msb (m.size + n.size) fun k hk => by
+        have hm0 : m.testBit k = false :=
+          Bool.eq_false_iff.mpr fun h => by
+            have hlt := Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+            omega
+        have hn0 : n.testBit k = false :=
+          Bool.eq_false_iff.mpr fun h => by
+            have hlt := Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+            omega
+        rw [hm0, hn0]
+      cases hm : m.testBit j <;> cases hn : n.testBit j
+      · exact absurd (hm.trans hn.symm) hjne
+      · refine ⟨j, by simp [hm], hn, ?_⟩
+        rintro ⟨k, hk, hne⟩
+        exact hne (hhi k hk)
+      · exact absurd (lt_of_msb hn hm fun k hk => (hhi k hk).symm) (Nat.lt_asymm hmn)
+      · exact absurd (hm.trans hn.symm) hjne
+  have hgt : Test fun y : (Ω × ℕ) × ℕ => y.1.2 < y.2 :=
+    Test.fixed fun _ _ e => by rw [e.1.2, e.2]
+  have hdiff : Test fun y : (Ω × ℕ) × ℕ => ¬ (a y.1.1).testBit y.2 = (b y.1.1).testBit y.2 :=
+    ((ha.weaken .fst).bit.bool_eq (hb.weaken .fst).bit).not
+  have hhigh : Test fun x : Ω × ℕ => ¬ ∃ k, x.2 < k ∧ ¬ (a x.1).testBit k = (b x.1).testBit k :=
+    (Test.exists_of_tame (P := fun x k => x.2 < k ∧ ¬ (a x.1).testBit k = (b x.1).testBit k)
+      (hgt.binary And hdiff) ((ha.1.add hb.1).weaken .fst) fun x k hk => by
+        have h1 := fun h : (a x.1).testBit k = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+        have h2 := fun h : (b x.1).testBit k = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+        grind).not
+  have hbody : Test fun x : Ω × ℕ =>
+      ¬ (a x.1).testBit x.2 = true ∧ (b x.1).testBit x.2 = true ∧
+      ¬ ∃ k, x.2 < k ∧ ¬ (a x.1).testBit k = (b x.1).testBit k :=
+    ha.bit.not.binary And (hb.bit.binary And hhigh)
+  exact (Test.exists_of_tame
+      (P := fun ω j => ¬ (a ω).testBit j = true ∧ (b ω).testBit j = true ∧
+        ¬ ∃ k, j < k ∧ ¬ (a ω).testBit k = (b ω).testBit k)
+      hbody hb.1 fun _ _ h => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h.2.1)).congr
+    fun ω => lt_iff (a ω) (b ω)
 
 lemma Test.le (ha : Easy a) (hb : Easy b) : Test fun ω => a ω ≤ b ω := (Test.lt hb ha).not.congr (by simp)
 
