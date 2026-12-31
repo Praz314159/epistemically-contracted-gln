@@ -939,6 +939,160 @@ lemma sum_accepts {M : Machine} {h w w' T L X : ℕ} {half} (hT : 1 ≤ T) (hs :
     simp [nodeWeight, hok, hneg]
 
 theorem machineClaim (hD : DrawClaim) : MachineClaim := by
-  sorry
+  intro K
+  obtain ⟨K₁, hK₁⟩ := eventually_atTop.1 (fast_accepts K)
+  let C₁ : ℕ := 4 * (K + 4) * (2 * K₁ + 7)
+  refine ⟨8 * (K + 4) + C₁ + 12,
+    eventually_atTop.2 ⟨1, fun t ht h n w w' M half hh hn_lo _ hw hw' hM => ?_⟩⟩
+  let K' : ℕ := 8 * (K + 4) + C₁ + 12
+  let T : ℕ := h ^ K
+  let L : ℕ := h ^ (K + 4)
+  let m : ℕ := 2 ^ (n + 3)
+  let k : ℕ := 4 * (4 * L + L ^ K₁ + 2) ^ 2
+  have hh2 : h = 2 ^ (4 * t) := by
+    rw [hh, show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_mul]
+  have hh16 : 16 ≤ h := by
+    rw [hh]
+    simpa using Nat.pow_le_pow_right (by norm_num : 0 < 16) ht
+  have hh1 : 1 ≤ h := by omega
+  have hL16 : 16 ≤ L := hh16.trans (by
+    simpa using Nat.pow_le_pow_right hh1 (show 1 ≤ K + 4 by omega))
+  have hL_pow : L = 2 ^ (4 * (K + 4) * t) := by
+    dsimp only [L]
+    rw [hh2, ← pow_mul]
+    congr 1
+    ring
+  have hT1 : 1 ≤ T := Nat.one_le_pow _ _ hh1
+  have hn2 : 2 ≤ n :=
+    le_trans (by simpa using Nat.pow_le_pow_right (by norm_num : 0 < 2) ht) hn_lo
+  have htn : t ≤ n := Nat.lt_two_pow_self.le.trans hn_lo
+  have hb1 : 1 ≤ numLegs h w' := by
+    dsimp only [numLegs]
+    have : 1 ≤ h ^ 3 := Nat.one_le_pow _ _ hh1
+    omega
+  have hbL : numLegs h w' ≤ L := by
+    have h1 : h ^ 3 ≤ h ^ (K + 3) := Nat.pow_le_pow_right hh1 (by omega)
+    have h2 : h ^ (K + 1) ≤ h ^ (K + 3) := Nat.pow_le_pow_right hh1 (by omega)
+    have h3 : 2 * h * w' ≤ 2 * h ^ (K + 1) := by
+      calc 2 * h * w' ≤ 2 * h * h ^ K := Nat.mul_le_mul_left _ hw'
+        _ = 2 * h ^ (K + 1) := by rw [pow_succ]; ring
+    have h4 : 3 * h ^ (K + 3) ≤ h ^ (K + 4) := by
+      calc 3 * h ^ (K + 3) ≤ h * h ^ (K + 3) := Nat.mul_le_mul_right _ (by omega)
+        _ = h ^ (K + 4) := by rw [← pow_succ']
+    dsimp only [numLegs, L]
+    omega
+  have hplane_ex : ∀ τ : Fin (T + 1) × Fin 2, ∃ F, Plane m k (numLegs h w') F ∧ ∀ z : ℕ → Bool,
+      F ((List.range (numLegs h w')).map fun j => (z j).toNat) =
+        ∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L),
+          if Accepts M h w w' half τ.1 τ.2 (Nat.ofBits fun j : Fin (numLegs h w') => z j) a f then 1 else 0 := by
+    intro τ
+    let p : Node K :=
+      ⟨(![h, n, w, w', (τ.1 : ℕ), (τ.2 : ℕ)], M, half), hn2, hM, fun i => by
+        fin_cases i
+        · exact hw.le.trans hw'
+        · exact hw'
+        · exact Nat.le_of_lt_succ τ.1.2
+        · exact (Nat.le_of_lt_succ τ.2.2).trans hT1⟩
+    have hfast : Fast h n K₁ fun X a f => if Accepts M h w w' half τ.1 τ.2 X a f then 1 else 0 := by
+      convert hK₁ K₁ le_rfl p <;> rfl
+    exact fast_plane hfast
+      (by simpa [L] using Nat.pow_le_pow_right hh1 (show 1 ≤ K + 4 by omega))
+      (by omega) hb1 hbL fun _ _ _ hacc => hacc.1
+  choose N hN_plane hN_eq using hplane_ex
+  have hk_pow : k ≤ 2 ^ (C₁ * t) := by
+    have hL1 : 1 ≤ L := by omega
+    have h4L : 4 * L ≤ L ^ (K₁ + 2) := by
+      have hsq : 4 * L ≤ L ^ 2 := by rw [sq]; nlinarith [hL16]
+      exact hsq.trans (Nat.pow_le_pow_right hL1 (by omega))
+    have hLK : L ^ K₁ ≤ L ^ (K₁ + 2) := Nat.pow_le_pow_right hL1 (by omega)
+    have h2L : 2 ≤ L ^ (K₁ + 2) := (by omega : 2 ≤ L).trans (by
+      simpa using Nat.pow_le_pow_right hL1 (show 1 ≤ K₁ + 2 by omega))
+    have hsum : 4 * L + L ^ K₁ + 2 ≤ L ^ (K₁ + 3) := by
+      have h3 : 3 * L ^ (K₁ + 2) ≤ L ^ (K₁ + 3) := by
+        calc 3 * L ^ (K₁ + 2) ≤ L * L ^ (K₁ + 2) := Nat.mul_le_mul_right _ (by omega)
+          _ = L ^ (K₁ + 3) := by rw [← pow_succ']
+      omega
+    have hkL : k ≤ L ^ (2 * K₁ + 7) := by
+      calc k = 4 * (4 * L + L ^ K₁ + 2) ^ 2 := rfl
+        _ ≤ L * (L ^ (K₁ + 3)) ^ 2 :=
+            Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left hsum 2)
+        _ = L ^ (2 * K₁ + 7) := by
+            rw [← pow_mul, ← pow_succ']
+            congr 1
+            ring
+    calc k ≤ L ^ (2 * K₁ + 7) := hkL
+      _ = 2 ^ (C₁ * t) := by
+          rw [hL_pow, ← pow_mul]
+          congr 1
+          dsimp only [C₁]
+          ring
+  have hk_le : k ≤ 2 ^ (K' * t) :=
+    hk_pow.trans (Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_right t (by dsimp only [K']; omega)))
+  have hcard_le : Fintype.card (Fin (T + 1) × Fin 2) ≤ 2 ^ (8 * (K + 4) * t) := by
+    have hTL : T ≤ L := Nat.pow_le_pow_right hh1 (by omega)
+    have hL2 : Fintype.card (Fin (T + 1) × Fin 2) ≤ L ^ 2 := by
+      simp only [Fintype.card_prod, Fintype.card_fin]
+      rw [sq]
+      nlinarith [hL16, hTL]
+    calc Fintype.card (Fin (T + 1) × Fin 2) ≤ L ^ 2 := hL2
+      _ = 2 ^ (8 * (K + 4) * t) := by
+          rw [hL_pow, ← pow_mul]
+          congr 1
+          ring
+  have hn_bound : Fintype.card (Fin (T + 1) × Fin 2) * k * m ^ 3 ≤ 2 ^ (K' * n) := by
+    have hm3 : m ^ 3 = 2 ^ (3 * n + 9) := by
+      dsimp only [m]
+      rw [← pow_mul]
+      congr 1
+      ring
+    have hexp : 8 * (K + 4) * t + C₁ * t + (3 * n + 9) ≤ K' * n := by
+      have h8 : 8 * (K + 4) * t ≤ 8 * (K + 4) * n := Nat.mul_le_mul_left _ htn
+      have hC : C₁ * t ≤ C₁ * n := Nat.mul_le_mul_left _ htn
+      dsimp only [K']
+      nlinarith [hn2]
+    calc Fintype.card (Fin (T + 1) × Fin 2) * k * m ^ 3
+        ≤ 2 ^ (8 * (K + 4) * t) * 2 ^ (C₁ * t) * 2 ^ (3 * n + 9) := by
+          rw [hm3]
+          exact Nat.mul_le_mul_right _ (Nat.mul_le_mul hcard_le hk_pow)
+      _ = 2 ^ (8 * (K + 4) * t + C₁ * t + (3 * n + 9)) := by rw [← pow_add, ← pow_add]
+      _ ≤ 2 ^ (K' * n) := Nat.pow_le_pow_right (by norm_num) hexp
+  have hcnt0 : ∀ τ : Fin (T + 1) × Fin 2, 0 ≤ tagCounter τ.1 τ.2 := by
+    intro τ j
+    dsimp [tagCounter]
+    split_ifs <;> positivity
+  have hcnt1 : ∀ (τ : Fin (T + 1) × Fin 2) (j : ℕ), tagCounter τ.1 τ.2 j ≤ 2 ^ (K' * t) := by
+    intro τ j
+    have hT_pow : T ≤ 2 ^ (K' * t) := by
+      have : T = 2 ^ (4 * K * t) := by
+        dsimp only [T]
+        rw [hh2, ← pow_mul]
+        congr 1
+        ring
+      rw [this]
+      exact Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_right t (by dsimp only [K']; omega))
+    have hT_int : (T : ℤ) ≤ 2 ^ (K' * t) := by exact_mod_cast hT_pow
+    dsimp [tagCounter]
+    split_ifs
+    · exact le_trans (by exact_mod_cast Nat.le_of_lt_succ τ.1.2) hT_int
+    · exact le_trans (by exact_mod_cast (Nat.le_of_lt_succ τ.2.2).trans hT1) hT_int
+    · positivity
+  have hcnt2 : ∀ (τ : Fin (T + 1) × Fin 2) (j : ℕ), K' * t ≤ j → tagCounter τ.1 τ.2 j = 0 := by
+    intro τ j hj
+    have hj2 : 2 ≤ j := by
+      have hK'2 : 2 ≤ K' := by dsimp only [K']; omega
+      nlinarith
+    dsimp [tagCounter]
+    split_ifs <;> omega
+  obtain ⟨P, hPfits, hPval⟩ :=
+    kit_of_planes hD (fun τ : Fin (T + 1) × Fin 2 => tagCounter τ.1 τ.2)
+      hb1 (by simpa [m] using Nat.pow_le_pow_right (by norm_num : 0 < 2) (show 1 ≤ n + 3 by omega))
+      hN_plane hk_le hn_bound hcnt0 hcnt1 hcnt2
+  refine ⟨P, hPfits, fun x => ?_⟩
+  rw [hPval x, ← sum_nodeWeight hh1 hw]
+  refine sum_congr rfl fun y _ => prod_congr rfl fun i _ => ?_
+  simp_rw [hN_eq]
+  exact sum_accepts hT1 hM.guess.share_le (by omega)
+    (hM.guess.len_le.trans (Nat.pow_le_pow_right hh1 (by omega)))
+    (Nat.ofBits_lt_two_pow _)
 
 end GaussianFoundations.Seed.Circ
