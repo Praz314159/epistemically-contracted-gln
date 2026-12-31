@@ -103,7 +103,79 @@ lemma exists_tree_tour (hS : Simple b G) (hl : Linked G) :
 
 theorem exists_certificate (hb : 0 < b) (D : IsDisc (List.range b) G) (hB : (allPorts G).card < B) :
     ∃ μ : Port (ℕ ⊕ E) → Mark, ∀ v ∈ G, Passes b B μ v := by
-  sorry
+  have hS : Simple b G := Simple.of_paired hb D.paired D.nodup D.legs
+  obtain ⟨μ₀, hT, hτ⟩ := exists_tree_tour hS D.linked
+  have hN : Nested b G μ₀ := nested_of_plane hS hτ D.plane
+  let μ : Port (ℕ ⊕ E) → Mark := fun d =>
+    ⟨(μ₀ d).depth, (μ₀ d).up, (μ₀ d).time,
+     (opened G μ₀ (μ₀ d).time).card, (passed b μ₀ (μ₀ d).time).card % b⟩
+  have hleg0 : leg 0 ∈ allPorts G := hS.2.2.2.2 ⟨rfl, hb⟩
+  have hbound : ∀ (f : Port (ℕ ⊕ E) → ℕ) (d : Port (ℕ ⊕ E)),
+      (∀ r ≤ f d, ∃ c ∈ allPorts G, f c = r) → f d < B := fun f d hsurj => by
+    have hsub : range (f d + 1) ⊆ (allPorts G).toFinset.image f := fun r hr => by
+      obtain ⟨c, hc, rfl⟩ := hsurj r (Nat.lt_succ_iff.1 (mem_range.1 hr))
+      exact mem_image.2 ⟨c, Multiset.mem_toFinset.2 hc, rfl⟩
+    have hle : f d + 1 ≤ (allPorts G).card :=
+      calc f d + 1 = (range (f d + 1)).card := (card_range _).symm
+        _ ≤ ((allPorts G).toFinset.image f).card := card_le_card hsub
+        _ ≤ (allPorts G).toFinset.card := card_image_le
+        _ ≤ (allPorts G).card := Multiset.toFinset_card_le _
+    omega
+  have hdep0 : (μ₀ (leg 0)).depth = 0 := by
+    obtain ⟨v, hv, h0⟩ := mem_allPorts.1 hleg0
+    exact (hT v hv).2.1 h0
+  have hdepth : ∀ d ∈ allPorts G, (μ d).depth < B := fun d hd => hbound (fun c => (μ₀ c).depth) d <|
+    tree_descend hS hT (p := fun d => ∀ r ≤ (μ₀ d).depth, ∃ c ∈ allPorts G, (μ₀ c).depth = r)
+      (fun r hr => ⟨leg 0, hleg0, by rw [hdep0] at hr ⊢; omega⟩)
+      (fun v hv d hd d' hd' ih r hr => ih r (by rwa [(hT v hv).1 d hd d' hd']))
+      (fun d hd hu ih r hr => by
+        obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+        have hdown := of_up hT hd hu
+        have hle := (hT v hv).2.2.1 d hdv hdown.1
+        by_cases h : r = (μ₀ d).depth
+        · exact ⟨d, hd, h.symm⟩
+        · exact ih r (by omega))
+      d hd
+  have htime : ∀ d ∈ allPorts G, (μ d).time < B := fun d hd => hbound (fun c => (μ₀ c).time) d <|
+    tour_walk hS hτ (p := fun d => ∀ r ≤ (μ₀ d).time, ∃ c ∈ allPorts G, (μ₀ c).time = r)
+      (fun r hr => ⟨leg 0, hleg0, by rw [hτ.1] at hr ⊢; omega⟩)
+      (fun d hd hn ih r hr => by
+        have ha : after G μ₀ d ∈ allPorts G := by
+          rw [← map_after hS μ₀]; exact Multiset.mem_map_of_mem _ hd
+        have ht := hτ.2 d hd hn
+        by_cases h : r = (μ₀ (after G μ₀ d)).time
+        · exact ⟨after G μ₀ d, ha, h.symm⟩
+        · exact ih r (by omega))
+      d hd
+  have hsmall : ∀ d ∈ allPorts G, (μ d).Small b B := fun d hd =>
+    ⟨hdepth d hd, htime d hd,
+     lt_of_le_of_lt ((card_filter_le _ _).trans (Multiset.toFinset_card_le _)) hB,
+     Nat.mod_lt _ hb⟩
+  have hstep : ∀ d ∈ allPorts G, Step b μ d (after G μ d) := fun d hd => by
+    refine ⟨hτ.2 d hd, ?_, ?_⟩
+    · change ((opened G μ₀ (μ₀ (after G μ₀ d)).time).card : ℤ) =
+        (opened G μ₀ (μ₀ d).time).card + rise μ₀ d
+      simpa using sum_opened_after hS hτ (fun _ => (1 : ℤ)) hd
+    · obtain ⟨hp1, hp2, hp3, _⟩ := passed_and_colour hS hτ
+      change (passed b μ₀ (μ₀ (after G μ₀ d)).time).card % b = _
+      rw [hp1 (fun s => s.card % b) (by simp) d hd]
+      by_cases he : Edged d
+      · simp [μ, he, hp2 d hd he]
+      · obtain ⟨l, hl, rfl⟩ := eq_leg hS hd he
+        have hnot : l ∉ passed b μ₀ (μ₀ (leg l)).time := by simp
+        simp [μ, he, hp3 l hl, card_insert_of_notMem hnot, Nat.add_mod]
+  refine ⟨μ, fun v hv => ⟨hT v hv, (forall_corners hS hv).2 fun d hdv => ?_, ?_, ?_, ?_⟩⟩
+  · simpa [after] using hstep (cross μ d) (cross_mem hS (mem_ports hv hdv))
+  · intro l s hl
+    obtain ⟨rfl, hlb⟩ := hS.2.2.2.1 (mem_ports hv hl)
+    exact ⟨rfl, hlb, by simp [μ, hN.2.2 l hlb, Nat.mod_eq_of_lt hlb],
+      by simp [μ, hN.2.1 l hlb], by rintro rfl; exact hτ.1⟩
+  · intro d hdv hc hlt
+    have hnot : d ∉ opened G μ₀ (μ₀ d).time := by simp
+    simp [μ, hN.1 d (mem_ports hv hdv) hc hlt, card_insert_of_notMem hnot]
+  · intro d hdv
+    have hd := mem_ports hv hdv
+    exact ⟨hsmall d hd, fun he => hsmall (mate d) (hS.2.2.1 hd he)⟩
 
 abbrev relabel (f : E → E') (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E') := (d.1.map id f, d.2)
 
