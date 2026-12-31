@@ -193,8 +193,8 @@ private lemma easy_item_count {s : ℤ} (hs : |s| = 1) (ha : Easy a) (hb : Easy 
   refine sum_piece hQ hP ha ?_
   have hi : Easy fun x : Ω × ℕ => (S (P x.1)).idx ((S (P x.1)).elt (a x.1) x.2) := by
     easy [easy_idx, easy_elt]
-  refine (hP.weaken Proj.id.fst).table (fun i x j => (s * (S i).count x j).toNat) 1
-    (fun i x j => ?_) (fun i x j h => ?_) hi hb.up <;> rw [pow_one]
+  refine (hP.weaken Proj.fst).table (fun i x j => (s * (S i).count x j).toNat) 1
+    (fun i x j => ?_) (fun i x j h => ?_) hi (hb.weaken .fst) <;> rw [pow_one]
   · exact (toNat_le (by simpa [hs] using (S i).count_le x j)).1
   · have ⟨hx, hj⟩ := (S i).count_ne (i := x) (j := j) (fun c => h (by simp [c]))
     exact ⟨hx, hj.le⟩

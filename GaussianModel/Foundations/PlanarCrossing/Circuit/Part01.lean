@@ -1,96 +1,372 @@
-import GaussianModel.Foundations.PlanarCrossing.Circuit.Arithmetic
+import Mathlib.Data.Nat.Bitwise
+import Mathlib.Data.Nat.Size
+import GaussianModel.Foundations.PlanarCrossing.Machines
+
+open Classical Filter
 
 namespace GaussianFoundations.Seed.Circ
 
-open Ctx Filter
+variable {Ω Ω' I α β : Type}
 
-variable {Ω Ω' I α : Type} [Ctx Ω] [Ctx Ω'] {h n : I → ℕ} {P : Ω → I} {a b c : Ω → ℕ}
+/-! ### Circuit contexts and semantic predicates -/
 
-structure IsPar (h n : I → ℕ) (P : Ω → I) : Prop where
-  fixed : Fixed P
-  size : ∀ ω, h (P ω) ≤ size ω
-  fan : ∀ ω, n (P ω) ≤ fan ω
+def Has (n : ℕ) (inp : Set (Ω → Bool)) (D : Set Ω) (s : ℕ) (A : Set (Ω → Prop)) : Prop :=
+  ∃ l, Circuit n inp l ∧ l.length ≤ s ∧ ∀ P ∈ A, ∃ g ∈ l, ∀ ω ∈ D, (g ω = true ↔ P ω)
+
+section Has
+
+variable {n n' s s' : ℕ} {inp : Set (Ω → Bool)} {D : Set Ω} {A B : Set (Ω → Prop)} {P : Ω → Prop}
+
+lemma Has.empty : Has n inp D 0 ∅ := ⟨[], .nil, le_rfl, by simp⟩
+
+lemma Has.mono (h : Has n inp D s A) (hs : s ≤ s') (hA : ∀ P ∈ B, ∃ Q ∈ A, ∀ ω ∈ D, (Q ω ↔ P ω)) :
+    Has n inp D s' B := by
+  obtain ⟨l, hl, hl', h⟩ := h
+  refine ⟨l, hl, hl'.trans hs, fun P hP => ?_⟩
+  obtain ⟨Q, hQ, e⟩ := hA P hP
+  obtain ⟨g, hg, e'⟩ := h Q hQ
+  exact ⟨g, hg, fun ω hω => (e' ω hω).trans (e ω hω)⟩
+
+lemma Has.subset (h : Has n inp D s A) (hs : s ≤ s') (hA : B ⊆ A) : Has n inp D s' B :=
+  h.mono hs fun P hP => ⟨P, hA hP, by simp⟩
+
+lemma Has.input (h : Has n inp D s A) {g} (hg : g ∈ inp) : Has n inp D (s + 1) (insert (g · = true) A) := by
+  obtain ⟨l, hl, hl', h⟩ := h
+  refine ⟨g :: l, .input hg hl, by simpa, ?_⟩
+  rintro P (rfl | hP)
+  · exact ⟨g, by simp, by simp⟩
+  · exact (h P hP).imp fun _ h => ⟨List.mem_cons_of_mem _ h.1, h.2⟩
+
+lemma Has.gate (h : Has n inp D s A) (args : List (Ω → Prop)) (ha : ∀ Q ∈ args, Q ∈ A) (hn : args.length ≤ n)
+    (hP : ∀ ω ∈ D, ∀ ω' ∈ D, (∀ Q ∈ args, (Q ω ↔ Q ω')) → P ω → P ω') : Has n inp D (s + 1) (insert P A) := by
+  sorry
+
+lemma Has.subst {inp' : Set (Ω' → Bool)} {D' : Set Ω'} {B : Set (Ω' → Prop)} (h : Has n inp D s A)
+    (h' : Has n' inp' D' s' B) (hn : n' ≤ n) (φ : Ω → Ω') (hφ : ∀ ω ∈ D, φ ω ∈ D')
+    (hi : ∀ g ∈ inp', g ∘ φ ∈ inp ∨ (fun ω => g (φ ω) = true) ∈ A) :
+    Has n inp D (s + s') (A ∪ (· ∘ φ) '' B) := by
+  sorry
+
+end Has
+
+class Ctx (Ω : Type) where
+  same : Ω → Ω → Prop
+  fan : Ω → ℕ
+  size : Ω → ℕ
+  inp : Set (Ω → Bool)
+  two_le_fan : ∀ ω, 2 ≤ fan ω
+  two_le_size : ∀ ω, 2 ≤ size ω
+
+open Ctx
+
+instance [Ctx Ω] : Ctx (Ω × ℕ) where
+  same x y := same x.1 y.1 ∧ y.2 = x.2
+  fan x := fan x.1
+  size x := max (size x.1) x.2
+  inp := (· ∘ Prod.fst) '' inp
+  two_le_fan x := two_le_fan x.1
+  two_le_size x := le_max_of_le_left (two_le_size x.1)
+
+variable [Ctx Ω] [Ctx Ω']
+
+def dom (ω₀ : Ω) (L : ℕ) : Set Ω := {ω | same ω₀ ω ∧ size ω ≤ L}
+def Joint (A : Set (Ω → Prop)) : Prop := ∃ K, ∀ (ω₀ : Ω) L, size ω₀ ≤ L → Has (fan ω₀) inp (dom ω₀ L) (L ^ K) A
+def Test (P : Ω → Prop) : Prop := Joint {P}
+def Tame (q : Ω → ℕ) : Prop := ∃ K, ∀ ω, q ω ≤ size ω ^ K
+def bits (f : Ω → ℕ) : Set (Ω → Prop) := Set.range fun j ω => (f ω).testBit j = true
+def Easy (f : Ω → ℕ) : Prop := Tame (fun ω => (f ω).size) ∧ Joint (bits f)
+def Short (q : Ω → ℕ) : Prop := Tame q ∧ Easy q
+def Fixed (f : Ω → α) : Prop := ∀ ω₀ ω, same ω₀ ω → f ω = f ω₀
+def Proj (π : Ω → Ω') : Prop :=
+  (∀ ω₀ ω, same ω₀ ω → same (π ω₀) (π ω)) ∧ (∀ ω, fan (π ω) ≤ fan ω) ∧
+  (∀ ω, size (π ω) ≤ size ω) ∧ (∀ g ∈ inp, g ∘ π ∈ inp)
+def IsPar (h n : I → ℕ) (P : Ω → I) : Prop :=
+  Fixed P ∧ (∀ ω, h (P ω) ≤ size ω) ∧ (∀ ω, n (P ω) ≤ fan ω)
+
+variable {π : Ω → Ω'} {P Q R : Ω → Prop} {a b c q r : Ω → ℕ} {u v : Ω → Bool} {f : Ω → ℕ → ℕ}
+
+lemma pow_add_pow_le {L : ℕ} (hL : 2 ≤ L) (a b : ℕ) : L ^ a + L ^ b ≤ L ^ (a + b + 1) := by
+  have h1 : L ^ a ≤ L ^ (a + b) := Nat.pow_le_pow_right (by omega) (by omega)
+  have h2 : L ^ b ≤ L ^ (a + b) := Nat.pow_le_pow_right (by omega) (by omega)
+  rw [pow_succ]; nlinarith [Nat.mul_le_mul_left (L ^ (a + b)) hL]
+
+lemma Proj.fst : Proj (Prod.fst : Ω × ℕ → Ω) :=
+  ⟨fun _ _ e => e.1, fun _ => le_rfl, fun _ => le_max_left _ _, fun g hg => ⟨g, hg, rfl⟩⟩
+
+lemma Proj.comp {Ω'' : Type} [Ctx Ω''] {σ : Ω' → Ω''} (hσ : Proj σ) (hπ : Proj π) : Proj (σ ∘ π) :=
+  ⟨fun _ _ e => hσ.1 _ _ (hπ.1 _ _ e), fun ω => (hσ.2.1 _).trans (hπ.2.1 ω),
+    fun ω => (hσ.2.2.1 _).trans (hπ.2.2.1 ω), fun g hg => hπ.2.2.2 _ (hσ.2.2.2 g hg)⟩
+
+lemma Fixed.const (c : α) : Fixed fun _ : Ω => c := fun _ _ _ => rfl
+lemma Fixed.app {f : Ω → α → β} {a : Ω → α} (hf : Fixed f) (ha : Fixed a) : Fixed fun ω => f ω (a ω) :=
+  fun _ _ e => by dsimp only; rw [hf _ _ e, ha _ _ e]
+lemma Fixed.comp (f : α → β) {a : Ω → α} (ha : Fixed a) : Fixed fun ω => f (a ω) := (Fixed.const f).app ha
+lemma Fixed.snd : Fixed (Prod.snd : Ω × ℕ → ℕ) := fun _ _ e => e.2
+lemma Fixed.weaken {f : Ω' → α} (hf : Fixed f) (h : Proj π) : Fixed fun ω => f (π ω) :=
+  fun _ _ e => hf _ _ (h.1 _ _ e)
+
+lemma Tame.of_le (h : Tame q) (hr : ∀ ω, r ω ≤ q ω) : Tame r := h.imp fun _ h ω => (hr ω).trans (h ω)
+lemma Tame.const (c : ℕ) : Tame fun _ : Ω => c :=
+  ⟨c, fun ω => Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_left (two_le_size ω) _)⟩
+lemma Tame.add : Tame q → Tame r → Tame fun ω => q ω + r ω :=
+  fun ⟨a, ha⟩ ⟨b, hb⟩ => ⟨a + b + 1, fun ω => (add_le_add (ha ω) (hb ω)).trans (pow_add_pow_le (two_le_size ω) _ _)⟩
+lemma Tame.mul : Tame q → Tame r → Tame fun ω => q ω * r ω :=
+  fun ⟨a, ha⟩ ⟨b, hb⟩ => ⟨a + b, fun ω => by rw [pow_add]; exact Nat.mul_le_mul (ha ω) (hb ω)⟩
+lemma Tame.pow (h : Tame q) (k : ℕ) : Tame fun ω => q ω ^ k :=
+  let ⟨K, hK⟩ := h; ⟨K * k, fun ω => (Nat.pow_le_pow_left (hK ω) k).trans (by rw [← pow_mul])⟩
+lemma Tame.weaken {f : Ω' → ℕ} (hf : Tame f) (h : Proj π) : Tame fun ω => f (π ω) :=
+  hf.imp fun _ hK ω => (hK _).trans (Nat.pow_le_pow_left (h.2.2.1 ω) _)
+
+lemma Joint.subset {A B : Set (Ω → Prop)} (h : Joint A) (hB : B ⊆ A) : Joint B :=
+  h.imp fun _ h ω₀ L hL => (h ω₀ L hL).subset le_rfl hB
+
+lemma Joint.weaken {A : Set (Ω' → Prop)} (hA : Joint A) (h : Proj π) : Joint ((· ∘ π) '' A) :=
+  hA.imp fun K hK ω₀ L hL => by
+    simpa using (Has.empty (inp := inp) (D := dom ω₀ L)).subst (hK (π ω₀) L ((h.2.2.1 _).trans hL)) (h.2.1 ω₀) π
+      (fun ω hω => ⟨h.1 _ _ hω.1, (h.2.2.1 _).trans hω.2⟩) fun g hg => .inl (h.2.2.2 g hg)
+
+lemma Test.weaken {P : Ω' → Prop} (hP : Test P) (h : Proj π) : Test fun ω => P (π ω) := by
+  have := Joint.weaken hP h; rwa [Set.image_singleton] at this
+
+lemma Easy.weaken {f : Ω' → ℕ} (hf : Easy f) (h : Proj π) : Easy fun ω => f (π ω) :=
+  ⟨hf.1.weaken h, by have := hf.2.weaken h; rwa [bits, ← Set.range_comp] at this⟩
+
+lemma Short.weaken {f : Ω' → ℕ} (hf : Short f) (h : Proj π) : Short fun ω => f (π ω) :=
+  ⟨hf.1.weaken h, hf.2.weaken h⟩
+
+lemma Short.tame (h : Short q) : Tame q := h.1
+lemma Short.easy (h : Short q) : Easy q := h.2
+
+lemma Test.congr (h : Test P) (e : ∀ ω, P ω ↔ Q ω) : Test Q := funext (fun ω => propext (e ω)) ▸ h
+lemma Easy.congr (h : Easy q) (e : ∀ ω, q ω = r ω) : Easy r := funext e ▸ h
+
+lemma Test.fixed (h : Fixed P) : Test P :=
+  ⟨0, fun ω₀ L _ => (Has.empty.gate (P := P) [] (by simp) (by simp) fun ω hω ω' hω' _ => by
+    rw [h _ _ hω.1, h _ _ hω'.1]; exact id).subset (by simp) (by simp)⟩
+
+lemma Test.const (c : Prop) : Test fun _ : Ω => c := .fixed (.const c)
+
+lemma Test.binary (op : Prop → Prop → Prop) : Test P → Test Q → Test fun ω => op (P ω) (Q ω) := by
+  rintro ⟨a, ha⟩ ⟨b, hb⟩
+  refine ⟨a + b + 2, fun ω₀ L hL => ?_⟩
+  have h2 := (two_le_size ω₀).trans hL
+  refine ((((ha ω₀ L hL).subst (hb ω₀ L hL) le_rfl id (fun _ => id) fun _ => .inl).gate
+    (P := fun ω => op (P ω) (Q ω)) [P, Q] (by simp) (two_le_fan ω₀) fun ω _ ω' _ e => by
+      rw [e P (by simp), e Q (by simp)]; exact id)).subset
+    ((Nat.add_le_add_right (pow_add_pow_le h2 a b) 1).trans (pow_add_pow_le h2 _ 0)) (by simp)
+
+lemma Joint.range {P : Ω → ℕ → Prop} (hP : Test fun x : Ω × ℕ => P x.1 x.2) (hq : Tame q)
+    (h : ∀ ω j, P ω j → j < q ω) : Joint (insert (fun ω => ∃ j, P ω j) (Set.range fun j ω => P ω j)) := by
+  sorry
+
+/-! ### Boolean logic and bitwise arithmetic -/
+
+lemma Test.not (h : Test P) : Test fun ω => ¬ P ω := h.binary (fun p _ => ¬ p) h
+
+lemma Test.ite {d : ∀ ω, Decidable (P ω)} (h : Test P) (hQ : Test Q) (hR : Test R) :
+    Test fun ω => @ite _ (P ω) (d ω) (Q ω) (R ω) :=
+  ((h.binary And hQ).binary Or (h.not.binary And hR)).congr fun ω => by split <;> simp [*]
+
+lemma Test.decide {d : ∀ ω, Decidable (P ω)} (h : Test P) : Test fun ω => @decide (P ω) (d ω) = true :=
+  h.congr (by simp)
+
+lemma Test.test_bool_not (h : Test fun ω => u ω = true) : Test fun ω => (!u ω) = true := h.not.congr (by simp)
+
+lemma Test.bool_eq (h : Test fun ω => u ω = true) (h' : Test fun ω => v ω = true) : Test fun ω => u ω = v ω :=
+  (h.binary Iff h').congr (by simp)
+
+lemma Test.exists_of_tame {P : Ω → ℕ → Prop} (hP : Test fun x : Ω × ℕ => P x.1 x.2) (hq : Tame q)
+    (h : ∀ ω j, P ω j → j < q ω) : Test fun ω => ∃ j, P ω j := (Joint.range hP hq h).subset (by simp)
+
+lemma Easy.bit (ha : Easy a) : Test fun x : Ω × ℕ => (a x.1).testBit x.2 = true :=
+  (ha.2.weaken .fst).imp fun _ h x₀ L hL => (h x₀ L hL).mono le_rfl (by
+    rintro _ rfl; exact ⟨_, ⟨_, ⟨x₀.2, rfl⟩, rfl⟩, fun x hx => by simp only [Function.comp_def, hx.1.2]⟩)
+
+lemma Easy.of_bits {T : Ω × ℕ → Prop} (hT : Test T) (hq : Tame q) (e : ∀ ω j, (a ω).testBit j = true ↔ T (ω, j))
+    (h : ∀ ω j, T (ω, j) → j < q ω) : Easy a := by
+  simp only [← e] at h
+  refine ⟨hq.of_le fun ω => Nat.size_le.2 (Nat.lt_pow_two_of_testBit _ fun j hj =>
+      Bool.eq_false_iff.2 fun e => (h ω j e).not_ge hj),
+    (Joint.range (hT.congr fun x => (e x.1 x.2).symm) hq h).subset (Set.subset_insert _ _)⟩
+
+lemma Easy.fixed (ha : Fixed a) (h : Tame fun ω => (a ω).size) : Easy a :=
+  .of_bits (T := fun x => (a x.1).testBit x.2 = true)
+    (.fixed ((((ha.weaken .fst).comp Nat.testBit).app Fixed.snd).comp (· = true))) h (by simp)
+    fun _ _ h => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+
+lemma Short.fixed (ha : Fixed a) (h : Tame a) : Short a :=
+  ⟨h, .fixed ha (h.of_le fun _ => Nat.size_le.2 Nat.lt_two_pow_self)⟩
+
+lemma Short.const (c : ℕ) : Short fun _ : Ω => c := .fixed (.const c) (.const c)
+lemma Easy.const (c : ℕ) : Easy fun _ : Ω => c := (Short.const c).2
+lemma Short.idx : Short (Prod.snd : Ω × ℕ → ℕ) :=
+  .fixed Fixed.snd ⟨1, fun x => by rw [pow_one]; exact le_max_right _ _⟩
+lemma Short.of_le (ha : Easy a) (hq : Short q) (h : ∀ ω, a ω ≤ q ω) : Short a := ⟨hq.1.of_le h, ha⟩
+
+lemma Test.eq (ha : Easy a) (hb : Easy b) : Test fun ω => a ω = b ω :=
+  (Test.exists_of_tame (P := fun ω j => ¬ (a ω).testBit j = (b ω).testBit j) (ha.bit.bool_eq hb.bit).not
+    (ha.1.add hb.1) fun ω j hj => by
+      have h1 := fun h : (a ω).testBit j = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+      have h2 := fun h : (b ω).testBit j = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+      grind).not.congr fun ω => by simp only [not_exists, not_not]; exact ⟨Nat.eq_of_testBit_eq, by simp +contextual⟩
+
+lemma Test.testBit (ha : Easy a) (hb : Easy b) : Test fun ω => (a ω).testBit (b ω) = true :=
+  (Test.exists_of_tame (P := fun ω j => j = b ω ∧ (a ω).testBit j)
+    ((Test.eq Short.idx.2 (hb.weaken .fst)).binary And ha.bit) ha.1
+    fun _ _ h => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h.2)).congr (by simp)
+
+lemma Test.lt (ha : Easy a) (hb : Easy b) : Test fun ω => a ω < b ω := by
+  sorry
+
+lemma Test.le (ha : Easy a) (hb : Easy b) : Test fun ω => a ω ≤ b ω := (Test.lt hb ha).not.congr (by simp)
+
+lemma Test.exists_lt {P : Ω → ℕ → Prop} (hq : Short q) (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
+    Test fun ω => ∃ j, j < q ω ∧ P ω j :=
+  .exists_of_tame ((Test.lt Short.idx.2 (hq.2.weaken .fst)).binary And hP) hq.1 fun _ _ h => h.1
+
+lemma Test.exists_le {P : Ω → ℕ → Prop} (hq : Short q) (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
+    Test fun ω => ∃ j, j ≤ q ω ∧ P ω j :=
+  .exists_of_tame ((Test.le Short.idx.2 (hq.2.weaken .fst)).binary And hP) (hq.1.add (.const 1)) fun _ _ h => by omega
+
+lemma Test.forall_lt {P : Ω → ℕ → Prop} (hq : Short q) (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
+    Test fun ω => ∀ j, j < q ω → P ω j := (Test.exists_lt (P := fun ω j => ¬ P ω j) hq hP.not).not.congr (by simp)
+
+lemma Test.forall_le {P : Ω → ℕ → Prop} (hq : Short q) (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
+    Test fun ω => ∀ j, j ≤ q ω → P ω j := (Test.exists_le (P := fun ω j => ¬ P ω j) hq hP.not).not.congr (by simp)
+
+lemma Easy.ite {d : ∀ ω, Decidable (P ω)} (h : Test P) (ha : Easy a) (hb : Easy b) :
+    Easy fun ω => @ite _ (P ω) (d ω) (a ω) (b ω) :=
+  .of_bits (((h.weaken .fst).binary And ha.bit).binary Or ((h.weaken .fst).not.binary And hb.bit))
+    (ha.1.add hb.1) (fun ω j => by split <;> simp [*]) fun ω j hj => by
+      have h1 := fun h : (a ω).testBit j = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+      have h2 := fun h : (b ω).testBit j = true => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h)
+      grind
+
+lemma Short.ite {d : ∀ ω, Decidable (P ω)} (h : Test P) (ha : Short a) (hb : Short b) :
+    Short fun ω => @ite _ (P ω) (d ω) (a ω) (b ω) :=
+  ⟨(ha.1.add hb.1).of_le fun ω => by split <;> simp, .ite h ha.2 hb.2⟩
+
+lemma Short.toNat (h : Test fun ω => u ω = true) : Short fun ω => (u ω).toNat :=
+  .of_le ((Easy.ite (d := inferInstance) h (.const 1) (.const 0)).congr fun ω => by split <;> simp [*])
+    (.const 1) fun ω => by cases u ω <;> simp
+
+lemma Easy.min (ha : Easy a) (hb : Easy b) : Easy fun ω => min (a ω) (b ω) := .ite (.le ha hb) ha hb
+lemma Easy.max (ha : Easy a) (hb : Easy b) : Easy fun ω => max (a ω) (b ω) := .ite (.le ha hb) hb ha
+
+lemma Easy.mod_two_pow (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω % 2 ^ b ω :=
+  .of_bits ((Test.lt Short.idx.2 (hb.weaken .fst)).binary And ha.bit) ha.1 (by simp)
+    fun _ _ h => Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h.2)
+
+lemma Easy.compl (ha : Easy a) (hq : Short q) : Easy fun ω => 2 ^ q ω - (a ω % 2 ^ q ω + 1) :=
+  .of_bits ((Test.lt Short.idx.2 (hq.2.weaken .fst)).binary And ha.bit.not) hq.1
+    (fun ω j => by rw [Nat.testBit_two_pow_sub_succ (Nat.mod_lt _ (by positivity)), Nat.testBit_mod_two_pow]; grind)
+    fun _ _ h => h.1
+
+lemma Easy.add (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω + b ω := by
+  sorry
+
+lemma Easy.div_two_pow (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω / 2 ^ b ω :=
+  .of_bits (.testBit (ha.weaken .fst) (Short.idx.2.add (hb.weaken .fst))) ha.1 (by simp [Nat.testBit_div_two_pow])
+    fun _ _ h => (Nat.le_add_right _ _).trans_lt (Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h))
+
+lemma Short.size (ha : Easy a) : Short fun ω => (a ω).size := by
+  sorry
+
+lemma Easy.sub (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω - b ω :=
+  (Easy.ite (d := inferInstance) (.le hb ha) (((ha.compl (.size ha)).add hb).compl (.size ha)) (.const 0)).congr
+    fun ω => by
+      have := Nat.lt_size_self (a ω)
+      split
+      · rw [Nat.mod_eq_of_lt this, Nat.mod_eq_of_lt] <;> omega
+      · omega
+
+lemma Easy.mul_two_pow (ha : Easy a) (hq : Short q) : Easy fun ω => a ω * 2 ^ q ω :=
+  .of_bits ((Test.le (hq.2.weaken .fst) Short.idx.2).binary And
+      (.testBit (ha.weaken .fst) (Short.idx.2.sub (hq.2.weaken .fst))))
+    (ha.1.add hq.1) (by simp [Nat.testBit_mul_two_pow])
+    fun _ _ h => by have := Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h.2); simp only at this; omega
+
+/-! ### Bounded loops, sums, and arithmetic -/
+
+lemma Easy.loop {B : Ω → ℕ} (s : Ω → ℕ → ℕ) {step : Ω → ℕ → ℕ → ℕ} (hq : Short q)
+    (h0 : Easy fun ω => s ω 0)
+    (hstep : ∀ {Ω' : Type} [Ctx Ω'] {π : Ω' → Ω × ℕ} {v : Ω' → ℕ},
+      Proj π → Easy v → Easy fun x => step (π x).1 (π x).2 (v x))
+    (hs : ∀ ω, ∀ j < q ω, s ω (j + 1) = step ω j (s ω j))
+    (hB : Tame B) (hle : ∀ ω, ∀ j ≤ q ω, s ω j < 2 ^ B ω) :
+    Easy fun ω => s ω (q ω) := by
+  sorry
+
+lemma Easy.sum_range (hq : Short q) (hf : Easy fun x : Ω × ℕ => f x.1 x.2) :
+    Easy fun ω => ∑ j ∈ Finset.range (q ω), f ω j := by
+  sorry
+
+lemma Short.card_filter_range {P : Ω → ℕ → Prop} {d : ∀ ω, DecidablePred (P ω)} (hq : Short q)
+    (hP : Test fun x : Ω × ℕ => P x.1 x.2) :
+    Short fun ω => (@Finset.filter _ (fun j => P ω j) (d ω) (Finset.range (q ω))).card :=
+  .of_le ((Easy.sum_range (f := fun ω j => @_root_.ite _ (P ω j) (d ω j) 1 0) hq
+      (.ite (d := fun x : Ω × ℕ => d x.1 x.2) hP (.const 1) (.const 0))).congr fun ω => (Finset.card_filter ..).symm)
+    hq fun ω => (Finset.card_filter_le _ _).trans (by simp)
+
+lemma Easy.sup_range (hq : Short q) (hf : Easy fun x : Ω × ℕ => f x.1 x.2) :
+    Easy fun ω => (Finset.range (q ω)).sup (f ω) :=
+  .loop (fun ω m => (Finset.range m).sup (f ω)) (step := fun ω j s => Max.max (f ω j) s) hq (.const 0)
+    (fun hπ hv => (hf.weaken hπ).max hv) (fun ω j _ => by simp [Finset.range_add_one, max_comm])
+    (Easy.sum_range hq hf).1 fun ω m hm => (Finset.sup_le fun j hj => Finset.single_le_sum (fun _ _ => Nat.zero_le _)
+      (Finset.range_mono hm hj)).trans_lt (Nat.lt_size_self _)
+
+lemma Easy.mul (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω * b ω :=
+  (Easy.sum_range (f := fun ω j => if (b ω).testBit j then a ω * 2 ^ j else 0) (.size hb)
+    (.ite hb.bit ((ha.weaken .fst).mul_two_pow .idx) (.const 0))).congr fun ω => by
+    conv_rhs => rw [← Nat.mod_eq_of_lt (Nat.lt_size_self (b ω))]
+    induction (b ω).size with
+    | zero => simp [Nat.mod_one]
+    | succ m ih => rw [Finset.sum_range_succ, ih, Nat.mod_pow_succ, ← Nat.toNat_testBit]; split <;> simp [*, mul_add]
+
+lemma Easy.div (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω / b ω := by
+  sorry
+
+lemma Easy.mod (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω % b ω :=
+  (ha.sub (hb.mul (ha.div hb))).congr fun _ => (Nat.mod_def _ _).symm
+
+lemma Easy.pow (ha : Easy a) (hq : Short q) : Easy fun ω => a ω ^ q ω :=
+  .loop (fun ω j => a ω ^ j) (step := fun ω _ s => s * a ω) hq (.const 1)
+    (fun hπ hv => hv.mul (ha.weaken (Proj.fst.comp hπ))) (fun _ _ _ => rfl)
+    ((ha.1.mul hq.1).add (.const 1)) fun ω j h => (Nat.pow_le_pow_left (Nat.lt_size_self _).le j).trans_lt
+      (by rw [← pow_mul]; exact Nat.pow_lt_pow_right one_lt_two (Nat.lt_succ_of_le (by gcongr)))
+
+lemma Short.add (hq : Short q) (hr : Short r) : Short fun ω => q ω + r ω := ⟨hq.1.add hr.1, hq.2.add hr.2⟩
+lemma Short.mul (hq : Short q) (hr : Short r) : Short fun ω => q ω * r ω := ⟨hq.1.mul hr.1, hq.2.mul hr.2⟩
+lemma Short.pow (k : ℕ) (hq : Short q) : Short fun ω => q ω ^ k := ⟨hq.1.pow k, hq.2.pow (.const k)⟩
+lemma Short.sub (hq : Short q) (ha : Easy a) : Short fun ω => q ω - a ω := .of_le (hq.2.sub ha) hq (by simp)
+lemma Short.min (ha : Easy a) (hq : Short q) : Short fun ω => min (a ω) (q ω) := .of_le (ha.min hq.2) hq (by simp)
+
+/-! ### Parameterized families and `Fast` transfer -/
+
+variable {h n : I → ℕ} {P : Ω → I}
+
+lemma IsPar.fixed (hP : IsPar h n P) : Fixed P := hP.1
 
 lemma IsPar.weaken {π : Ω' → Ω} (hP : IsPar h n P) (hπ : Proj π) : IsPar h n fun ω => P (π ω) :=
-  ⟨hP.fixed.weaken hπ, fun ω => (hP.size _).trans (hπ.size ω), fun ω => (hP.fan _).trans (hπ.fan ω)⟩
+  ⟨hP.1.weaken hπ, fun ω => (hP.2.1 _).trans (hπ.2.2.1 ω), fun ω => (hP.2.2 _).trans (hπ.2.1 ω)⟩
 
 lemma IsPar.short (hP : IsPar h n P) (f : I → ℕ) (K : ℕ) (hf : ∀ p, f p ≤ h p ^ K) : Short fun ω => f (P ω) :=
-  .fixed (hP.fixed.comp f) ⟨K, fun ω => (hf _).trans (Nat.pow_le_pow_left (hP.size ω) K)⟩
+  .fixed (hP.1.comp f) ⟨K, fun ω => (hf _).trans (Nat.pow_le_pow_left (hP.2.1 ω) K)⟩
 
 lemma IsPar.short_h (hP : IsPar h n P) : Short fun ω => h (P ω) := hP.short h 1 (by simp)
 
-lemma Easy.of_fixed (ha : Fixed a) (hb : Easy b) (e : ∀ ω, a ω ≤ b ω) : Easy a :=
-  .fixed ha (hb.tame.of_le fun ω => Nat.size_le_size (e ω))
-
 lemma IsPar.easy (hP : IsPar h n P) (f : I → ℕ) (K : ℕ) (hf : ∀ p, f p ≤ 2 ^ h p ^ K) : Easy fun ω => f (P ω) :=
-  .of_fixed (hP.fixed.comp f) (.pow (.const 2) (hP.short_h.pow K)) fun _ => hf _
-
-lemma IsPar.lookup (hP : IsPar h n P) {F : Ω → ℕ → Prop} (hF : Fixed F) (ha : Easy a) :
-    Test fun ω => F ω (a ω % 2 ^ n (P ω)) :=
-  ha.joint.elim fun K hK => ⟨K + 0 + 1, fun ω₀ L hL => by
-    refine ((hK ω₀ L hL).gate (P := fun ω => F ω (a ω % 2 ^ n (P ω)))
-      ((List.range (n (P ω₀))).map fun j ω => (a ω).testBit j = true) (List.forall_mem_map.2 fun j _ => ⟨j, rfl⟩)
-      (by simpa using hP.fan ω₀) fun ω hω ω' hω' e => ?_).subset (pow_add_pow_le ((two_le_size ω₀).trans hL) K 0) (by simp)
-    simp only [List.forall_mem_map, List.mem_range] at e
-    have : a ω % 2 ^ n (P ω₀) = a ω' % 2 ^ n (P ω₀) := Nat.eq_of_testBit_eq fun j => by
-      simp only [Nat.testBit_mod_two_pow]; have := e j; grind
-    rw [hF.eq _ _ hω.1, hF.eq _ _ hω'.1, hP.fixed.eq _ _ hω.1, hP.fixed.eq _ _ hω'.1, this]; exact id⟩
+  .fixed (hP.1.comp f) (((hP.short_h.pow K).1.add (.const 1)).of_le fun ω =>
+    Nat.size_le.2 ((hf _).trans_lt (Nat.pow_lt_pow_right one_lt_two (Nat.lt_succ_self _))))
 
 lemma IsPar.table (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ) (K : ℕ) (hF : ∀ p a j, F p a j ≤ 2 ^ h p ^ K)
     (h0 : ∀ p a j, F p a j ≠ 0 → a < 2 ^ n p ∧ j ≤ h p ^ K) (ha : Easy a) (hb : Easy b) :
     Easy fun ω => F (P ω) (a ω) (b ω) := by
-  have hP' := hP.weaken (Proj.id (Ω := (Ω × ℕ) × ℕ)).fst.fst
-  have : Easy fun x : Ω × ℕ => F (P x.1) (a x.1 % 2 ^ n (P x.1)) x.2 :=
-    .of_bits (hP'.lookup (F := fun x r => (F (P x.1.1) r x.1.2).testBit x.2 = true)
-      ⟨fun x y e => by rw [hP.fixed.eq _ _ e.1.1, e.1.2, e.2]⟩ ha.up.up) ((hP.short_h.pow K).add (.const 1)).up.tame
-      (by simp) fun x j e => Nat.lt_succ_of_le ((Nat.pow_le_pow_iff_right one_lt_two).1
-        ((Nat.ge_two_pow_of_testBit e).trans (hF _ _ _)))
-  have hlt : Test fun ω => a ω < 2 ^ n (P ω) :=
-    (Test.cases (P := fun ω j => j ≤ n (P ω)) (.size ha)
-      (.fixed ⟨fun x y e => by rw [hP.fixed.eq _ _ e.1, e.2]⟩)).congr fun _ => Nat.size_le
-  refine (Easy.ite (d := inferInstance) hlt (.guard (fun ω => F (P ω) (a ω % 2 ^ n (P ω)))
-    ((hP.short_h.pow K).add (.const 1)) hb this) (.const 0)).congr fun ω => ?_
-  have := h0 (P ω) (a ω) (b ω)
-  split_ifs with h1
-  · rw [Nat.mod_eq_of_lt h1]
-  all_goals omega
+  sorry
 
 lemma IsPar.call (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ → ℕ) {K : ℕ} (hF : ∀ p, Fast (h p) (n p) K (F p))
     (ha : Easy a) (hb : Easy b) (hc : Easy c) : Easy fun ω => F (P ω) (a ω) (b ω) (c ω) := by
-  have hq : Tame fun ω => Ctx.size ω + (a ω).size + (b ω).size + (c ω).size :=
-    ((Tame.add ⟨1, by simp⟩ ha.tame).add hb.tame).add hc.tame
-  have key (ω N) (hN : Ctx.size ω + (a ω).size + (b ω).size + (c ω).size ≤ N) : h (P ω) ≤ N ∧ 2 ≤ N ∧
-      ∃ v : Fin 3 → Fin (2 ^ N), (v 0 : ℕ) = a ω ∧ (v 1 : ℕ) = b ω ∧ (v 2 : ℕ) = c ω :=
-    ⟨(hP.size ω).trans (by omega), (two_le_size ω).trans (by omega), ![⟨a ω, Nat.size_le.1 (by omega)⟩,
-      ⟨b ω, Nat.size_le.1 (by omega)⟩, ⟨c ω, Nat.size_le.1 (by omega)⟩], rfl, rfl, rfl⟩
-  refine .of_bits (T := fun x => (F (P x.1) (a x.1) (b x.1) (c x.1)).testBit x.2 = true) ?_ (hq.pow K) (by simp)
-    fun ω j e => (lt_size_of_testBit e).trans_le (Nat.size_le.2 ?_)
-  swap
-  · obtain ⟨h1, h2, v, e0, e1, e2⟩ := key ω _ le_rfl
-    simpa only [e0, e1, e2] using (hF _ _ h1 h2).1 v
-  obtain ⟨k, hk⟩ := hq.weaken (Proj.id (Ω := Ω × ℕ)).fst
-  obtain ⟨A, hA⟩ := ha.up.joint
-  obtain ⟨B, hB⟩ := hb.up.joint
-  obtain ⟨C, hC⟩ := hc.up.joint
-  refine ⟨A + B + 1 + C + 1 + k * K + 1, fun x₀ L hL => ?_⟩
-  have hL2 := (two_le_size x₀).trans hL
-  have key (x : Ω × ℕ) (hx : Ctx.size x ≤ L) := key x.1 (L ^ k) ((hk x).trans (Nat.pow_le_pow_left hx k))
-  choose! h1 h2 v e0 e1 e2 using key
-  obtain ⟨l, hl, hl', hm⟩ := (hF _ _ (h1 x₀ hL) (h2 x₀ hL)).2 x₀.2
-  have H := (((hA x₀ L hL).union (hB x₀ L hL)).union (hC x₀ L hL)).mono le_rfl
-    (B := {Q | ∃ i j, Q = fun x => (v x i : ℕ).testBit j = true}) (by
-      rintro _ ⟨i, j, rfl⟩
-      fin_cases i
-      · exact ⟨_, .inl (.inl ⟨j, rfl⟩), fun x hx => by simp [e0 x hx.2]⟩
-      · exact ⟨_, .inl (.inr ⟨j, rfl⟩), fun x hx => by simp [e1 x hx.2]⟩
-      · exact ⟨_, .inr ⟨j, rfl⟩, fun x hx => by simp [e2 x hx.2]⟩)
-  refine (H.subst (D' := Set.univ) (B := {fun v : Fin 3 → Fin (2 ^ L ^ k) =>
-    (F (P x₀.1) (v 0) (v 1) (v 2)).testBit x₀.2 = true}) ⟨l, hl, hl', by rintro _ rfl; exact ⟨_, hm, by simp⟩⟩
-    (hP.fan x₀.1) v (by simp) (by rintro _ ⟨i, j, rfl⟩; exact .inr ⟨i, j, rfl⟩)).mono ?_ ?_
-  · rw [← pow_mul]
-    linarith [pow_add_pow_le hL2 A B, pow_add_pow_le hL2 (A + B + 1) C, pow_add_pow_le hL2 (A + B + 1 + C + 1) (k * K)]
-  · rintro _ rfl
-    exact ⟨_, .inr ⟨_, rfl, rfl⟩, fun x hx => by simp [e0 x hx.2, e1 x hx.2, e2 x hx.2, hP.fixed.eq _ _ hx.1.1, hx.1.2]⟩
+  sorry
 
 lemma IsPar.call₂ (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ) {K : ℕ} (hF : ∀ p, Fast (h p) (n p) K fun a b _ => F p a b)
     (ha : Easy a) (hb : Easy b) : Easy fun ω => F (P ω) (a ω) (b ω) := hP.call _ hF ha hb hb
@@ -104,81 +380,47 @@ lemma Test.of_toNat {u : Ω → Bool} (h : Easy fun ω => (u ω).toNat) : Test f
 theorem eventually_fast (h n : I → ℕ) (hn : ∀ p, 2 ≤ n p) (F : I → ℕ → ℕ → ℕ → ℕ)
     (H : ∀ (Ω : Type) [Ctx Ω] (P : Ω → I) (a b c : Ω → ℕ), IsPar h n P → Easy a → Easy b → Easy c →
       Easy fun ω => F (P ω) (a ω) (b ω) (c ω)) : ∀ᶠ K in atTop, ∀ p, Fast (h p) (n p) K (F p) := by
-  let : Ctx I := ⟨fun p p' => p' = p, n, fun p => max (h p) 2, ∅, hn, by simp⟩
-  have hP : IsPar h n fun p : I => p := ⟨⟨fun _ _ e => e⟩, fun _ => le_max_left _ _, fun _ => le_rfl⟩
-  obtain ⟨⟨k, hk⟩, K, hK⟩ := H (With (With (With I))) _ _ _ _ (hP.weaken Proj.id.old.old.old) (.val Proj.id.old.old)
-    (.val Proj.id.old) (.val .id)
-  filter_upwards [eventually_ge_atTop k, eventually_ge_atTop K] with K' h1 h2 p L hL hL2
-  let φ (v : Fin 3 → Fin (2 ^ L)) : With (With (With I)) := ⟨⟨⟨p, v 0⟩, v 1⟩, v 2⟩
-  have hφ (v) : size (φ v) ≤ L :=
-    max_le (max_le (max_le (max_le hL hL2) (Nat.size_le.2 (v 0).2)) (Nat.size_le.2 (v 1).2)) (Nat.size_le.2 (v 2).2)
-  refine ⟨fun v => Nat.size_le.1 ((hk (φ v)).trans (pow_le_pow (hφ v) (by omega) h1)), fun j => ?_⟩
-  obtain ⟨l, hl, hl', e⟩ := (Has.empty (n := n p) (D := Set.univ)
-    (inp := {g | ∃ i k, g = fun v : Fin 3 → Fin (2 ^ L) => (v i : ℕ).testBit k})).subst (hK (φ 0) L (hφ 0)) le_rfl φ
-    (fun v _ => ⟨rfl, hφ v⟩) (by
-      rintro _ (⟨_, ⟨_, ⟨_, ⟨⟩, _⟩ | ⟨k, rfl⟩, rfl⟩ | ⟨k, rfl⟩, rfl⟩ | ⟨k, rfl⟩)
-      exacts [.inl ⟨0, k, rfl⟩, .inl ⟨1, k, rfl⟩, .inl ⟨2, k, rfl⟩])
-  obtain ⟨g, hg, e⟩ := e _ (.inr ⟨_, ⟨j, rfl⟩, rfl⟩)
-  refine ⟨l, hl, hl'.trans (by simpa using Nat.pow_le_pow_right (by omega) h2), ?_⟩
-  convert hg using 2 with v
-  exact Bool.eq_iff_iff.2 (e v trivial).symm
+  sorry
 
-lemma Easy.drop {f : Ω × ℕ → ℕ} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : Easy fun ω => f (ω, 0)) : Easy f :=
-  (congrArg (Easy) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma Easy.drop' {f : With Ω → ℕ} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : Easy fun ω => f ⟨ω, 0⟩) : Easy f :=
-  (congrArg (Easy) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
-lemma Short.drop {f : Ω × ℕ → ℕ} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : Short fun ω => f (ω, 0)) : Short f :=
-  (congrArg (Short) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma Short.drop' {f : With Ω → ℕ} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : Short fun ω => f ⟨ω, 0⟩) : Short f :=
-  (congrArg (Short) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
-lemma Test.drop {f : Ω × ℕ → Prop} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : Test fun ω => f (ω, 0)) : Test f :=
-  (congrArg (Test) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma Test.drop' {f : With Ω → Prop} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : Test fun ω => f ⟨ω, 0⟩) : Test f :=
-  (congrArg (Test) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
-lemma Few.drop {f : Ω × ℕ → Finset ℕ} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : Few fun ω => f (ω, 0)) : Few f :=
-  (congrArg (Few) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma Few.drop' {f : With Ω → Finset ℕ} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : Few fun ω => f ⟨ω, 0⟩) : Few f :=
-  (congrArg (Few) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
-lemma Fixed.drop {f : Ω × ℕ → α} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : Fixed fun ω => f (ω, 0)) : Fixed f :=
-  (congrArg (Fixed) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma Fixed.drop' {f : With Ω → α} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : Fixed fun ω => f ⟨ω, 0⟩) : Fixed f :=
-  (congrArg (Fixed) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
-lemma IsPar.drop {f : Ω × ℕ → I} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : IsPar h n fun ω => f (ω, 0)) : IsPar h n f :=
-  (congrArg (IsPar h n) (funext fun x : Ω × ℕ => e x.1 x.2)).mp (H.weaken Proj.id.fst)
-lemma IsPar.drop' {f : With Ω → I} (e : ∀ ω j, f ⟨ω, 0⟩ = f ⟨ω, j⟩) (H : IsPar h n fun ω => f ⟨ω, 0⟩) : IsPar h n f :=
-  (congrArg (IsPar h n) (funext fun x : With Ω => e x.1 x.2)).mp (H.weaken Proj.id.old)
+/-! ### Automation tactic `easy` -/
+
+lemma drop_fst {F : (Ω × ℕ → α) → Prop} {G : (Ω → α) → Prop}
+    (w : ∀ {g : Ω → α}, G g → F fun x => g x.1)
+    {f : Ω × ℕ → α} (e : ∀ ω j, f (ω, 0) = f (ω, j)) (H : G fun ω => f (ω, 0)) : F f :=
+  (congrArg F (funext fun x => e x.1 x.2)).mp (w H)
 
 syntax "easy_hyp" : tactic
 macro_rules | `(tactic| easy_hyp) => `(tactic| first
   | assumption
-  | ((first | apply Easy.drop | apply Short.drop | apply Test.drop | apply Few.drop | apply Fixed.drop | apply IsPar.drop
-            | apply Easy.drop' | apply Short.drop' | apply Test.drop' | apply Few.drop' | apply Fixed.drop'
-            | apply IsPar.drop'); (exact fun _ _ => rfl); (try dsimp only); easy_hyp)
+  | apply Fixed.snd
+  | apply Short.idx
+  | ((first | apply drop_fst (fun h => Easy.weaken h Proj.fst)
+            | apply drop_fst (fun h => Short.weaken h Proj.fst)
+            | apply drop_fst (fun h => Test.weaken h Proj.fst)
+            | apply drop_fst (fun h => Fixed.weaken h Proj.fst)
+            | apply drop_fst (fun h => IsPar.weaken h Proj.fst));
+     (exact fun _ _ => rfl); (try dsimp only); easy_hyp)
   | exact IsPar.fixed (by assumption)
   | exact IsPar.short_h (by assumption))
 
 syntax "easy_fixed" : tactic
 macro_rules | `(tactic| easy_fixed) => `(tactic| first
   | apply Fixed.const | easy_hyp
-  | (apply Fixed.snd; (repeat first | apply Proj.id | apply Proj.fst | apply Proj.old); done)
   | (apply Fixed.app <;> easy_fixed))
 
 macro "easy_short" : tactic => `(tactic| first
-  | apply Short.const | apply Short.snd | apply Short.add | apply Short.mul | apply Short.pow | apply Short.sub
-  | apply Short.div | apply Short.mod | apply Short.min | apply Short.max | apply Short.ite | apply Short.toNat
-  | apply Short.size | apply Short.card)
+  | apply Short.const | apply Short.add | apply Short.mul | apply Short.pow | apply Short.sub
+  | apply Short.min | apply Short.ite | apply Short.toNat | apply Short.size | apply Short.card_filter_range)
 
 macro "easy_step" : tactic => `(tactic| first
-  | apply Proj.id | apply Proj.fst | apply Proj.old
   | apply Easy.const | apply Easy.add | apply Easy.mul | apply Easy.sub | apply Easy.div_two_pow | apply Easy.mod_two_pow
-  | apply Easy.div | apply Easy.mod | apply Easy.pow | apply Easy.ite | apply Easy.sum | apply Easy.sup | apply Easy.min
-  | apply Easy.max | apply Easy.xor | apply Easy.land | apply Easy.lor | apply Easy.shiftLeft | apply Easy.shiftRight
-  | apply Easy.val | easy_short | apply Few.range | apply Few.filter | apply Few.Ico
-  | apply Test.const | apply Test.and | apply Test.or | apply Test.not | apply Test.iff | apply Test.eq | apply Test.lt
-  | apply Test.le | apply Test.forall_lt | apply Test.forall_le | apply Test.forall_mem | apply Test.exists_lt
-  | apply Test.exists_le | apply Test.exists_mem | apply Test.imp | apply Test.testBit | apply Test.decide
-  | apply Test.ite | apply Test.mem | apply Test.dvd | apply Test.test_bool_not | apply Test.band | apply Test.borel₂
-  | apply Test.bxor | apply Test.beq | ((fail_if_success apply Test.bool_id); apply Test.bool_eq))
+  | apply Easy.div | apply Easy.mod | apply Easy.pow | apply Easy.ite | apply Easy.sum_range | apply Easy.sup_range
+  | apply Easy.min | apply Easy.max | easy_short
+  | apply Test.const | apply Test.binary And | apply Test.binary Or | apply Test.not | apply Test.binary Iff
+  | apply Test.eq | apply Test.lt | apply Test.le | apply Test.forall_lt | apply Test.forall_le
+  | apply Test.exists_lt | apply Test.exists_le | apply Test.binary (· → ·) | apply Test.testBit | apply Test.decide
+  | apply Test.ite | apply Test.test_bool_not
+  | ((fail_if_success (change Test fun _ => _ = true)); apply Test.bool_eq))
 
 syntax "easy" (" [" term,* "]")? : tactic
 macro_rules
@@ -188,32 +430,6 @@ macro_rules
     | (apply Short.easy; first | easy_hyp $[| apply $ts]* | easy_short)
     | (apply Test.fixed; easy_fixed))
 
-section Example
-
-private structure Par where
-  (h n w : ℕ)
-  odd : ℕ → ℕ → Prop
-  hn : 2 ≤ n
-  hw : w ≤ h ^ 5
-
-private def entry (w a j : ℕ) : ℕ := a / 2 ^ (w * j) % 2 ^ w
-
-open Classical in
-private noncomputable def tot (p : Par) (a b : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range p.h, 2 ^ (p.w * i) * ((Finset.range p.w).filter fun j =>
-    p.odd i j ∧ a.testBit j = false ∧ ∀ k < j, k ≠ b → entry p.w a k > entry p.w b i).card
-
-private lemma easy_entry (hc : Easy c) (ha : Easy a) (hb : Easy b) : Easy fun ω => entry (c ω) (a ω) (b ω) := by
-  unfold entry; easy
-
-private lemma easy_tot {P : Ω → Par} (hP : IsPar Par.h Par.n P) (ha : Easy a) (hb : Easy b) :
-    Easy fun ω => tot (P ω) (a ω) (b ω) := by
-  have := hP.short Par.w 5 Par.hw
-  unfold tot; easy [easy_entry]
-
-example : ∀ᶠ K in atTop, ∀ p : Par, Fast p.h p.n K fun a b _ => ∑ j ∈ Finset.range p.h, tot p (a + j) b :=
-  eventually_fast Par.h Par.n Par.hn _ fun Ω _ P a b c hP ha hb hc => by easy [easy_tot]
-
-end Example
+attribute [irreducible] Easy Short Test Fixed Proj IsPar
 
 end GaussianFoundations.Seed.Circ

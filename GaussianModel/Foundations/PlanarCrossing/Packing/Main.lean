@@ -56,14 +56,14 @@ lemma easy_next (hP : IsPar Setup.h Setup.n P) (hu : Easy u) (ha : Easy a) (hc :
 
 lemma test_accepts (hP : IsPar Setup.h Setup.n P) (hu : Easy u) (ha : Easy a) :
     Test fun ω => (P ω).Ok (u ω) (fld (P ω).W (a ω)) := by
-  refine .and ?_ (.and ?_ ?_)
+  refine .binary And ?_ (.binary And ?_ ?_)
   · unfold IsOrderedState; easy [easy_fld, short_V, short_W, easy_size, easy_rank, easy_key, test_valid]
   · unfold Final Setup.diff; easy [easy_fld, short_T, easy_gains, easy_losses]
   · easy [easy_fld, short_W, easy_next]
 
 lemma easy_emit (R : Setup K → Report) {dom : Setup K → ℕ → Prop} (hR : ∀ p, (R p).Fits p.h p.n K p.V (dom p)) {σ : Bool}
     (hP : IsPar Setup.h Setup.n P) (ha : Easy a) (hc : Easy c) : Easy fun ω => emit (R (P ω)) σ (a ω) (c ω) :=
-  .ite (.and (.lt hc (hP.call₁ (fun p => (R p).deg) (fun p => (hR p).deg) ha))
+  .ite (.binary And (.lt hc (hP.call₁ (fun p => (R p).deg) (fun p => (hR p).deg) ha))
     (.bool_eq (.of_toNat (hP.call₂ (fun p a j => ((R p).side a j).toNat) (fun p => (hR p).side) ha hc)) (.const _)))
     ((hP.call₂ (fun p => (R p).word) (fun p => (hR p).word) ha hc).add (.const 1)) (.const 0)
 

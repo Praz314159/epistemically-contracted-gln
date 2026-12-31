@@ -44,10 +44,10 @@ lemma easy_machine_ok (hP : IsPar Par.h Par.n P) (ha : Easy a) (hb : Easy b) (hc
   have := short_β hP
   have hg : Easy fun ω => b ω / 2 ^ ((P ω).h ^ 6 * (2 ^ (P ω).β * (P ω).h ^ 4)) := by easy
   have := Test.of_toNat (hP.call₂ _ (fun p => p.fits.ok) ha hg)
-  have hP' := hP.weaken (Proj.id (Ω := Ω × ℕ)).fst
+  have hP' := hP.weaken Proj.fst
   have hq : Easy fun x : Ω × ℕ => x.2 := by easy
-  have := hP'.call _ (fun p => p.fits.send) ha.up hg.up hq
-  have := hP'.call _ (fun p => p.fits.recv) ha.up hg.up hq
+  have := hP'.call _ (fun p => p.fits.send) (ha.weaken .fst) (hg.weaken .fst) hq
+  have := hP'.call _ (fun p => p.fits.recv) (ha.weaken .fst) (hg.weaken .fst) hq
   clear hP' hq
   refine (Short.toNat (Test.congr ?_ fun _ => (@decide_eq_true_iff _ (_)).symm)).easy
   dsimp only [Check]
