@@ -56,7 +56,30 @@ lemma eq_leg (hS : Simple b G) (hd : d ∈ allPorts G) (he : ¬ Edged d) : ∃ l
 lemma paired_counts (h : Paired (outerVertex ls ::ₘ G)) :
     (∀ d, Edged d → (allPorts G).count (mate d) = (allPorts G).count d) ∧
     ((∀ l, (.inl l, false) ∉ allPorts G) → ∀ l, (allPorts G).count (leg l) = ls.count l) := by
-  sorry
+  let O : Multiset (Port (ℕ ⊕ E)) := outerVertex (E := E) ls
+  have hO : O = (ls : Multiset ℕ).map fun k => (.inl k, false) := by
+    simp [O, outerVertex, Multiset.map_coe]
+  have hcnt : ∀ p, O.count (mate p) + (allPorts G).count (mate p) =
+      O.count p + (allPorts G).count p := fun p => by
+    have hp := congrArg (Multiset.count (mate p)) h
+    rw [Multiset.count_map_eq_count' _ _ mate_injective, allPorts_cons,
+      Multiset.count_add, Multiset.count_add] at hp
+    exact hp.symm
+  have hzero : ∀ p : Port (ℕ ⊕ E), p.1.isRight ∨ p.2 = true → O.count p = 0 := fun p hp =>
+    Multiset.count_eq_zero.2 fun hmem => by
+      rw [hO, Multiset.mem_map] at hmem
+      obtain ⟨l, _, rfl⟩ := hmem
+      simp at hp
+  refine ⟨fun d hd => ?_, fun hl l => ?_⟩
+  · have := hcnt d
+    rw [hzero (mate d) (.inl hd), hzero d (.inl hd), zero_add, zero_add] at this
+    exact this
+  · have := hcnt (.inl l, false)
+    have hmem : (allPorts G).count (.inl l, false) = 0 := Multiset.count_eq_zero.2 (hl l)
+    have hleg : O.count (.inl l, false) = ls.count l := by
+      rw [hO, Multiset.count_map_eq_count' (fun k => ((.inl k : ℕ ⊕ E), false)) _
+        (fun _ _ e => by simpa using e) l, Multiset.coe_count]
+    simpa [leg, hzero (leg l) (.inr rfl), hmem, hleg] using this
 
 lemma Simple.of_paired (hb : 0 < b) (h : Paired (outerVertex (List.range b) ::ₘ G)) (hn : (allPorts G).Nodup)
     (hl : ∀ l, (.inl l, false) ∉ allPorts G) : Simple b G := by
