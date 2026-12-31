@@ -694,7 +694,56 @@ lemma Easy.mul (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω * b ω :=
     | succ m ih => rw [Finset.sum_range_succ, ih, Nat.mod_pow_succ, ← Nat.toNat_testBit]; split <;> simp [*, mul_add]
 
 lemma Easy.div (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω / b ω := by
-  sorry
+  let s : Ω → ℕ → ℕ := fun ω j => (a ω / b ω) / 2 ^ ((a ω).size - j)
+  let step : Ω → ℕ → ℕ → ℕ := fun ω j v =>
+    if 0 < b ω ∧ (2 * v + 1) * b ω ≤ a ω / 2 ^ ((a ω).size - (j + 1)) then 2 * v + 1 else 2 * v
+  have h0 : Easy fun ω => s ω 0 :=
+    (Easy.const 0).congr fun ω => by
+      have hlt : a ω / b ω < 2 ^ (a ω).size :=
+        (Nat.div_le_self (a ω) (b ω)).trans_lt (Nat.lt_size_self (a ω))
+      simp [s, Nat.div_eq_of_lt hlt]
+  have hstep : ∀ {Ω' : Type} [Ctx Ω'] {π : Ω' → Ω × ℕ} {v : Ω' → ℕ},
+      Proj π → Easy v → Easy fun x => step (π x).1 (π x).2 (v x) := by
+    intro Ω' _ π v hπ hv
+    have ha' : Easy fun x => a (π x).1 := ha.weaken (Proj.fst.comp hπ)
+    have hb' : Easy fun x => b (π x).1 := hb.weaken (Proj.fst.comp hπ)
+    have hj' : Easy fun x => (π x).2 := (Short.idx.weaken hπ).2
+    have hv2 : Easy fun x => 2 * v x := (Easy.const 2).mul hv
+    have hv21 : Easy fun x => 2 * v x + 1 := hv2.add (.const 1)
+    have hk' : Easy fun x => (a (π x).1).size - ((π x).2 + 1) :=
+      (Short.size ha').2.sub (hj'.add (.const 1))
+    have hm' : Easy fun x => a (π x).1 / 2 ^ ((a (π x).1).size - ((π x).2 + 1)) :=
+      ha'.div_two_pow hk'
+    have hcond : Test fun x =>
+        0 < b (π x).1 ∧ (2 * v x + 1) * b (π x).1 ≤ a (π x).1 / 2 ^ ((a (π x).1).size - ((π x).2 + 1)) :=
+      (Test.lt (.const 0) hb').binary And (Test.le (hv21.mul hb') hm')
+    exact Easy.ite hcond hv21 hv2
+  have hs : ∀ ω, ∀ j < (a ω).size, s ω (j + 1) = step ω j (s ω j) := by
+    intro ω j hj
+    set k : ℕ := (a ω).size - (j + 1)
+    have hsub : (a ω).size - j = k + 1 := by omega
+    have hhalf : s ω (j + 1) / 2 = s ω j := by
+      simp only [s, hsub, pow_succ, ← Nat.div_div_eq_div_mul, k]
+    simp only [step]
+    by_cases hB : 0 < b ω
+    · have hdiv : s ω (j + 1) = (a ω / 2 ^ k) / b ω := by
+        simp only [s, k, Nat.div_div_eq_div_mul, mul_comm (b ω)]
+      have hiff : (2 * s ω j + 1) * b ω ≤ a ω / 2 ^ k ↔ 2 * s ω j + 1 ≤ s ω (j + 1) := by
+        rw [hdiv, Nat.le_div_iff_mul_le hB]
+      by_cases hle : (2 * s ω j + 1) * b ω ≤ a ω / 2 ^ k
+      · rw [if_pos ⟨hB, hle⟩]
+        have hge : 2 * s ω j + 1 ≤ s ω (j + 1) := hiff.mp hle
+        omega
+      · rw [if_neg (fun h => hle h.2)]
+        have hlt : ¬ (2 * s ω j + 1 ≤ s ω (j + 1)) := fun h => hle (hiff.mpr h)
+        omega
+    · have hB0 : b ω = 0 := by omega
+      simp [s, hB0]
+  have hle : ∀ ω, ∀ j ≤ (a ω).size, s ω j < 2 ^ (a ω).size := by
+    intro ω j _
+    exact ((Nat.div_le_self _ _).trans (Nat.div_le_self _ _)).trans_lt (Nat.lt_size_self (a ω))
+  exact (Easy.loop s (Short.size ha) h0 hstep hs ha.1 hle).congr fun ω => by
+    simp [s]
 
 lemma Easy.mod (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω % b ω :=
   (ha.sub (hb.mul (ha.div hb))).congr fun _ => (Nat.mod_def _ _).symm
