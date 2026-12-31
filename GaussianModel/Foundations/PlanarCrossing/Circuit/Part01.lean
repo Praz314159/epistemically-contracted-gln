@@ -1164,7 +1164,95 @@ lemma Test.of_toNat {u : Ω → Bool} (h : Easy fun ω => (u ω).toNat) : Test f
 theorem eventually_fast (h n : I → ℕ) (hn : ∀ p, 2 ≤ n p) (F : I → ℕ → ℕ → ℕ → ℕ)
     (H : ∀ (Ω : Type) [Ctx Ω] (P : Ω → I) (a b c : Ω → ℕ), IsPar h n P → Easy a → Easy b → Easy c →
       Easy fun ω => F (P ω) (a ω) (b ω) (c ω)) : ∀ᶠ K in atTop, ∀ p, Fast (h p) (n p) K (F p) := by
-  sorry
+  let Ω : Type := Σ x : {x : I × ℕ // h x.1 ≤ x.2 ∧ 2 ≤ x.2}, Fin 3 → Fin (2 ^ x.1.2)
+  letI : Ctx Ω :=
+    { same := fun ω₁ ω₂ => ω₁.1 = ω₂.1
+      fan := fun ω => n ω.1.1.1
+      size := fun ω => ω.1.1.2
+      inp := {g | ∃ (i : Fin 3) (k : ℕ), g = fun ω : Ω => (ω.2 i : ℕ).testBit k}
+      two_le_fan := fun ω => hn ω.1.1.1
+      two_le_size := fun ω => ω.1.2.2 }
+  let P : Ω → I := fun ω => ω.1.1.1
+  let coord : Fin 3 → Ω → ℕ := fun i ω => (ω.2 i : ℕ)
+  have hP : IsPar h n P :=
+    ⟨fun _ _ e => congrArg (fun x => x.1.1) e.symm, fun ω => ω.1.2.1, fun _ => le_rfl⟩
+  have hcoord : ∀ i : Fin 3, Easy (coord i) := by
+    intro i
+    refine ⟨⟨1, fun ω => by
+      rw [pow_one]
+      exact Nat.size_le.2 (ω.2 i).isLt⟩, ⟨2, fun ω₀ L hL => ?_⟩⟩
+    let M : ℕ := ω₀.1.1.2
+    have h2M : 2 ≤ M := ω₀.1.2.2
+    have hML : M ≤ L := hL
+    let A : ℕ → Set (Ω → Prop) := fun m =>
+      insert (fun _ => False) ((fun k ω => (coord i ω).testBit k = true) '' {k | k < m})
+    have hbuild : ∀ m, Has (Ctx.fan ω₀) Ctx.inp (dom ω₀ L) (m + 1) (A m) := by
+      intro m
+      induction m with
+      | zero =>
+        refine (Has.empty.gate (P := fun _ => False) [] (by simp) (by simp) (by simp)).subset
+          le_rfl ?_
+        rintro Q (rfl | ⟨k, hk, _⟩)
+        · exact Set.mem_insert _ _
+        · exact absurd hk (Nat.not_lt_zero k)
+      | succ m ih =>
+        refine (ih.input (g := fun ω : Ω => (ω.2 i : ℕ).testBit m) ⟨i, m, rfl⟩).subset
+          le_rfl ?_
+        rintro Q (rfl | ⟨k, hk, rfl⟩)
+        · exact Set.mem_insert_of_mem _ (Set.mem_insert _ _)
+        · rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hkm | rfl
+          · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨k, hkm, rfl⟩)
+          · exact Set.mem_insert _ _
+    have hMbound : M + 1 ≤ L ^ 2 := by nlinarith
+    refine (hbuild M).mono hMbound ?_
+    rintro Q ⟨k, rfl⟩
+    by_cases hk : k < M
+    · exact ⟨_, Set.mem_insert_of_mem _ ⟨k, hk, rfl⟩, fun _ _ => Iff.rfl⟩
+    · refine ⟨fun _ => False, Set.mem_insert _ _, fun ω hω => ?_⟩
+      refine ⟨False.elim, fun hbit => ?_⟩
+      have hge : 2 ^ k ≤ (ω.2 i : ℕ) := Nat.ge_two_pow_of_testBit hbit
+      have hlt : (ω.2 i : ℕ) < 2 ^ M := by
+        have hlen : ω.1.1.2 = M := congrArg (fun x => x.1.2) hω.1.symm
+        exact hlen ▸ (ω.2 i).isLt
+      have hpow : 2 ^ M ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+      omega
+  have hEasy : Easy fun ω => F (P ω) (coord 0 ω) (coord 1 ω) (coord 2 ω) :=
+    H Ω P (coord 0) (coord 1) (coord 2) hP (hcoord 0) (hcoord 1) (hcoord 2)
+  obtain ⟨⟨K₁, hK₁⟩, ⟨K₂, hK₂⟩⟩ := hEasy
+  refine Filter.eventually_atTop.2 ⟨max K₁ K₂, fun K hK p L hpL h2L => ?_⟩
+  have hK1 : K₁ ≤ K := (le_max_left K₁ K₂).trans hK
+  have hK2 : K₂ ≤ K := (le_max_right K₁ K₂).trans hK
+  let x₀ : {x : I × ℕ // h x.1 ≤ x.2 ∧ 2 ≤ x.2} := ⟨(p, L), hpL, h2L⟩
+  let φ : (Fin 3 → Fin (2 ^ L)) → Ω := fun v => ⟨x₀, v⟩
+  let ω₀ : Ω := φ (fun _ => ⟨0, Nat.two_pow_pos L⟩)
+  constructor
+  · intro v
+    have hsz : (F p (v 0) (v 1) (v 2)).size ≤ L ^ K₁ := hK₁ (φ v)
+    exact Nat.size_le.1 (hsz.trans (Nat.pow_le_pow_right (by omega) hK1))
+  · obtain ⟨l, hl, hllen, hlsem⟩ := hK₂ ω₀ L le_rfl
+    have hcirc : Circuit (n p)
+        {g | ∃ i k, g = fun v : Fin 3 → Fin (2 ^ L) => (v i : ℕ).testBit k}
+        (l.map (· ∘ φ)) := by
+      clear hllen hlsem
+      induction hl with
+      | nil => exact .nil
+      | @input f tl hf _ ih =>
+        obtain ⟨i, k, rfl⟩ := hf
+        exact .input ⟨i, k, rfl⟩ ih
+      | @gate f tl args hsub hlen hdep _ ih =>
+        refine .gate (args.map (· ∘ φ))
+          (fun _ hg => by
+            obtain ⟨g, hg', rfl⟩ := List.mem_map.mp hg
+            exact List.mem_map_of_mem (hsub hg'))
+          (by rw [List.length_map]; exact hlen)
+          (fun v v' hv => hdep (φ v) (φ v') fun g hg => hv (g ∘ φ) (List.mem_map_of_mem hg))
+          ih
+    intro j
+    obtain ⟨g, hgl, hg⟩ := hlsem _ ⟨j, rfl⟩
+    refine ⟨l.map (· ∘ φ), hcirc, ?_, ?_⟩
+    · simpa using hllen.trans (Nat.pow_le_pow_right (by omega) hK2)
+    · refine List.mem_map.mpr ⟨g, hgl, funext fun v => ?_⟩
+      exact Bool.eq_iff_iff.mpr (hg (φ v) ⟨rfl, le_rfl⟩)
 
 /-! ### Automation tactic `easy` -/
 
