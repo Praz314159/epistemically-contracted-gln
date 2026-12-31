@@ -176,7 +176,17 @@ theorem infDist_unit_mul_le {S : Subgroup Class} (closed : IsClosed (S : Set Cla
     _ = unitDist S u + unitDist S v := by rw [unitDist, unitDist, hda, hdb]
 
 theorem infDist_unit_inv {S : Subgroup Class} (u : ZHatUnit) :
-    unitDist S u⁻¹ = unitDist S u := by sorry
+    unitDist S u⁻¹ = unitDist S u := by
+  have hpt : toFlow (1, u⁻¹) = (toFlow (1, u))⁻¹ := by
+    rw [← map_inv]
+    simp
+  simp only [unitDist, hpt, Metric.infDist, Metric.infEDist]
+  congr 1
+  rw [← (Equiv.inv flow).iInf_comp]
+  refine iInf_congr fun y => ?_
+  have hmem : y⁻¹ ∈ toFlow.symm ⁻¹' (S : Set Class) ↔ y ∈ toFlow.symm ⁻¹' (S : Set Class) := by
+    simp only [Set.mem_preimage, SetLike.mem_coe, map_inv, S.inv_mem_iff]
+  simp only [Function.comp_apply, Equiv.inv_apply, hmem, edist_dist, dist_inv_inv]
 
 def quotientNorm : GroupNorm (ZHatUnit ⧸ unitSubgroup S) where
   toFun := Quotient.lift (unitDist S) fun _ _ h =>
