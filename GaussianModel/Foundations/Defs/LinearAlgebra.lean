@@ -285,7 +285,12 @@ theorem rk_le_rk_add_excess (a b : α) : rk a ≤ rk b + exc a b := by linarith 
 
 theorem excess_triangle₄ (a b c : α) : exc a c ≤ exc a b + exc b c := by sorry
 
-theorem excess_sup_right_le (a b c : α) : exc (a ⊔ c) (b ⊔ c) ≤ exc a b := by sorry
+theorem excess_sup_right_le (a b c : α) : exc (a ⊔ c) (b ⊔ c) ≤ exc a b := by
+  have hsup : (a ⊔ c) ⊔ (b ⊔ c) = a ⊔ (b ⊔ c) := by
+    rw [sup_assoc, sup_left_comm c b c, sup_idem]
+  calc exc (a ⊔ c) (b ⊔ c)
+      = exc a (b ⊔ c) := by simp [exc, hsup]
+    _ ≤ exc a b := excess_mono₃ le_rfl le_sup_left
 
 theorem excess_inf_right_le (a b c : α) : exc (a ⊓ c) (b ⊓ c) ≤ exc a b := by sorry
 
