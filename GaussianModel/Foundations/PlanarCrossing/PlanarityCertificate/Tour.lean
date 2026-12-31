@@ -260,7 +260,17 @@ def IsTour (b : ℕ) (G : Net (ℕ ⊕ E)) (μ : Port (ℕ ⊕ E) → Mark) : Pr
 
 lemma tour_walk (hS : Simple b G) (hτ : IsTour b G μ) {p : Port (ℕ ⊕ E) → Prop} (h0 : p (leg 0))
     (h1 : ∀ d ∈ allPorts G, after G μ d ≠ leg 0 → p d → p (after G μ d)) : ∀ d ∈ allPorts G, p d := by
-  sorry
+  intro d hd
+  induction hn : (μ d).time using Nat.strong_induction_on generalizing d with
+  | h n ih =>
+    by_cases hleg : d = leg 0
+    · exact hleg ▸ h0
+    · rw [← map_after hS μ, Multiset.mem_map] at hd
+      obtain ⟨c, hc, rfl⟩ := hd
+      have hlt : (μ c).time < n := by
+        rw [← hn, hτ.2 c hc hleg]
+        exact Nat.lt_succ_self _
+      exact h1 c hc hleg (ih _ hlt c hc rfl)
 
 lemma time_inj (hS : Simple b G) (hτ : IsTour b G μ) (hd : d ∈ allPorts G) (hd' : d' ∈ allPorts G)
     (h : (μ d).time = (μ d').time) : d = d' := by
