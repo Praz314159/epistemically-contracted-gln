@@ -48,7 +48,11 @@ theorem map_reindex (e : ι ≃ κ) (h : P X) : x (X.reindex e) = (x X).reindex 
   le_antisymm (x.comap_le _ h) (by simp only [reindex_eq_map]; exact x.map_le _ h)
 
 theorem map_sigma {ι : α → Type} [∀ a, Finite (ι a)] {X : ∀ a, L.Sub (ι a)} (h : ∀ a, P (X a)) :
-    x (sigma X) = sigma fun a => x (X a) := by sorry
+    x (sigma X) = sigma fun a => x (X a) := by
+  haveI : Fintype α := Fintype.ofFinite α
+  refine eq_of_le_of_rk_le ?_ ?_
+  · exact le_inter_iff.2 fun a => x.le_comap (P.sigma h) (h a) (inter_le _ a)
+  · simp [x.rk_eq, h, P.sigma h]
 
 theorem map_pi {X : α → L.Sub ι} (h : ∀ a, P (X a)) : x (.pi X) = .pi fun a => x (X a) := by
   have e (L : Lin) (X : α → L.Sub ι) : pi X = (sigma fun a => X a).reindex (Equiv.sigmaEquivProd α ι) := by ext; simp
