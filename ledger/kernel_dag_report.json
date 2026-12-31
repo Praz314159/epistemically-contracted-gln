@@ -1,0 +1,2000 @@
+{
+  "root_constant": "GaussianFoundations.riemann",
+  "live_constants": 17594,
+  "total_edges": 218212,
+  "kind_counts": {
+    "thm": 13915,
+    "induct": 355,
+    "ctor": 373,
+    "defn": 2906,
+    "rec": 43,
+    "opaque": 2
+  },
+  "folders_count": 26,
+  "raw_folder_edges": 163,
+  "hasse_folder_edges": 25,
+  "transitive_folder_edges": 138,
+  "dominator_balloons": [
+    {
+      "constant": "GaussianFoundations.instFirstChargedBitModelsExist",
+      "short_name": "instFirstChargedBitModelsExist",
+      "module": "Assembly.RiemannHypothesis",
+      "folder": "Assembly",
+      "kind": "thm",
+      "dom_consts": 5536,
+      "dom_mods": 165,
+      "dom_folders": 6,
+      "stmt_ts": 1,
+      "val_vs": 3,
+      "mass_per_ts": 5536.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.claim",
+      "short_name": "Seed.claim",
+      "module": "PlanarCrossing.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 2999,
+      "dom_mods": 77,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 30,
+      "mass_per_ts": 2999.0
+    },
+    {
+      "constant": "GaussianFoundations.Cube.initialChargedBitModelsExist_of_seedClaim",
+      "short_name": "Cube.initialChargedBitModelsExist_of_seedClaim",
+      "module": "Cube.Main",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 2514,
+      "dom_mods": 87,
+      "dom_folders": 5,
+      "stmt_ts": 3,
+      "val_vs": 766,
+      "mass_per_ts": 838.0
+    },
+    {
+      "constant": "GaussianFoundations.instCurvesHaveGraphs",
+      "short_name": "instCurvesHaveGraphs",
+      "module": "Assembly.RiemannHypothesis",
+      "folder": "Assembly",
+      "kind": "thm",
+      "dom_consts": 1709,
+      "dom_mods": 114,
+      "dom_folders": 13,
+      "stmt_ts": 1,
+      "val_vs": 349,
+      "mass_per_ts": 1709.0
+    },
+    {
+      "constant": "GaussianFoundations.Theta.weilBound",
+      "short_name": "Theta.weilBound",
+      "module": "Theta.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 1694,
+      "dom_mods": 69,
+      "dom_folders": 11,
+      "stmt_ts": 9,
+      "val_vs": 1362,
+      "mass_per_ts": 188.22
+    },
+    {
+      "constant": "GaussianFoundations.Theta.exists_code_of_level",
+      "short_name": "Theta.exists_code_of_level",
+      "module": "Theta.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 1665,
+      "dom_mods": 66,
+      "dom_folders": 10,
+      "stmt_ts": 287,
+      "val_vs": 5192,
+      "mass_per_ts": 5.8
+    },
+    {
+      "constant": "GaussianFoundations.Theta.exists_code",
+      "short_name": "Theta.exists_code",
+      "module": "Theta.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 1662,
+      "dom_mods": 66,
+      "dom_folders": 10,
+      "stmt_ts": 743,
+      "val_vs": 3211,
+      "mass_per_ts": 2.24
+    },
+    {
+      "constant": "GaussianFoundations.codesGiveCurves",
+      "short_name": "codesGiveCurves",
+      "module": "CodesAndCurves.Main",
+      "folder": "CodesAndCurves",
+      "kind": "thm",
+      "dom_consts": 1313,
+      "dom_mods": 63,
+      "dom_folders": 8,
+      "stmt_ts": 3,
+      "val_vs": 3690,
+      "mass_per_ts": 437.67
+    },
+    {
+      "constant": "GaussianFoundations.RiemannRochFamily.instRiemannRoch",
+      "short_name": "RiemannRochFamily.instRiemannRoch",
+      "module": "RiemannRoch.Main",
+      "folder": "RiemannRoch",
+      "kind": "thm",
+      "dom_consts": 1131,
+      "dom_mods": 57,
+      "dom_folders": 7,
+      "stmt_ts": 1,
+      "val_vs": 4295,
+      "mass_per_ts": 1131.0
+    },
+    {
+      "constant": "GaussianFoundations.Places.instPlaces",
+      "short_name": "Places.instPlaces",
+      "module": "Places.Main",
+      "folder": "Places",
+      "kind": "defn",
+      "dom_consts": 1034,
+      "dom_mods": 40,
+      "dom_folders": 5,
+      "stmt_ts": 16,
+      "val_vs": 481,
+      "mass_per_ts": 64.62
+    },
+    {
+      "constant": "GaussianFoundations.TestsBoundedBy.instChargedBitModelsExistOfFirstChargedBitModelsExist",
+      "short_name": "TestsBoundedBy.instChargedBitModelsExistOfFirstChargedBitModelsExist",
+      "module": "ChargedBits.Main",
+      "folder": "ChargedBits",
+      "kind": "thm",
+      "dom_consts": 935,
+      "dom_mods": 42,
+      "dom_folders": 6,
+      "stmt_ts": 3,
+      "val_vs": 1142,
+      "mass_per_ts": 311.67
+    },
+    {
+      "constant": "GaussianFoundations.Cost.nonempty_complexityMeasureFamily",
+      "short_name": "Cost.nonempty_complexityMeasureFamily",
+      "module": "CostComplexityMeasures.Main",
+      "folder": "CostComplexityMeasures",
+      "kind": "thm",
+      "dom_consts": 880,
+      "dom_mods": 35,
+      "dom_folders": 2,
+      "stmt_ts": 32,
+      "val_vs": 48,
+      "mass_per_ts": 27.5
+    },
+    {
+      "constant": "GaussianFoundations.Cube.InfiniteSiteLimit.exists_initialChargedBitModel_of_fibres",
+      "short_name": "Cube.InfiniteSiteLimit.exists_initialChargedBitModel_of_fibres",
+      "module": "Cube.InfinitelyManySites.Main",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 637,
+      "dom_mods": 25,
+      "dom_folders": 3,
+      "stmt_ts": 337,
+      "val_vs": 873,
+      "mass_per_ts": 1.89
+    },
+    {
+      "constant": "GaussianFoundations.TestsBoundedBy.exists_tensorDegreeStructure_hasSum_le",
+      "short_name": "TestsBoundedBy.exists_tensorDegreeStructure_hasSum_le",
+      "module": "ChargedBits.HiddenVariables",
+      "folder": "ChargedBits",
+      "kind": "thm",
+      "dom_consts": 487,
+      "dom_mods": 20,
+      "dom_folders": 4,
+      "stmt_ts": 226,
+      "val_vs": 1732,
+      "mass_per_ts": 2.15
+    },
+    {
+      "constant": "GaussianFoundations.Cube.Volumes.fibre",
+      "short_name": "Cube.Volumes.fibre",
+      "module": "Cube.Centre.Main",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 483,
+      "dom_mods": 13,
+      "dom_folders": 3,
+      "stmt_ts": 119,
+      "val_vs": 20544,
+      "mass_per_ts": 4.06
+    },
+    {
+      "constant": "GaussianFoundations.Theta.Jet.lines",
+      "short_name": "Theta.Jet.lines",
+      "module": "Theta.MarkedLine.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 449,
+      "dom_mods": 8,
+      "dom_folders": 1,
+      "stmt_ts": 26,
+      "val_vs": 254,
+      "mass_per_ts": 17.27
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Narrow.narrow",
+      "short_name": "Seed.Narrow.narrow",
+      "module": "PlanarCrossing.RibbonCutting.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 395,
+      "dom_mods": 10,
+      "dom_folders": 1,
+      "stmt_ts": 5,
+      "val_vs": 8890,
+      "mass_per_ts": 79.0
+    },
+    {
+      "constant": "GaussianFoundations.Theta.exists_bubbles",
+      "short_name": "Theta.exists_bubbles",
+      "module": "Theta.Bubble.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 376,
+      "dom_mods": 24,
+      "dom_folders": 6,
+      "stmt_ts": 44,
+      "val_vs": 4544,
+      "mass_per_ts": 8.55
+    },
+    {
+      "constant": "GaussianFoundations.Boxes.instGraphBoxes",
+      "short_name": "Boxes.instGraphBoxes",
+      "module": "Graphs.Boxes.Main",
+      "folder": "Graphs",
+      "kind": "defn",
+      "dom_consts": 365,
+      "dom_mods": 30,
+      "dom_folders": 6,
+      "stmt_ts": 64,
+      "val_vs": 77,
+      "mass_per_ts": 5.7
+    },
+    {
+      "constant": "GaussianFoundations.Boxes.exists_boxes",
+      "short_name": "Boxes.exists_boxes",
+      "module": "Graphs.Boxes.Main",
+      "folder": "Graphs",
+      "kind": "thm",
+      "dom_consts": 364,
+      "dom_mods": 30,
+      "dom_folders": 6,
+      "stmt_ts": 66,
+      "val_vs": 2826,
+      "mass_per_ts": 5.52
+    },
+    {
+      "constant": "GaussianFoundations.codesGiveWeil",
+      "short_name": "codesGiveWeil",
+      "module": "Orbits.Main",
+      "folder": "Orbits",
+      "kind": "thm",
+      "dom_consts": 357,
+      "dom_mods": 30,
+      "dom_folders": 8,
+      "stmt_ts": 5,
+      "val_vs": 993,
+      "mass_per_ts": 71.4
+    },
+    {
+      "constant": "GaussianFoundations.RiemannRochFamily.Tower.toSections",
+      "short_name": "RiemannRochFamily.Tower.toSections",
+      "module": "RiemannRoch.SheafSections",
+      "folder": "RiemannRoch",
+      "kind": "defn",
+      "dom_consts": 347,
+      "dom_mods": 26,
+      "dom_folders": 6,
+      "stmt_ts": 109,
+      "val_vs": 475,
+      "mass_per_ts": 3.18
+    },
+    {
+      "constant": "GaussianFoundations.Theta.exists_faithful",
+      "short_name": "Theta.exists_faithful",
+      "module": "Theta.FaithfulCodes",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 344,
+      "dom_mods": 22,
+      "dom_folders": 6,
+      "stmt_ts": 736,
+      "val_vs": 12662,
+      "mass_per_ts": 0.47
+    },
+    {
+      "constant": "GaussianFoundations.Curve.weilInequality",
+      "short_name": "Curve.weilInequality",
+      "module": "Orbits.Theorems",
+      "folder": "Orbits",
+      "kind": "thm",
+      "dom_consts": 343,
+      "dom_mods": 27,
+      "dom_folders": 7,
+      "stmt_ts": 181,
+      "val_vs": 733,
+      "mass_per_ts": 1.9
+    },
+    {
+      "constant": "GaussianFoundations.Cube.InfiniteSiteLimit.nonempty_stage",
+      "short_name": "Cube.InfiniteSiteLimit.nonempty_stage",
+      "module": "Cube.InfinitelyManySites.FiniteStage",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 337,
+      "dom_mods": 19,
+      "dom_folders": 2,
+      "stmt_ts": 231,
+      "val_vs": 6379,
+      "mass_per_ts": 1.46
+    },
+    {
+      "constant": "GaussianFoundations.exists_factor",
+      "short_name": "exists_factor",
+      "module": "Limit.Main",
+      "folder": "Limit",
+      "kind": "thm",
+      "dom_consts": 330,
+      "dom_mods": 16,
+      "dom_folders": 4,
+      "stmt_ts": 201,
+      "val_vs": 4922,
+      "mass_per_ts": 1.64
+    },
+    {
+      "constant": "GaussianFoundations.Curve.IsBump.weil",
+      "short_name": "Curve.IsBump.weil",
+      "module": "Orbits.Theorems",
+      "folder": "Orbits",
+      "kind": "thm",
+      "dom_consts": 324,
+      "dom_mods": 26,
+      "dom_folders": 7,
+      "stmt_ts": 188,
+      "val_vs": 300,
+      "mass_per_ts": 1.72
+    },
+    {
+      "constant": "GaussianFoundations.Cube.Lengths.exists_pre",
+      "short_name": "Cube.Lengths.exists_pre",
+      "module": "Cube.InfinitelyManySites.DefinableSubspaces",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 310,
+      "dom_mods": 9,
+      "dom_folders": 1,
+      "stmt_ts": 846,
+      "val_vs": 70569,
+      "mass_per_ts": 0.37
+    },
+    {
+      "constant": "GaussianFoundations.Fibres.inst",
+      "short_name": "Fibres.inst",
+      "module": "Fibres.Main",
+      "folder": "Fibres",
+      "kind": "thm",
+      "dom_consts": 309,
+      "dom_mods": 38,
+      "dom_folders": 9,
+      "stmt_ts": 63,
+      "val_vs": 7403,
+      "mass_per_ts": 4.9
+    },
+    {
+      "constant": "GaussianFoundations.Seed.treesClaim",
+      "short_name": "Seed.treesClaim",
+      "module": "PlanarCrossing.Trees.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 257,
+      "dom_mods": 9,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 12742,
+      "mass_per_ts": 257.0
+    }
+  ],
+  "pinch_points": [
+    {
+      "constant": "GaussianFoundations.instFirstChargedBitModelsExist",
+      "short_name": "instFirstChargedBitModelsExist",
+      "module": "Assembly.RiemannHypothesis",
+      "folder": "Assembly",
+      "kind": "thm",
+      "dom_consts": 5536,
+      "dom_mods": 165,
+      "dom_folders": 6,
+      "stmt_ts": 1,
+      "val_vs": 3,
+      "mass_per_ts": 5536.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.claim",
+      "short_name": "Seed.claim",
+      "module": "PlanarCrossing.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 2999,
+      "dom_mods": 77,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 30,
+      "mass_per_ts": 2999.0
+    },
+    {
+      "constant": "GaussianFoundations.instCurvesHaveGraphs",
+      "short_name": "instCurvesHaveGraphs",
+      "module": "Assembly.RiemannHypothesis",
+      "folder": "Assembly",
+      "kind": "thm",
+      "dom_consts": 1709,
+      "dom_mods": 114,
+      "dom_folders": 13,
+      "stmt_ts": 1,
+      "val_vs": 349,
+      "mass_per_ts": 1709.0
+    },
+    {
+      "constant": "GaussianFoundations.RiemannRochFamily.instRiemannRoch",
+      "short_name": "RiemannRochFamily.instRiemannRoch",
+      "module": "RiemannRoch.Main",
+      "folder": "RiemannRoch",
+      "kind": "thm",
+      "dom_consts": 1131,
+      "dom_mods": 57,
+      "dom_folders": 7,
+      "stmt_ts": 1,
+      "val_vs": 4295,
+      "mass_per_ts": 1131.0
+    },
+    {
+      "constant": "GaussianFoundations.Cube.initialChargedBitModelsExist_of_seedClaim",
+      "short_name": "Cube.initialChargedBitModelsExist_of_seedClaim",
+      "module": "Cube.Main",
+      "folder": "Cube",
+      "kind": "thm",
+      "dom_consts": 2514,
+      "dom_mods": 87,
+      "dom_folders": 5,
+      "stmt_ts": 3,
+      "val_vs": 766,
+      "mass_per_ts": 838.0
+    },
+    {
+      "constant": "GaussianFoundations.codesGiveCurves",
+      "short_name": "codesGiveCurves",
+      "module": "CodesAndCurves.Main",
+      "folder": "CodesAndCurves",
+      "kind": "thm",
+      "dom_consts": 1313,
+      "dom_mods": 63,
+      "dom_folders": 8,
+      "stmt_ts": 3,
+      "val_vs": 3690,
+      "mass_per_ts": 437.67
+    },
+    {
+      "constant": "GaussianFoundations.TestsBoundedBy.instChargedBitModelsExistOfFirstChargedBitModelsExist",
+      "short_name": "TestsBoundedBy.instChargedBitModelsExistOfFirstChargedBitModelsExist",
+      "module": "ChargedBits.Main",
+      "folder": "ChargedBits",
+      "kind": "thm",
+      "dom_consts": 935,
+      "dom_mods": 42,
+      "dom_folders": 6,
+      "stmt_ts": 3,
+      "val_vs": 1142,
+      "mass_per_ts": 311.67
+    },
+    {
+      "constant": "GaussianFoundations.Seed.treesClaim",
+      "short_name": "Seed.treesClaim",
+      "module": "PlanarCrossing.Trees.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 257,
+      "dom_mods": 9,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 12742,
+      "mass_per_ts": 257.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.packClaim",
+      "short_name": "Seed.packClaim",
+      "module": "PlanarCrossing.Packing.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 248,
+      "dom_mods": 8,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 1266,
+      "mass_per_ts": 248.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.labelledPlaneGraphStatement_holds",
+      "short_name": "Seed.labelledPlaneGraphStatement_holds",
+      "module": "PlanarCrossing.PlanarityCertificate.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 246,
+      "dom_mods": 7,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 7181,
+      "mass_per_ts": 246.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.universalClaim",
+      "short_name": "Seed.universalClaim",
+      "module": "PlanarCrossing.UniversalSystem.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 207,
+      "dom_mods": 5,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 5650,
+      "mass_per_ts": 207.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Division.piecesClaim",
+      "short_name": "Seed.Division.piecesClaim",
+      "module": "PlanarCrossing.Division.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 199,
+      "dom_mods": 7,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 11033,
+      "mass_per_ts": 199.0
+    },
+    {
+      "constant": "GaussianFoundations.Theta.weilBound",
+      "short_name": "Theta.weilBound",
+      "module": "Theta.Main",
+      "folder": "Theta",
+      "kind": "thm",
+      "dom_consts": 1694,
+      "dom_mods": 69,
+      "dom_folders": 11,
+      "stmt_ts": 9,
+      "val_vs": 1362,
+      "mass_per_ts": 188.22
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Draw.draw",
+      "short_name": "Seed.Draw.draw",
+      "module": "PlanarCrossing.Drawing.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 174,
+      "dom_mods": 7,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 13119,
+      "mass_per_ts": 174.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.sortClaim",
+      "short_name": "Seed.sortClaim",
+      "module": "PlanarCrossing.SortingNetworks.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 159,
+      "dom_mods": 7,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 6332,
+      "mass_per_ts": 159.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.surfaceClaim",
+      "short_name": "Seed.surfaceClaim",
+      "module": "PlanarCrossing.Surface.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 89,
+      "dom_mods": 5,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 4224,
+      "mass_per_ts": 89.0
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Narrow.narrow",
+      "short_name": "Seed.Narrow.narrow",
+      "module": "PlanarCrossing.RibbonCutting.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 395,
+      "dom_mods": 10,
+      "dom_folders": 1,
+      "stmt_ts": 5,
+      "val_vs": 8890,
+      "mass_per_ts": 79.0
+    },
+    {
+      "constant": "GaussianFoundations.Cost.batches_holds",
+      "short_name": "Cost.batches_holds",
+      "module": "CostComplexityMeasures.AuxiliaryRegisters.Main",
+      "folder": "CostComplexityMeasures",
+      "kind": "thm",
+      "dom_consts": 76,
+      "dom_mods": 3,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 16365,
+      "mass_per_ts": 76.0
+    },
+    {
+      "constant": "GaussianFoundations.codesGiveWeil",
+      "short_name": "codesGiveWeil",
+      "module": "Orbits.Main",
+      "folder": "Orbits",
+      "kind": "thm",
+      "dom_consts": 357,
+      "dom_mods": 30,
+      "dom_folders": 8,
+      "stmt_ts": 5,
+      "val_vs": 993,
+      "mass_per_ts": 71.4
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Circ.machineClaim",
+      "short_name": "Seed.Circ.machineClaim",
+      "module": "PlanarCrossing.Circuit.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 115,
+      "dom_mods": 6,
+      "dom_folders": 1,
+      "stmt_ts": 3,
+      "val_vs": 12460,
+      "mass_per_ts": 38.33
+    }
+  ],
+  "hasse_edges": [
+    {
+      "from": "Assembly",
+      "to": "Cube",
+      "width": 1,
+      "sample_consts": [
+        "Cube.initialChargedBitModelsExist_of_seedClaim"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Classes",
+      "to": "Sheaves",
+      "width": 1,
+      "sample_consts": [
+        "Lin.Sub.ker.eq_1"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Hecke",
+      "to": "Theta",
+      "width": 1,
+      "sample_consts": [
+        "primeMass.eq_1"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Limit",
+      "to": "Flag",
+      "width": 1,
+      "sample_consts": [
+        "Flag.exists_tendsto"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Graphs",
+      "to": "Fibres",
+      "width": 2,
+      "sample_consts": [
+        "Fibres",
+        "Fibres.isolation"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Orbits",
+      "width": 3,
+      "sample_consts": [
+        "CurvesHaveGraphs",
+        "CurvesHaveGraphs.mk",
+        "codesGiveWeil"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Orbits",
+      "to": "CodesAndCurves",
+      "width": 3,
+      "sample_consts": [
+        "Code.Faithful.injective",
+        "CodesGiveCurves",
+        "CodesGiveCurves.out"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Ultralimits",
+      "to": "Sites",
+      "width": 7,
+      "sample_consts": [
+        "On.fixed",
+        "On.image",
+        "On.inl",
+        "On.inr"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Defs",
+      "to": "Flow",
+      "width": 8,
+      "sample_consts": [
+        "Flow",
+        "Flow.Lie",
+        "Flow.carrier",
+        "Flow.exp"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Theta",
+      "to": "Hecke",
+      "width": 9,
+      "sample_consts": [
+        "PrimeFacts",
+        "PrimeFacts.equidistribution",
+        "PrimeFacts.exists_prime",
+        "PrimeFacts.mertens"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Curve",
+      "to": "RiemannRoch",
+      "width": 11,
+      "sample_consts": [
+        "Class.HasSteps",
+        "Constants",
+        "Constants.algebraic",
+        "Constants.ample"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Curve",
+      "width": 12,
+      "sample_consts": [
+        "Curve",
+        "Curve.A",
+        "Curve.C",
+        "Curve.Lipschitz"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "CostComplexityMeasures",
+      "to": "PlanarCrossing",
+      "width": 14,
+      "sample_consts": [
+        "Seed.Claim",
+        "Seed.IsSquare",
+        "Seed.IsThin",
+        "Seed.IsThin._proof_1"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Curve",
+      "to": "Places",
+      "width": 17,
+      "sample_consts": [
+        "Lin.Place",
+        "Places",
+        "Places.Fib",
+        "Places.Smith.toOrders"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Cube",
+      "to": "ChargedBits",
+      "width": 23,
+      "sample_consts": [
+        "Admissible",
+        "Admissible.add",
+        "Admissible.mul",
+        "Admissible.neg"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Sites",
+      "to": "Classes",
+      "width": 23,
+      "sample_consts": [
+        "Class.Mem.congr_simp",
+        "Lin.Sub.left_bot",
+        "Lin.Sub.left_comap",
+        "Lin.Sub.left_inf"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Flag",
+      "to": "LinearAlgebra",
+      "width": 28,
+      "sample_consts": [
+        "RankLattice",
+        "RankLattice.metric",
+        "RankLattice.mk",
+        "RankLattice.rk"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Defs",
+      "to": "LinearAlgebra",
+      "width": 35,
+      "sample_consts": [
+        "Class",
+        "Class.Mem",
+        "Class.mk",
+        "Complete"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Ideles",
+      "to": "Flow",
+      "width": 35,
+      "sample_consts": [
+        "Flow",
+        "Flow.Hom",
+        "Flow.Hom.instFunLikeCarrier",
+        "Flow.Hom.isMulCommutative"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Orbits",
+      "to": "Graphs",
+      "width": 38,
+      "sample_consts": [
+        "Agreement.C₀",
+        "Curve.K",
+        "Curve.K_anti",
+        "Curve.K_shift"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Cube",
+      "to": "CostComplexityMeasures",
+      "width": 50,
+      "sample_consts": [
+        "Cost.Coeffs",
+        "Cost.Coeffs.Bounded",
+        "Cost.Coeffs.Covers",
+        "Cost.Coeffs.Covers.bounded"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Fibres",
+      "to": "MovingDivisors",
+      "width": 69,
+      "sample_consts": [
+        "Constants.Regular",
+        "Constants.RegularLaws.quantile",
+        "Constants.regularLaws",
+        "Curve.Div"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "Curve",
+      "width": 77,
+      "sample_consts": [
+        "Curve",
+        "Curve.A",
+        "Curve.Alg",
+        "Curve.C"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Limit",
+      "width": 78,
+      "sample_consts": [
+        "EquivariantLimit.Strict",
+        "EquivariantLimit.ample_strict",
+        "EquivariantLimit.closed_strict",
+        "EquivariantLimit.eventually_slopesNear"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Flag",
+      "width": 86,
+      "sample_consts": [
+        "Flag",
+        "Flag.Additive",
+        "Flag.Additive.add_neg",
+        "Flag.Additive.pair_add"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    }
+  ],
+  "thin_leak_edges": [
+    {
+      "from": "Classes",
+      "to": "Sheaves",
+      "width": 1,
+      "sample_consts": [
+        "Lin.Sub.ker.eq_1"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Cube",
+      "to": "Sheaves",
+      "width": 1,
+      "sample_consts": [
+        "Lin.Sub.ker.eq_1"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Hecke",
+      "to": "Theta",
+      "width": 1,
+      "sample_consts": [
+        "primeMass.eq_1"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Limit",
+      "to": "Sheaves",
+      "width": 1,
+      "sample_consts": [
+        "lenAt.eq_1"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": true
+    },
+    {
+      "from": "Assembly",
+      "to": "CodesAndCurves",
+      "width": 1,
+      "sample_consts": [
+        "codesGiveCurves"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Cube",
+      "width": 1,
+      "sample_consts": [
+        "Cube.initialChargedBitModelsExist_of_seedClaim"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Curve",
+      "width": 1,
+      "sample_consts": [
+        "Curve"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Defs",
+      "width": 1,
+      "sample_consts": [
+        "World"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Flow",
+      "width": 1,
+      "sample_consts": [
+        "Flow"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Ideles",
+      "width": 1,
+      "sample_consts": [
+        "Ideles.instFacts"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Limit",
+      "width": 1,
+      "sample_consts": [
+        "instHasLimits"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "LinearAlgebra",
+      "width": 1,
+      "sample_consts": [
+        "Lin"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Places",
+      "width": 1,
+      "sample_consts": [
+        "Places"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "PlanarCrossing",
+      "width": 1,
+      "sample_consts": [
+        "Seed.claim"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "RiemannRoch",
+      "width": 1,
+      "sample_consts": [
+        "RiemannRochFamily.instRiemannRoch"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Sheaves",
+      "width": 1,
+      "sample_consts": [
+        "Sheaves"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Theta",
+      "width": 1,
+      "sample_consts": [
+        "Theta.weilBound"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Cube",
+      "to": "PlanarCrossing",
+      "width": 1,
+      "sample_consts": [
+        "Seed.Claim"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Curve",
+      "to": "Slopes",
+      "width": 1,
+      "sample_consts": [
+        "Neutral"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Limit",
+      "to": "Flag",
+      "width": 1,
+      "sample_consts": [
+        "Flag.exists_tendsto"
+      ],
+      "is_hasse": true,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "Slopes",
+      "width": 1,
+      "sample_consts": [
+        "Neutral"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Places",
+      "to": "Slopes",
+      "width": 1,
+      "sample_consts": [
+        "Neutral"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "ChargedBits",
+      "width": 2,
+      "sample_consts": [
+        "FirstChargedBitModelsExist",
+        "TestsBoundedBy.instChargedBitModelsExistOfFirstChargedBitModelsExist"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Fibres",
+      "width": 2,
+      "sample_consts": [
+        "Fibres",
+        "Fibres.inst"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    },
+    {
+      "from": "Assembly",
+      "to": "Hecke",
+      "width": 2,
+      "sample_consts": [
+        "HeckeCharacters₂.instPrimeFacts",
+        "HeckeCharacters₂.riemannHypothesis_of_weilBound"
+      ],
+      "is_hasse": false,
+      "is_compiler_leak": false
+    }
+  ],
+  "cross_folder_twins": [
+    {
+      "mod_a": "Cube.Volumes.RiemannSums",
+      "mod_b": "Places.Ideal.SmithNormalForm",
+      "folder_a": "Cube",
+      "folder_b": "Places",
+      "cosine": 0.714,
+      "shared_count": 79,
+      "top_shared": [
+        "Mathlib.MeasureTheory.Integral.IntegrableOn",
+        "Mathlib.MeasureTheory.Measure.Haar.OfBasis",
+        "Mathlib.MeasureTheory.Measure.Restrict",
+        "Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic",
+        "Mathlib.Analysis.Normed.Group.Continuity"
+      ]
+    },
+    {
+      "mod_a": "Graphs.Boxes.Profile",
+      "mod_b": "Orbits.Integrals",
+      "folder_a": "Graphs",
+      "folder_b": "Orbits",
+      "cosine": 0.696,
+      "shared_count": 103,
+      "top_shared": [
+        "Mathlib.Topology.Algebra.Support",
+        "Flow.instMeasureSpaceCarrier",
+        "Flow.instIsHaarMeasureCarrierVolume",
+        "Flow.carrier",
+        "Flow"
+      ]
+    },
+    {
+      "mod_a": "Graphs.Excess",
+      "mod_b": "Places.Length",
+      "folder_a": "Graphs",
+      "folder_b": "Places",
+      "cosine": 0.689,
+      "shared_count": 129,
+      "top_shared": [
+        "Mathlib.MeasureTheory.Measure.Haar.OfBasis",
+        "Sheaves",
+        "Mathlib.MeasureTheory.Measure.Lebesgue.Basic",
+        "Mathlib.MeasureTheory.Measure.Restrict",
+        "Mathlib.Algebra.Order.Module.Defs"
+      ]
+    },
+    {
+      "mod_a": "ChargedBits.OptimalDegree",
+      "mod_b": "Cube.InfinitelyManySites.DegreeLimits",
+      "folder_a": "ChargedBits",
+      "folder_b": "Cube",
+      "cosine": 0.683,
+      "shared_count": 133,
+      "top_shared": [
+        "UltraOn",
+        "Divisors",
+        "Families.Mem",
+        "UltraOn.lim",
+        "UltraOn.tendsto_dist"
+      ]
+    },
+    {
+      "mod_a": "Places.Ideal.SmithNormalForm",
+      "mod_b": "Slopes.ConvexAnalysis",
+      "folder_a": "Places",
+      "folder_b": "Slopes",
+      "cosine": 0.683,
+      "shared_count": 93,
+      "top_shared": [
+        "Mathlib.MeasureTheory.Integral.IntegrableOn",
+        "Mathlib.MeasureTheory.Measure.Restrict",
+        "Mathlib.Analysis.Normed.Group.Continuity",
+        "Mathlib.MeasureTheory.Constructions.BorelSpace.Basic",
+        "Mathlib.Topology.UniformSpace.Real"
+      ]
+    },
+    {
+      "mod_a": "Limit.Basic",
+      "mod_b": "Sheaves.Reduction.Length",
+      "folder_a": "Limit",
+      "folder_b": "Sheaves",
+      "cosine": 0.677,
+      "shared_count": 122,
+      "top_shared": [
+        "Degrees",
+        "lenAt",
+        "Ranked",
+        "lenAt._proof_1",
+        "Mathlib.Algebra.Order.Monoid.Submonoid"
+      ]
+    },
+    {
+      "mod_a": "Limit.Defs",
+      "mod_b": "Slopes.SubquotientSlopes",
+      "folder_a": "Limit",
+      "folder_b": "Slopes",
+      "cosine": 0.676,
+      "shared_count": 59,
+      "top_shared": [
+        "Degrees",
+        "Sited",
+        "Invariant",
+        "deg",
+        "Ranked"
+      ]
+    },
+    {
+      "mod_a": "Classes.PartialEmbeddings",
+      "mod_b": "Ultralimits.Defs",
+      "folder_a": "Classes",
+      "folder_b": "Ultralimits",
+      "cosine": 0.665,
+      "shared_count": 62,
+      "top_shared": [
+        "Lin.Sub.inter.congr_simp",
+        "Ranked",
+        "Lin.Sub.inter",
+        "Hom",
+        "Emb"
+      ]
+    },
+    {
+      "mod_a": "Graphs.Boxes.AdditiveContent",
+      "mod_b": "Orbits.Packing",
+      "folder_a": "Graphs",
+      "folder_b": "Orbits",
+      "cosine": 0.656,
+      "shared_count": 83,
+      "top_shared": [
+        "Mathlib.Topology.Bornology.Basic",
+        "Flow.instMeasureSpaceCarrier",
+        "Flow.instMeasurableSpaceCarrier",
+        "Flow.carrier",
+        "Flow"
+      ]
+    },
+    {
+      "mod_a": "Cube.InfinitelyManySites.DegreeLimits",
+      "mod_b": "Limit.OptimalDegree",
+      "folder_a": "Cube",
+      "folder_b": "Limit",
+      "cosine": 0.651,
+      "shared_count": 138,
+      "top_shared": [
+        "UltraOn",
+        "Families.Mem",
+        "UltraOn.lim",
+        "Mathlib.Order.Filter.Ultrafilter.Defs",
+        "UltraOn.tendsto_dist"
+      ]
+    },
+    {
+      "mod_a": "Classes.LinearRelations",
+      "mod_b": "Ultralimits.Quotient",
+      "folder_a": "Classes",
+      "folder_b": "Ultralimits",
+      "cosine": 0.649,
+      "shared_count": 66,
+      "top_shared": [
+        "Mat.pair",
+        "Lin.Sub.ker",
+        "Mat.pair_app",
+        "Mat.one_app",
+        "Mat.instOne"
+      ]
+    },
+    {
+      "mod_a": "Graphs.Boxes.LimitFormula",
+      "mod_b": "Orbits.Integrals",
+      "folder_a": "Graphs",
+      "folder_b": "Orbits",
+      "cosine": 0.638,
+      "shared_count": 106,
+      "top_shared": [
+        "Flow.instMeasureSpaceCarrier",
+        "Flow.instIsHaarMeasureCarrierVolume",
+        "Flow.continuous_exp",
+        "Flow.instIsTopologicalGroupCarrier",
+        "Flow.exp"
+      ]
+    },
+    {
+      "mod_a": "CodesAndCurves.Defs",
+      "mod_b": "RiemannRoch.Stage.Defs",
+      "folder_a": "CodesAndCurves",
+      "folder_b": "RiemannRoch",
+      "cosine": 0.635,
+      "shared_count": 49,
+      "top_shared": [
+        "World",
+        "World.toTensor",
+        "Tensor.toSited",
+        "World.toDegrees",
+        "Lin.Div"
+      ]
+    },
+    {
+      "mod_a": "Limit.Defs",
+      "mod_b": "Slopes.TwistedSlopes",
+      "folder_a": "Limit",
+      "folder_b": "Slopes",
+      "cosine": 0.633,
+      "shared_count": 64,
+      "top_shared": [
+        "Degrees",
+        "Sited",
+        "Invariant",
+        "deg",
+        "Ranked"
+      ]
+    },
+    {
+      "mod_a": "Sheaves.Reduction.Length",
+      "mod_b": "Slopes.Degree",
+      "folder_a": "Sheaves",
+      "folder_b": "Slopes",
+      "cosine": 0.632,
+      "shared_count": 137,
+      "top_shared": [
+        "Degrees",
+        "Degrees.vol",
+        "ddeg",
+        "Lin.Div",
+        "Ranked"
+      ]
+    },
+    {
+      "mod_a": "ChargedBits.OptimalDegree",
+      "mod_b": "Limit.OptimalDegree",
+      "folder_a": "ChargedBits",
+      "folder_b": "Limit",
+      "cosine": 0.632,
+      "shared_count": 119,
+      "top_shared": [
+        "UltraOn",
+        "Families",
+        "Families.Mem",
+        "UltraOn.lim",
+        "UltraOn.tendsto_dist"
+      ]
+    },
+    {
+      "mod_a": "Flag.Integrals",
+      "mod_b": "Places.Ideal.SmithNormalForm",
+      "folder_a": "Flag",
+      "folder_b": "Places",
+      "cosine": 0.629,
+      "shared_count": 87,
+      "top_shared": [
+        "Mathlib.MeasureTheory.Measure.Haar.OfBasis",
+        "Mathlib.MeasureTheory.Integral.IntegrableOn",
+        "Mathlib.MeasureTheory.Measure.Restrict",
+        "Mathlib.Analysis.Normed.Group.Continuity",
+        "Mathlib.MeasureTheory.Integral.Bochner.Basic"
+      ]
+    },
+    {
+      "mod_a": "Limit.Basic",
+      "mod_b": "Slopes.Degree",
+      "folder_a": "Limit",
+      "folder_b": "Slopes",
+      "cosine": 0.624,
+      "shared_count": 121,
+      "top_shared": [
+        "Degrees",
+        "Ranked",
+        "Degrees.vol",
+        "Lin.Div",
+        "instLatticeSubtypeForallPRealMemSubmoduleGroup"
+      ]
+    },
+    {
+      "mod_a": "Flag.Limit",
+      "mod_b": "Slopes.ConvexAnalysis",
+      "folder_a": "Flag",
+      "folder_b": "Slopes",
+      "cosine": 0.624,
+      "shared_count": 107,
+      "top_shared": [
+        "Mathlib.MeasureTheory.Function.L1Space.Integrable",
+        "Mathlib.MeasureTheory.Constructions.BorelSpace.Basic",
+        "Mathlib.Analysis.Normed.Group.Continuity",
+        "Mathlib.Topology.UniformSpace.Real",
+        "Mathlib.MeasureTheory.Integral.Bochner.Basic"
+      ]
+    },
+    {
+      "mod_a": "Sites.Supports",
+      "mod_b": "Ultralimits.SiteAction",
+      "folder_a": "Sites",
+      "folder_b": "Ultralimits",
+      "cosine": 0.624,
+      "shared_count": 35,
+      "top_shared": [
+        "Sited",
+        "Mathlib.Data.Set.Countable",
+        "Mathlib.Order.BourbakiWitt",
+        "Mathlib.Order.Heyting.Basic",
+        "Mathlib.Data.Set.BooleanAlgebra"
+      ]
+    }
+  ],
+  "wrapper_hotspots": [
+    {
+      "module": "MovingDivisors.Defs",
+      "folder": "MovingDivisors",
+      "tiny_count": 57,
+      "low_use_count": 34,
+      "total_count": 108,
+      "tiny_pct": 52.8
+    },
+    {
+      "module": "Places.Defs",
+      "folder": "Places",
+      "tiny_count": 55,
+      "low_use_count": 28,
+      "total_count": 81,
+      "tiny_pct": 67.9
+    },
+    {
+      "module": "Defs.TensorSubobjectAxioms",
+      "folder": "Defs",
+      "tiny_count": 48,
+      "low_use_count": 4,
+      "total_count": 63,
+      "tiny_pct": 76.2
+    },
+    {
+      "module": "PlanarCrossing.Machines",
+      "folder": "PlanarCrossing",
+      "tiny_count": 48,
+      "low_use_count": 23,
+      "total_count": 72,
+      "tiny_pct": 66.7
+    },
+    {
+      "module": "Ideles.Defs",
+      "folder": "Ideles",
+      "tiny_count": 46,
+      "low_use_count": 20,
+      "total_count": 231,
+      "tiny_pct": 19.9
+    },
+    {
+      "module": "RiemannRoch.Stage.Defs",
+      "folder": "RiemannRoch",
+      "tiny_count": 44,
+      "low_use_count": 22,
+      "total_count": 46,
+      "tiny_pct": 95.7
+    },
+    {
+      "module": "PlanarCrossing.PlaneGraphs",
+      "folder": "PlanarCrossing",
+      "tiny_count": 44,
+      "low_use_count": 1,
+      "total_count": 70,
+      "tiny_pct": 62.9
+    },
+    {
+      "module": "Sheaves.Defs",
+      "folder": "Sheaves",
+      "tiny_count": 37,
+      "low_use_count": 8,
+      "total_count": 51,
+      "tiny_pct": 72.5
+    },
+    {
+      "module": "Places.Ideal.Basic",
+      "folder": "Places",
+      "tiny_count": 36,
+      "low_use_count": 19,
+      "total_count": 103,
+      "tiny_pct": 35.0
+    },
+    {
+      "module": "Flow.Defs",
+      "folder": "Flow",
+      "tiny_count": 34,
+      "low_use_count": 13,
+      "total_count": 59,
+      "tiny_pct": 57.6
+    },
+    {
+      "module": "LinearAlgebra.Basic",
+      "folder": "LinearAlgebra",
+      "tiny_count": 34,
+      "low_use_count": 11,
+      "total_count": 154,
+      "tiny_pct": 22.1
+    },
+    {
+      "module": "ChargedBits.NamesAndMerits",
+      "folder": "ChargedBits",
+      "tiny_count": 32,
+      "low_use_count": 5,
+      "total_count": 74,
+      "tiny_pct": 43.2
+    },
+    {
+      "module": "CostComplexityMeasures.SupportingFunctionalsPrice.ZeroOneArrays",
+      "folder": "CostComplexityMeasures",
+      "tiny_count": 31,
+      "low_use_count": 14,
+      "total_count": 77,
+      "tiny_pct": 40.3
+    },
+    {
+      "module": "Theta.Defs",
+      "folder": "Theta",
+      "tiny_count": 30,
+      "low_use_count": 19,
+      "total_count": 66,
+      "tiny_pct": 45.5
+    },
+    {
+      "module": "PlanarCrossing.Circuit.PropertyCircuits",
+      "folder": "PlanarCrossing",
+      "tiny_count": 29,
+      "low_use_count": 7,
+      "total_count": 82,
+      "tiny_pct": 35.4
+    },
+    {
+      "module": "CodesAndCurves.Defs",
+      "folder": "CodesAndCurves",
+      "tiny_count": 28,
+      "low_use_count": 2,
+      "total_count": 32,
+      "tiny_pct": 87.5
+    },
+    {
+      "module": "Places.Lattice.Pairs",
+      "folder": "Places",
+      "tiny_count": 28,
+      "low_use_count": 28,
+      "total_count": 92,
+      "tiny_pct": 30.4
+    },
+    {
+      "module": "ChargedBits.OperatorRelations",
+      "folder": "ChargedBits",
+      "tiny_count": 27,
+      "low_use_count": 22,
+      "total_count": 31,
+      "tiny_pct": 87.1
+    },
+    {
+      "module": "PlanarCrossing.RibbonCutting.Glue",
+      "folder": "PlanarCrossing",
+      "tiny_count": 27,
+      "low_use_count": 14,
+      "total_count": 62,
+      "tiny_pct": 43.5
+    },
+    {
+      "module": "ChargedBits.InitialAction",
+      "folder": "ChargedBits",
+      "tiny_count": 26,
+      "low_use_count": 18,
+      "total_count": 27,
+      "tiny_pct": 96.3
+    }
+  ],
+  "proof_bloat_nodes": [
+    {
+      "constant": "GaussianFoundations.Seed.Trees.few_wired_cycle_of_isSquare",
+      "short_name": "Seed.Trees.few_wired_cycle_of_isSquare",
+      "module": "PlanarCrossing.Trees.CrossingHypothesis",
+      "val_vs": 274456,
+      "stmt_ts": 145,
+      "dom_consts": 1
+    },
+    {
+      "constant": "GaussianFoundations.Cube.Lengths.exists_pre",
+      "short_name": "Cube.Lengths.exists_pre",
+      "module": "Cube.InfinitelyManySites.DefinableSubspaces",
+      "val_vs": 70569,
+      "stmt_ts": 846,
+      "dom_consts": 310
+    },
+    {
+      "constant": "GaussianFoundations.RiemannRochFamily.exists_stage",
+      "short_name": "RiemannRochFamily.exists_stage",
+      "module": "RiemannRoch.Stage.Main",
+      "val_vs": 66484,
+      "stmt_ts": 620,
+      "dom_consts": 10
+    },
+    {
+      "constant": "GaussianFoundations.Cube.InfiniteSiteLimit.exists_initialGateStructure",
+      "short_name": "Cube.InfiniteSiteLimit.exists_initialGateStructure",
+      "module": "Cube.InfinitelyManySites.Main",
+      "val_vs": 65917,
+      "stmt_ts": 158,
+      "dom_consts": 213
+    },
+    {
+      "constant": "GaussianFoundations.TestsBoundedBy.exists_best",
+      "short_name": "TestsBoundedBy.exists_best",
+      "module": "ChargedBits.OptimalDegree",
+      "val_vs": 40541,
+      "stmt_ts": 129,
+      "dom_consts": 7
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Round.core",
+      "short_name": "Seed.Round.core",
+      "module": "PlanarCrossing.Compression.InductionStep",
+      "val_vs": 34914,
+      "stmt_ts": 269,
+      "dom_consts": 67
+    },
+    {
+      "constant": "GaussianFoundations.UltraOn.exists_limit",
+      "short_name": "UltraOn.exists_limit",
+      "module": "Limit.OptimalDegree",
+      "val_vs": 34795,
+      "stmt_ts": 283,
+      "dom_consts": 29
+    },
+    {
+      "constant": "GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.IsMonotoneAdditiveFunctionalOfPrice.quad_le_log_bound",
+      "short_name": "Cost.MonotoneAdditiveFunctionalsPrice.IsMonotoneAdditiveFunctionalOfPrice.quad_le_log_bound",
+      "module": "CostComplexityMeasures.SupportingFunctionalsPrice.FunctionalComparison",
+      "val_vs": 31607,
+      "stmt_ts": 311,
+      "dom_consts": 14
+    },
+    {
+      "constant": "GaussianFoundations.Theta.Marks.exists_bits",
+      "short_name": "Theta.Marks.exists_bits",
+      "module": "Theta.Marks.Bits",
+      "val_vs": 31432,
+      "stmt_ts": 122,
+      "dom_consts": 97
+    },
+    {
+      "constant": "GaussianFoundations.TestsBoundedBy.subDegree_le_of_near",
+      "short_name": "TestsBoundedBy.subDegree_le_of_near",
+      "module": "ChargedBits.ProductSlopes",
+      "val_vs": 30998,
+      "stmt_ts": 639,
+      "dom_consts": 7
+    },
+    {
+      "constant": "GaussianFoundations.Seed.Trees.all_moves",
+      "short_name": "Seed.Trees.all_moves",
+      "module": "PlanarCrossing.Trees.Moves",
+      "val_vs": 28645,
+      "stmt_ts": 282,
+      "dom_consts": 28
+    },
+    {
+      "constant": "GaussianFoundations.Cost.exists_lift",
+      "short_name": "Cost.exists_lift",
+      "module": "CostComplexityMeasures.ComplexityCalculus.FunnelDirectSums",
+      "val_vs": 27397,
+      "stmt_ts": 784,
+      "dom_consts": 3
+    },
+    {
+      "constant": "GaussianFoundations.Theta.exists_apart",
+      "short_name": "Theta.exists_apart",
+      "module": "Theta.HeightOfValue",
+      "val_vs": 27123,
+      "stmt_ts": 417,
+      "dom_consts": 14
+    },
+    {
+      "constant": "GaussianFoundations.Limit.exists_divisors",
+      "short_name": "Limit.exists_divisors",
+      "module": "Limit.Divisors",
+      "val_vs": 26538,
+      "stmt_ts": 846,
+      "dom_consts": 6
+    },
+    {
+      "constant": "GaussianFoundations.RiemannRochFamily.exists_sharp",
+      "short_name": "RiemannRochFamily.exists_sharp",
+      "module": "RiemannRoch.Stage.MultiplicityStabilisation",
+      "val_vs": 24517,
+      "stmt_ts": 495,
+      "dom_consts": 46
+    }
+  ],
+  "ontological_hubs": [
+    {
+      "constant": "GaussianFoundations.Lin",
+      "short_name": "Lin",
+      "module": "LinearAlgebra.Basic",
+      "kind": "induct",
+      "in_degree": 7329
+    },
+    {
+      "constant": "GaussianFoundations.Lin.Sub",
+      "short_name": "Lin.Sub",
+      "module": "LinearAlgebra.Basic",
+      "kind": "induct",
+      "in_degree": 5863
+    },
+    {
+      "constant": "GaussianFoundations.World",
+      "short_name": "World",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "induct",
+      "in_degree": 4302
+    },
+    {
+      "constant": "GaussianFoundations.Lin.Sub.instLattice",
+      "short_name": "Lin.Sub.instLattice",
+      "module": "LinearAlgebra.Basic",
+      "kind": "defn",
+      "in_degree": 3185
+    },
+    {
+      "constant": "GaussianFoundations.Tensor.toSited",
+      "short_name": "Tensor.toSited",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "defn",
+      "in_degree": 3029
+    },
+    {
+      "constant": "GaussianFoundations.Lin.Sub.instBoundedOrder",
+      "short_name": "Lin.Sub.instBoundedOrder",
+      "module": "LinearAlgebra.Basic",
+      "kind": "defn",
+      "in_degree": 2917
+    },
+    {
+      "constant": "GaussianFoundations.Sited.toRanked",
+      "short_name": "Sited.toRanked",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "defn",
+      "in_degree": 2912
+    },
+    {
+      "constant": "GaussianFoundations.World.toTensor",
+      "short_name": "World.toTensor",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "defn",
+      "in_degree": 2903
+    },
+    {
+      "constant": "GaussianFoundations.Class.Mem",
+      "short_name": "Class.Mem",
+      "module": "LinearAlgebra.Homomorphisms",
+      "kind": "defn",
+      "in_degree": 2462
+    },
+    {
+      "constant": "GaussianFoundations.Sheaves",
+      "short_name": "Sheaves",
+      "module": "Sheaves.Defs",
+      "kind": "induct",
+      "in_degree": 2410
+    },
+    {
+      "constant": "GaussianFoundations.Ranked.instRankLatticeSub",
+      "short_name": "Ranked.instRankLatticeSub",
+      "module": "LinearAlgebra.Rank",
+      "kind": "defn",
+      "in_degree": 2102
+    },
+    {
+      "constant": "GaussianFoundations.Lin.Sub.instPartialOrder",
+      "short_name": "Lin.Sub.instPartialOrder",
+      "module": "LinearAlgebra.Basic",
+      "kind": "defn",
+      "in_degree": 1942
+    },
+    {
+      "constant": "GaussianFoundations.Site",
+      "short_name": "Site",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "defn",
+      "in_degree": 1740
+    },
+    {
+      "constant": "GaussianFoundations.Flow",
+      "short_name": "Flow",
+      "module": "Flow.Defs",
+      "kind": "induct",
+      "in_degree": 1732
+    },
+    {
+      "constant": "GaussianFoundations.World.toDegrees",
+      "short_name": "World.toDegrees",
+      "module": "Defs.TensorSubobjectAxioms",
+      "kind": "defn",
+      "in_degree": 1699
+    },
+    {
+      "constant": "GaussianFoundations.RankLattice.rk",
+      "short_name": "RankLattice.rk",
+      "module": "LinearAlgebra.Lattice",
+      "kind": "defn",
+      "in_degree": 1672
+    },
+    {
+      "constant": "GaussianFoundations.Lax.toFun",
+      "short_name": "Lax.toFun",
+      "module": "LinearAlgebra.Homomorphisms",
+      "kind": "defn",
+      "in_degree": 1655
+    },
+    {
+      "constant": "GaussianFoundations.Lin.Sheaf",
+      "short_name": "Lin.Sheaf",
+      "module": "Sheaves.Defs",
+      "kind": "defn",
+      "in_degree": 1505
+    },
+    {
+      "constant": "GaussianFoundations.Sheaf.Moves.toCore",
+      "short_name": "Sheaf.Moves.toCore",
+      "module": "Sheaves.Defs",
+      "kind": "defn",
+      "in_degree": 1482
+    },
+    {
+      "constant": "GaussianFoundations.Sheaf.Core.lin",
+      "short_name": "Sheaf.Core.lin",
+      "module": "Sheaves.Defs",
+      "kind": "defn",
+      "in_degree": 1427
+    },
+    {
+      "constant": "GaussianFoundations.Flow.carrier",
+      "short_name": "Flow.carrier",
+      "module": "Flow.Defs",
+      "kind": "defn",
+      "in_degree": 1350
+    },
+    {
+      "constant": "GaussianFoundations.Sheaves.toMoves",
+      "short_name": "Sheaves.toMoves",
+      "module": "Sheaves.Defs",
+      "kind": "defn",
+      "in_degree": 1344
+    },
+    {
+      "constant": "GaussianFoundations.Places",
+      "short_name": "Places",
+      "module": "Places.Defs",
+      "kind": "induct",
+      "in_degree": 1339
+    },
+    {
+      "constant": "GaussianFoundations.Ranked",
+      "short_name": "Ranked",
+      "module": "LinearAlgebra.Rank",
+      "kind": "induct",
+      "in_degree": 1311
+    },
+    {
+      "constant": "GaussianFoundations.Hom.toLax",
+      "short_name": "Hom.toLax",
+      "module": "LinearAlgebra.Homomorphisms",
+      "kind": "defn",
+      "in_degree": 1305
+    }
+  ]
+}

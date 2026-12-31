@@ -11,6 +11,7 @@ REPO = Path(__file__).resolve().parent.parent
 JSONL = REPO / "ledger" / "contractions.jsonl"
 OUT_HTML = REPO / "observatory" / "index.html"
 BLIND_JSON = REPO / "ledger" / "blind_rebuild_waist7.json"
+KERNEL_DAG_JSON = REPO / "ledger" / "kernel_dag_report.json"
 
 STAGE_MAP = {
     "PlanarCrossing": ("A", "Discrete Planar Crossing"),
@@ -88,6 +89,7 @@ def build_html() -> None:
         frames.append(f)
 
     blind = json.loads(BLIND_JSON.read_text(encoding="utf-8")) if BLIND_JSON.exists() else None
+    kernel_dag = json.loads(KERNEL_DAG_JSON.read_text(encoding="utf-8")) if KERNEL_DAG_JSON.exists() else None
 
     # Compute stable layout coordinates across ALL clusters seen in any frame
     all_clusters = sorted({c["id"] for f in frames for c in f["clusters"]})
@@ -149,6 +151,7 @@ def build_html() -> None:
         "frames": frames,
         "coords": coords,
         "blind": blind,
+        "kernel_dag": kernel_dag,
         "roadmap": [
             {"stage": "Stage 1", "dir": "GaussianModel/Foundations/", "target": "_root_.RiemannHypothesis (Mathlib built-in)", "upstream_main": 128001, "direct_cone": 586, "contracted": frames[-1]["files"], "status": "VERIFIED · 100% LIVE · 0 CYCLES"},
             {"stage": "Stage 2", "dir": "GaussianModel/RankTwo/", "target": "Classical SL(2,ℤ) Maass RH + ‖a_p‖ ≤ 2 (Kontorovich target)", "upstream_main": 73462, "direct_cone": 5413, "contracted": None, "status": "QUEUED NEXT (+4,764 delta)"},
@@ -356,7 +359,8 @@ def build_html() -> None:
     <nav class="hero-pills">
       <a href="#plate-player">I. Time-Lapse Player</a>
       <a href="#plate-curves">II. Contraction Telemetry Curves</a>
-      <a href="#plate-roadmap">III. Core Chain Roadmap (Stages 1–4)</a>
+      <a href="#plate-science">III. Kernel-DAG Graph Science</a>
+      <a href="#plate-roadmap">IV. Core Chain Roadmap (Stages 1–4)</a>
       <a href="./rh_paths_observatory.html" class="hi-link">Compare Side-by-Side with lsernau/grh-lean &rarr;</a>
     </nav>
   </header>
@@ -369,6 +373,7 @@ def build_html() -> None:
           <button class="btn primary" id="btn-play">&#9654; Play Time-Lapse</button>
           <button class="btn" id="btn-prev">&larr; Prev</button>
           <button class="btn" id="btn-next">Next &rarr;</button>
+          <button class="btn" id="btn-hasse" title="Toggle between irreducible Hasse backbone and all raw folder edges">Edges: Hasse Backbone</button>
           <span class="op-badge" id="cur-op"></span>
           <span class="sha-badge" id="cur-sha"></span>
         </div>
@@ -407,10 +412,28 @@ def build_html() -> None:
     <div class="three-col" id="spark-grid"></div>
   </section>
 
-  <!-- PLATE III: STAGE 1-4 ROADMAP + BLIND REBUILD -->
+  <!-- PLATE III: KERNEL-DAG GRAPH SCIENCE -->
+  <section class="plate" id="plate-science" style="display:none">
+    <div class="plate-head">
+      <div class="plate-kicker">Plate III · Lean 4 Kernel-DAG Graph Science</div>
+      <h2>Dominator Balloons, Cross-Folder Structural Twins &amp; Wrapper Tax</h2>
+      <p class="plate-sub" id="science-sub">Computed directly from the exact kernel constant dependency DAG rooted at <code>GaussianFoundations.riemann</code>.</p>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Dominator Pinch Points (High <code>dominated_mass / stmt_ast</code> — Vertical Clean-Room Targets)</h3>
+      <table class="score-table" id="dom-table"></table>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Cross-Folder Structural Twins (TF-IDF Dependency Cosine — Horizontal <code>FACTOR</code> Seams)</h3>
+      <table class="score-table" id="twin-table"></table>
+    </div>
+    <div class="three-col" id="science-cards"></div>
+  </section>
+
+  <!-- PLATE IV: STAGE 1-4 ROADMAP + BLIND REBUILD -->
   <section class="plate" id="plate-roadmap">
     <div class="plate-head">
-      <div class="plate-kicker">Plate III · Strict Core Chain &amp; Blind-Rebuild Verification</div>
+      <div class="plate-kicker">Plate IV · Strict Core Chain &amp; Blind-Rebuild Verification</div>
       <h2>Nested Cones Excluded of Side-Branches</h2>
       <p class="plate-sub">Non-essential side-branches (<code>PCurvature</code>, <code>AbcConjecture</code>, <code>ZilberPink</code>, <code>ArthurParameters</code>, <code>AnabelianGeometry</code>) are excluded.</p>
     </div>
@@ -436,8 +459,42 @@ def build_html() -> None:
   let playing = false;
   let timer = null;
   let selectedCluster = "Hecke";
+  let hasseMode = true;
 
   function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function computeHasseEdges(edges, cycSet) {
+    const adj = {};
+    edges.forEach(e => {
+      if (e.from === e.to) return;
+      const a = COORDS[e.from], b = COORDS[e.to];
+      if (a && b && cycSet.has(e.from) && cycSet.has(e.to) && a.y >= b.y) return;
+      (adj[e.from] = adj[e.from] || new Set()).add(e.to);
+    });
+    const reach = {};
+    Object.keys(adj).forEach(u => {
+      const seen = new Set();
+      const st = Array.from(adj[u]);
+      while (st.length) {
+        const x = st.pop();
+        if (!seen.has(x)) {
+          seen.add(x);
+          if (adj[x]) adj[x].forEach(w => { if (!seen.has(w)) st.push(w); });
+        }
+      }
+      reach[u] = seen;
+    });
+    return edges.filter(e => {
+      const a = COORDS[e.from], b = COORDS[e.to];
+      if (a && b && cycSet.has(e.from) && cycSet.has(e.to) && a.y >= b.y) return true;
+      const nbrs = adj[e.from];
+      if (!nbrs) return true;
+      for (const w of nbrs) {
+        if (w !== e.to && reach[w] && reach[w].has(e.to)) return false;
+      }
+      return true;
+    });
+  }
 
   // Build timeline pills
   const timelineEl = document.getElementById("timeline");
@@ -474,6 +531,10 @@ def build_html() -> None:
   });
   document.getElementById("btn-prev").addEventListener("click", () => { stopPlay(); curIdx = Math.max(0, curIdx - 1); render(); });
   document.getElementById("btn-next").addEventListener("click", () => { stopPlay(); curIdx = Math.min(FRAMES.length - 1, curIdx + 1); render(); });
+  document.getElementById("btn-hasse").addEventListener("click", () => {
+    hasseMode = !hasseMode;
+    render();
+  });
 
   function render() {
     const f = FRAMES[curIdx];
@@ -509,7 +570,20 @@ def build_html() -> None:
     f.folder_cycles.forEach(c => c.forEach(x => cycSet.add(x)));
 
     const boxW = 104, boxH = 38;
-    const edgesSvg = f.cluster_edges.map(e => {
+    const activeEdges = hasseMode ? computeHasseEdges(f.cluster_edges, cycSet) : f.cluster_edges;
+    const hasseBtn = document.getElementById("btn-hasse");
+    if (hasseBtn) {
+      hasseBtn.textContent = hasseMode
+        ? `Edges: Hasse (${activeEdges.length}/${f.cluster_edges.length})`
+        : `Edges: All Raw (${f.cluster_edges.length})`;
+      hasseBtn.classList.toggle("primary", hasseMode);
+    }
+    const leakSet = new Set(
+      ((DATA.kernel_dag && DATA.kernel_dag.thin_leak_edges) || [])
+        .filter(x => x.is_compiler_leak)
+        .map(x => `${x.from}->${x.to}`)
+    );
+    const edgesSvg = activeEdges.map(e => {
       const a = COORDS[e.from], b = COORDS[e.to];
       if (!a || !b) return "";
       const inCyc = cycSet.has(e.from) && cycSet.has(e.to) && a.y >= b.y;
@@ -520,9 +594,18 @@ def build_html() -> None:
       }
       const y1 = a.y + boxH / 2, y2 = b.y - boxH / 2, mid = (y1 + y2) / 2;
       const deadEdge = a.stage === "X" || b.stage === "X";
+      const isLeak = leakSet.has(`${e.from}->${e.to}`);
+      const strokeCol = deadEdge
+        ? "rgba(242,106,106,0.34)"
+        : isLeak
+          ? "rgba(240,169,84,0.72)"
+          : hasseMode
+            ? "rgba(148,196,245,0.44)"
+            : "rgba(148,176,228,0.19)";
       return `<path class="edge-path" d="M ${a.x} ${y1} C ${a.x} ${mid}, ${b.x} ${mid}, ${b.x} ${y2}"
-        stroke="${deadEdge ? "rgba(242,106,106,0.34)" : "rgba(148,176,228,0.19)"}"
-        stroke-width="${Math.min(2.2, 0.8 + e.weight * 0.08).toFixed(1)}" />`;
+        stroke="${strokeCol}"
+        ${isLeak ? 'stroke-dasharray="4 3"' : ""}
+        stroke-width="${Math.min(2.4, (hasseMode ? 1.15 : 0.8) + e.weight * 0.08).toFixed(1)}" />`;
     }).join("");
 
     const nodesSvg = Object.keys(COORDS).map(cid => {
@@ -654,6 +737,46 @@ def build_html() -> None:
         ${sparkSvg(s.vals, s.col, s.suf, s.max, s.tight)}
       </div>
     `).join("");
+  }
+
+  if (DATA.kernel_dag) {
+    const kd = DATA.kernel_dag;
+    document.getElementById("plate-science").style.display = "block";
+    document.getElementById("science-sub").innerHTML =
+      `Exact kernel graph: <strong>${kd.live_constants.toLocaleString()}</strong> live constants &middot; ` +
+      `<strong>${kd.total_edges.toLocaleString()}</strong> edges &middot; ` +
+      `Folder Hasse backbone: <strong>${kd.hasse_folder_edges}</strong> irreducible edges ` +
+      `(${kd.transitive_folder_edges} of ${kd.raw_folder_edges} folder edges are purely transitive).`;
+    document.getElementById("dom-table").innerHTML = `
+      <thead><tr><th>Pinch Theorem</th><th>Module</th><th>Dom Consts</th><th>Dom Mods</th><th>Stmt AST</th><th>Proof AST</th><th>Mass / Stmt</th></tr></thead>
+      <tbody>${(kd.pinch_points || []).slice(0, 14).map(p => `<tr>
+        <td class="num gold">${esc(p.short_name)}</td>
+        <td class="num">${esc(p.module)}</td>
+        <td class="num hi">${p.dom_consts.toLocaleString()}</td>
+        <td class="num">${p.dom_mods}</td>
+        <td class="num">${p.stmt_ts}</td>
+        <td class="num">${p.val_vs.toLocaleString()}</td>
+        <td class="num gold">${p.mass_per_ts}</td>
+      </tr>`).join("")}</tbody>`;
+    document.getElementById("twin-table").innerHTML = `
+      <thead><tr><th>Cosine</th><th>Shared</th><th>Module A</th><th>Module B</th><th>Top Shared Primitives</th></tr></thead>
+      <tbody>${(kd.cross_folder_twins || []).slice(0, 14).map(t => `<tr>
+        <td class="num hi">${t.cosine}</td>
+        <td class="num">${t.shared_count}</td>
+        <td class="num">${esc(t.mod_a)}</td>
+        <td class="num">${esc(t.mod_b)}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--ink-soft)">${esc((t.top_shared || []).slice(0, 3).join(", "))}</td>
+      </tr>`).join("")}</tbody>`;
+    const wrapLi = (kd.wrapper_hotspots || []).slice(0, 8).map(w =>
+      `<li><code>${esc(w.module)}</code>: <strong>${w.tiny_count}/${w.total_count}</strong> (${w.tiny_pct}%)</li>`).join("");
+    const hubLi = (kd.ontological_hubs || []).slice(0, 8).map(h =>
+      `<li><code>${esc(h.short_name)}</code> (${esc(h.kind)}): <strong>${h.in_degree.toLocaleString()}</strong> refs</li>`).join("");
+    const bloatLi = (kd.proof_bloat_nodes || []).slice(0, 8).map(b =>
+      `<li><code>${esc(b.short_name)}</code>: <strong>${b.val_vs.toLocaleString()}</strong> AST nodes (dom=${b.dom_consts})</li>`).join("");
+    document.getElementById("science-cards").innerHTML = `
+      <div class="card"><h3>Wrapper-Tax Hotspots (vs &le; 45)</h3><ul style="margin:0;padding-left:16px;font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.65">${wrapLi}</ul></div>
+      <div class="card"><h3>Top Ontological Definition Hubs</h3><ul style="margin:0;padding-left:16px;font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.65">${hubLi}</ul></div>
+      <div class="card"><h3>Monolithic Proof-Term Anomalies</h3><ul style="margin:0;padding-left:16px;font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.65">${bloatLi}</ul></div>`;
   }
 
   // Roadmap table
