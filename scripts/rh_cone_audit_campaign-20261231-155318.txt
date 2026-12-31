@@ -1,0 +1,859 @@
+'GaussianFoundations.riemann' depends on axioms: [propext, Classical.choice, Quot.sound]
+'riemann_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== KERNEL CONE AUDIT: GaussianFoundations.riemann ===
+Axioms (3): [propext, Classical.choice, Quot.sound]
+Imported Mathlib modules: 3477
+Directly referenced Mathlib modules: 1177
+Imported project modules: 481
+Kernel-reachable project modules: 481
+Dead (0-reachable) project modules: 0
+All project constants in cone: 16387
+Kernel-reachable project constants: 12588
+All project inductives/structs in cone: 339
+Kernel-reachable project inductives/structs: 332
+
+Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
+  Assembly: mods 1/1 | consts 3/3 (100%)
+  ChargedBits: mods 24/24 | consts 686/956 (71%)
+  Classes: mods 9/9 | consts 388/570 (68%)
+  CodesAndCurves: mods 17/17 | consts 241/319 (75%)
+  CostComplexityMeasures: mods 34/34 | consts 716/876 (81%)
+  Cube: mods 39/39 | consts 1090/1400 (77%)
+  Curve: mods 5/5 | consts 141/187 (75%)
+  Defs: mods 3/3 | consts 361/494 (73%)
+  Fibres: mods 13/13 | consts 201/236 (85%)
+  Flag: mods 14/14 | consts 500/732 (68%)
+  Flow: mods 4/4 | consts 126/189 (66%)
+  Graphs: mods 45/45 | consts 827/1014 (81%)
+  Hecke: mods 8/8 | consts 126/138 (91%)
+  Ideles: mods 6/6 | consts 307/371 (82%)
+  Limit: mods 20/20 | consts 458/613 (74%)
+  MovingDivisors: mods 17/17 | consts 403/499 (80%)
+  Orbits: mods 14/14 | consts 258/323 (79%)
+  Places: mods 27/27 | consts 985/1183 (83%)
+  PlanarCrossing: mods 68/68 | consts 1646/2148 (76%)
+  RiemannRoch: mods 23/23 | consts 699/880 (79%)
+  Sheaves: mods 22/22 | consts 654/853 (76%)
+  Sites: mods 8/8 | consts 295/428 (68%)
+  Slopes: mods 11/11 | consts 475/650 (73%)
+  Theta: mods 37/37 | consts 696/824 (84%)
+  Ultralimits: mods 12/12 | consts 306/501 (61%)
+
+Dead (0-reachable) project modules (0):
+
+Per-module reachability (481 modules):
+  MOD GaussianModel.Foundations.Assembly.RiemannHypothesis 3 3
+  MOD GaussianModel.Foundations.ChargedBits.ApproximateActions 42 68
+  MOD GaussianModel.Foundations.ChargedBits.Automorphisms 22 23
+  MOD GaussianModel.Foundations.ChargedBits.Charge 44 55
+  MOD GaussianModel.Foundations.ChargedBits.ChargeProjections 43 47
+  MOD GaussianModel.Foundations.ChargedBits.Conditioning 24 25
+  MOD GaussianModel.Foundations.ChargedBits.Covariances 32 35
+  MOD GaussianModel.Foundations.ChargedBits.Defs 25 41
+  MOD GaussianModel.Foundations.ChargedBits.ExtremalAction 4 4
+  MOD GaussianModel.Foundations.ChargedBits.HiddenVariables 24 35
+  MOD GaussianModel.Foundations.ChargedBits.InitialAction 30 43
+  MOD GaussianModel.Foundations.ChargedBits.LargeMatrices 29 42
+  MOD GaussianModel.Foundations.ChargedBits.LexicographicMaximum 11 12
+  MOD GaussianModel.Foundations.ChargedBits.Main 15 17
+  MOD GaussianModel.Foundations.ChargedBits.NamesAndMerits 67 145
+  MOD GaussianModel.Foundations.ChargedBits.NearlyNonpositiveDegrees 40 51
+  MOD GaussianModel.Foundations.ChargedBits.OperatorRelations 32 43
+  MOD GaussianModel.Foundations.ChargedBits.OptimalDegree 12 15
+  MOD GaussianModel.Foundations.ChargedBits.PreservedSubspaces 13 20
+  MOD GaussianModel.Foundations.ChargedBits.ProductSlopes 25 33
+  MOD GaussianModel.Foundations.ChargedBits.RingActionGraphs 25 28
+  MOD GaussianModel.Foundations.ChargedBits.SitePermutations 33 45
+  MOD GaussianModel.Foundations.ChargedBits.SlopeSpread 5 7
+  MOD GaussianModel.Foundations.ChargedBits.Tilt 58 85
+  MOD GaussianModel.Foundations.ChargedBits.TiltedPieces 31 37
+  MOD GaussianModel.Foundations.Classes.Countable 14 18
+  MOD GaussianModel.Foundations.Classes.DirectSums 116 133
+  MOD GaussianModel.Foundations.Classes.Extension 33 55
+  MOD GaussianModel.Foundations.Classes.GeneratedClasses 47 67
+  MOD GaussianModel.Foundations.Classes.IntegerMatrices 28 56
+  MOD GaussianModel.Foundations.Classes.LinearRelations 52 65
+  MOD GaussianModel.Foundations.Classes.Metric 29 46
+  MOD GaussianModel.Foundations.Classes.NormalForm 20 37
+  MOD GaussianModel.Foundations.Classes.PartialEmbeddings 49 93
+  MOD GaussianModel.Foundations.CodesAndCurves.CellsAndCentres 19 21
+  MOD GaussianModel.Foundations.CodesAndCurves.CodesGiveCurves 3 6
+  MOD GaussianModel.Foundations.CodesAndCurves.Defs 43 89
+  MOD GaussianModel.Foundations.CodesAndCurves.Growth.CongruenceBundle 17 18
+  MOD GaussianModel.Foundations.CodesAndCurves.Growth.Count 9 9
+  MOD GaussianModel.Foundations.CodesAndCurves.Growth.Image 13 15
+  MOD GaussianModel.Foundations.CodesAndCurves.Growth.Main 1 1
+  MOD GaussianModel.Foundations.CodesAndCurves.Length 33 36
+  MOD GaussianModel.Foundations.CodesAndCurves.Main 6 6
+  MOD GaussianModel.Foundations.CodesAndCurves.Points 11 11
+  MOD GaussianModel.Foundations.CodesAndCurves.PrimeEquidistribution 5 5
+  MOD GaussianModel.Foundations.CodesAndCurves.PurePlaces 5 5
+  MOD GaussianModel.Foundations.CodesAndCurves.RescaledCodeLimit 8 8
+  MOD GaussianModel.Foundations.CodesAndCurves.RichCodes 12 23
+  MOD GaussianModel.Foundations.CodesAndCurves.RichnessConsequences 9 9
+  MOD GaussianModel.Foundations.CodesAndCurves.RichnessLimit 16 21
+  MOD GaussianModel.Foundations.CodesAndCurves.Translation 31 36
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ApproximateSpans.BohrTransference 19 19
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ApproximateSpans.TensorProduct 3 5
+  MOD GaussianModel.Foundations.CostComplexityMeasures.AuxiliaryRegisters.FunnelsWithGap 21 24
+  MOD GaussianModel.Foundations.CostComplexityMeasures.AuxiliaryRegisters.Main 3 3
+  MOD GaussianModel.Foundations.CostComplexityMeasures.AuxiliaryRegisters.SingleStep 37 43
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.ArrayFamilies 14 14
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.AuxiliaryRegisters 15 15
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.Expansion 19 22
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.FixedParameterComplexity 14 15
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.FunnelDirectSums 8 10
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.GatesAndShifts 41 49
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.IntegerArrayCostShort 11 16
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.LargeNumbers 10 11
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.LimitingComplexity 24 27
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.MergingBound 8 13
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.ModerateNumbers 70 93
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.ProductFormula 12 13
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.RegisterMatrices 18 21
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.RegisterSizes 18 28
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.ThreeShears 6 10
+  MOD GaussianModel.Foundations.CostComplexityMeasures.ComplexityCalculus.TriangularBlocks 6 6
+  MOD GaussianModel.Foundations.CostComplexityMeasures.Defs 52 79
+  MOD GaussianModel.Foundations.CostComplexityMeasures.Ladders.Basic 30 32
+  MOD GaussianModel.Foundations.CostComplexityMeasures.Ladders.Defs 19 19
+  MOD GaussianModel.Foundations.CostComplexityMeasures.Main 2 2
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.ArrayNetworks 31 37
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.Constructions 52 55
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.CycleNetworks 21 24
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.FreeMerging 15 19
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.FunctionalComparison 10 16
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.FunctionalExistence 42 55
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.Main 8 10
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.MainTheorem 10 11
+  MOD GaussianModel.Foundations.CostComplexityMeasures.SupportingFunctionalsPrice.ZeroOneArrays 47 60
+  MOD GaussianModel.Foundations.Cube.Centre.ConstantLengths 40 53
+  MOD GaussianModel.Foundations.Cube.Centre.LatticeBuilding 62 78
+  MOD GaussianModel.Foundations.Cube.Centre.Layer 28 43
+  MOD GaussianModel.Foundations.Cube.Centre.LocalLength 33 37
+  MOD GaussianModel.Foundations.Cube.Centre.LocalModules 29 51
+  MOD GaussianModel.Foundations.Cube.Centre.Main 28 28
+  MOD GaussianModel.Foundations.Cube.Centre.ShortLattices 60 74
+  MOD GaussianModel.Foundations.Cube.Centre.ViewFromLattice 41 52
+  MOD GaussianModel.Foundations.Cube.Defs 19 31
+  MOD GaussianModel.Foundations.Cube.Height.ConstantGauge 44 47
+  MOD GaussianModel.Foundations.Cube.Height.DefinableSubspaces 47 63
+  MOD GaussianModel.Foundations.Cube.Height.Defs 19 32
+  MOD GaussianModel.Foundations.Cube.Height.Gauge 71 87
+  MOD GaussianModel.Foundations.Cube.Height.InvariantMean 5 5
+  MOD GaussianModel.Foundations.Cube.Height.LocalDegrees 28 30
+  MOD GaussianModel.Foundations.Cube.Height.Main 24 33
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.AdmissibleCoefficients 30 39
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.CubeAxes 20 27
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.DefinableSubspaces 6 8
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.DegreeLimits 60 74
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.FiniteStage 17 29
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.FlagLimits 2 2
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.Main 10 10
+  MOD GaussianModel.Foundations.Cube.InfinitelyManySites.OperatorLimits 14 16
+  MOD GaussianModel.Foundations.Cube.Main 1 1
+  MOD GaussianModel.Foundations.Cube.RankSpaces.Basic 46 59
+  MOD GaussianModel.Foundations.Cube.RankSpaces.DefinableLattices 46 61
+  MOD GaussianModel.Foundations.Cube.RankSpaces.RankLattices 2 2
+  MOD GaussianModel.Foundations.Cube.RingAction 27 36
+  MOD GaussianModel.Foundations.Cube.Volumes.Basic 44 62
+  MOD GaussianModel.Foundations.Cube.Volumes.Compactness 30 35
+  MOD GaussianModel.Foundations.Cube.Volumes.ConvexDuality 11 14
+  MOD GaussianModel.Foundations.Cube.Volumes.Defs 23 36
+  MOD GaussianModel.Foundations.Cube.Volumes.LatticeSquare 10 10
+  MOD GaussianModel.Foundations.Cube.Volumes.Main 9 9
+  MOD GaussianModel.Foundations.Cube.Volumes.MaximumOfRanks 16 18
+  MOD GaussianModel.Foundations.Cube.Volumes.Rank 56 74
+  MOD GaussianModel.Foundations.Cube.Volumes.RiemannSums 8 9
+  MOD GaussianModel.Foundations.Cube.Volumes.SwapDisplacement 24 25
+  MOD GaussianModel.Foundations.Curve.Defs 34 47
+  MOD GaussianModel.Foundations.Curve.GenericPoint 37 53
+  MOD GaussianModel.Foundations.Curve.GenericPointExistence 15 19
+  MOD GaussianModel.Foundations.Curve.PurePlaces 28 37
+  MOD GaussianModel.Foundations.Curve.Translation 27 31
+  MOD GaussianModel.Foundations.Defs.Code 30 63
+  MOD GaussianModel.Foundations.Defs.LinearAlgebra 262 318
+  MOD GaussianModel.Foundations.Defs.TensorSubobjectAxioms 69 113
+  MOD GaussianModel.Foundations.Fibres.BoundedWidth 14 17
+  MOD GaussianModel.Foundations.Fibres.Defs 17 20
+  MOD GaussianModel.Foundations.Fibres.EnoughSections 4 5
+  MOD GaussianModel.Foundations.Fibres.FlatFamilies 39 44
+  MOD GaussianModel.Foundations.Fibres.LeadingCoefficients 10 10
+  MOD GaussianModel.Foundations.Fibres.Main 7 8
+  MOD GaussianModel.Foundations.Fibres.Overlap 16 20
+  MOD GaussianModel.Foundations.Fibres.Packings 6 7
+  MOD GaussianModel.Foundations.Fibres.PlacesAsConstants 9 9
+  MOD GaussianModel.Foundations.Fibres.Point 44 59
+  MOD GaussianModel.Foundations.Fibres.SortedChains 21 21
+  MOD GaussianModel.Foundations.Fibres.Vanishing 7 7
+  MOD GaussianModel.Foundations.Fibres.Words 7 9
+  MOD GaussianModel.Foundations.Flag.CompleteLattice 8 14
+  MOD GaussianModel.Foundations.Flag.Defs 53 81
+  MOD GaussianModel.Foundations.Flag.EuclideanFlags 29 40
+  MOD GaussianModel.Foundations.Flag.Integrals 46 60
+  MOD GaussianModel.Foundations.Flag.JointLaw 60 69
+  MOD GaussianModel.Foundations.Flag.Limit 32 49
+  MOD GaussianModel.Foundations.Flag.Map 43 109
+  MOD GaussianModel.Foundations.Flag.MonotoneFunctions 74 107
+  MOD GaussianModel.Foundations.Flag.Opposite 14 15
+  MOD GaussianModel.Foundations.Flag.Steps 28 37
+  MOD GaussianModel.Foundations.Flag.Subquotient 33 62
+  MOD GaussianModel.Foundations.Flag.Sum 38 45
+  MOD GaussianModel.Foundations.Flag.Tails 15 15
+  MOD GaussianModel.Foundations.Flag.TriangleInequality 27 29
+  MOD GaussianModel.Foundations.Flow.Constructions 45 70
+  MOD GaussianModel.Foundations.Flow.Defs 61 91
+  MOD GaussianModel.Foundations.Flow.HaarVolume 19 25
+  MOD GaussianModel.Foundations.Flow.LieNoSmallSubgroups 1 3
+  MOD GaussianModel.Foundations.Graphs.Basic 4 5
+  MOD GaussianModel.Foundations.Graphs.Boxes.AdditiveContent 25 32
+  MOD GaussianModel.Foundations.Graphs.Boxes.BoxRules 36 44
+  MOD GaussianModel.Foundations.Graphs.Boxes.BoxSymmetries 16 20
+  MOD GaussianModel.Foundations.Graphs.Boxes.BumpSymmetry 3 3
+  MOD GaussianModel.Foundations.Graphs.Boxes.ChineseRemainder 9 9
+  MOD GaussianModel.Foundations.Graphs.Boxes.FactorExchange 11 12
+  MOD GaussianModel.Foundations.Graphs.Boxes.LevelLimits 4 4
+  MOD GaussianModel.Foundations.Graphs.Boxes.LimitFormula 18 19
+  MOD GaussianModel.Foundations.Graphs.Boxes.LimitFunction 25 29
+  MOD GaussianModel.Foundations.Graphs.Boxes.Main 3 3
+  MOD GaussianModel.Foundations.Graphs.Boxes.Nakayama 14 14
+  MOD GaussianModel.Foundations.Graphs.Boxes.Profile 33 47
+  MOD GaussianModel.Foundations.Graphs.Boxes.QuantileSheaves 10 12
+  MOD GaussianModel.Foundations.Graphs.Boxes.SheavesOnSquare 36 48
+  MOD GaussianModel.Foundations.Graphs.Boxes.SliceFormulas 16 18
+  MOD GaussianModel.Foundations.Graphs.Boxes.Sorting 12 12
+  MOD GaussianModel.Foundations.Graphs.Boxes.ThinBoxBounds 15 22
+  MOD GaussianModel.Foundations.Graphs.Bump 62 75
+  MOD GaussianModel.Foundations.Graphs.CodeModulus 8 8
+  MOD GaussianModel.Foundations.Graphs.Defs 66 117
+  MOD GaussianModel.Foundations.Graphs.DivisorKernels 37 44
+  MOD GaussianModel.Foundations.Graphs.Excess 42 45
+  MOD GaussianModel.Foundations.Graphs.Heights.Binomial 17 21
+  MOD GaussianModel.Foundations.Graphs.Heights.Defs 9 10
+  MOD GaussianModel.Foundations.Graphs.Heights.KernelHeight 9 12
+  MOD GaussianModel.Foundations.Graphs.Heights.Main 2 2
+  MOD GaussianModel.Foundations.Graphs.Heights.OrderStatistics 14 17
+  MOD GaussianModel.Foundations.Graphs.Heights.Pruning 24 28
+  MOD GaussianModel.Foundations.Graphs.Heights.PruningInduction 11 13
+  MOD GaussianModel.Foundations.Graphs.Heights.Relations 4 4
+  MOD GaussianModel.Foundations.Graphs.Heights.Sections 18 22
+  MOD GaussianModel.Foundations.Graphs.Heights.SpanSheaves 21 25
+  MOD GaussianModel.Foundations.Graphs.Heights.Words 9 14
+  MOD GaussianModel.Foundations.Graphs.Heights.WordsCutDivisor 12 12
+  MOD GaussianModel.Foundations.Graphs.IsolatedCode 22 32
+  MOD GaussianModel.Foundations.Graphs.Main 1 1
+  MOD GaussianModel.Foundations.Graphs.Normalisation 7 7
+  MOD GaussianModel.Foundations.Graphs.OrderRatios 17 20
+  MOD GaussianModel.Foundations.Graphs.OrderScale 39 40
+  MOD GaussianModel.Foundations.Graphs.ProfileDivisors 22 23
+  MOD GaussianModel.Foundations.Graphs.RatiosOfOrders 27 31
+  MOD GaussianModel.Foundations.Graphs.SingleSheet 7 7
+  MOD GaussianModel.Foundations.Graphs.SubspaceDrift 29 30
+  MOD GaussianModel.Foundations.Graphs.Thickness 1 1
+  MOD GaussianModel.Foundations.Hecke.Defs 12 15
+  MOD GaussianModel.Foundations.Hecke.Equidistribution 7 7
+  MOD GaussianModel.Foundations.Hecke.Landau 32 32
+  MOD GaussianModel.Foundations.Hecke.LaplaceTransforms 26 27
+  MOD GaussianModel.Foundations.Hecke.Measures 10 11
+  MOD GaussianModel.Foundations.Hecke.WeilInequality 22 27
+  MOD GaussianModel.Foundations.Hecke.WienerIkehara 15 17
+  MOD GaussianModel.Foundations.Hecke.Zeta 2 2
+  MOD GaussianModel.Foundations.Ideles.BoxRadius 3 3
+  MOD GaussianModel.Foundations.Ideles.Boxes 19 20
+  MOD GaussianModel.Foundations.Ideles.Defs 163 208
+  MOD GaussianModel.Foundations.Ideles.Flow 19 22
+  MOD GaussianModel.Foundations.Ideles.Sites 39 46
+  MOD GaussianModel.Foundations.Ideles.TestFunctions 64 72
+  MOD GaussianModel.Foundations.Limit.Basic 44 52
+  MOD GaussianModel.Foundations.Limit.Blocks 49 65
+  MOD GaussianModel.Foundations.Limit.Conditioning 34 35
+  MOD GaussianModel.Foundations.Limit.Defs 71 132
+  MOD GaussianModel.Foundations.Limit.DirectLimit 36 39
+  MOD GaussianModel.Foundations.Limit.DirectLimitDegrees 22 23
+  MOD GaussianModel.Foundations.Limit.DirectLimitSites 27 32
+  MOD GaussianModel.Foundations.Limit.Divisors 5 5
+  MOD GaussianModel.Foundations.Limit.Extensions 11 27
+  MOD GaussianModel.Foundations.Limit.LimitModel 6 9
+  MOD GaussianModel.Foundations.Limit.Main 4 5
+  MOD GaussianModel.Foundations.Limit.OptimalDegree 24 29
+  MOD GaussianModel.Foundations.Limit.OptimalRepresentatives 22 33
+  MOD GaussianModel.Foundations.Limit.Slopes 3 8
+  MOD GaussianModel.Foundations.Limit.Sorting 3 3
+  MOD GaussianModel.Foundations.Limit.StrictConstants 28 30
+  MOD GaussianModel.Foundations.Limit.SubquotientEmbeddings 36 42
+  MOD GaussianModel.Foundations.Limit.TameProducts 14 15
+  MOD GaussianModel.Foundations.Limit.TensorFactor 15 25
+  MOD GaussianModel.Foundations.Limit.TiltedDegreeBounds 4 4
+  MOD GaussianModel.Foundations.MovingDivisors.Basic 54 87
+  MOD GaussianModel.Foundations.MovingDivisors.Construction 25 26
+  MOD GaussianModel.Foundations.MovingDivisors.Defs 118 154
+  MOD GaussianModel.Foundations.MovingDivisors.GenericPoint 9 9
+  MOD GaussianModel.Foundations.MovingDivisors.Kernel 24 24
+  MOD GaussianModel.Foundations.MovingDivisors.Main 4 4
+  MOD GaussianModel.Foundations.MovingDivisors.Parts 22 25
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Convergence 18 19
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Length 7 8
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Main 1 1
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Operations 5 5
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Quantile 18 22
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.RankOneReduction 6 9
+  MOD GaussianModel.Foundations.MovingDivisors.RegularDivisors.Sections 18 18
+  MOD GaussianModel.Foundations.MovingDivisors.Sheaf 48 61
+  MOD GaussianModel.Foundations.MovingDivisors.ThinLayers 16 16
+  MOD GaussianModel.Foundations.MovingDivisors.Vanishing 10 11
+  MOD GaussianModel.Foundations.Orbits.Bezout 11 13
+  MOD GaussianModel.Foundations.Orbits.ClosedOrbits 40 61
+  MOD GaussianModel.Foundations.Orbits.Congruence 28 29
+  MOD GaussianModel.Foundations.Orbits.ExactReturn 14 14
+  MOD GaussianModel.Foundations.Orbits.IndependentConditions 10 12
+  MOD GaussianModel.Foundations.Orbits.Integrals 23 36
+  MOD GaussianModel.Foundations.Orbits.LinearAlgebra 9 9
+  MOD GaussianModel.Foundations.Orbits.Main 4 7
+  MOD GaussianModel.Foundations.Orbits.Packing 22 34
+  MOD GaussianModel.Foundations.Orbits.Primes 4 4
+  MOD GaussianModel.Foundations.Orbits.Separation 38 46
+  MOD GaussianModel.Foundations.Orbits.Staircase 17 17
+  MOD GaussianModel.Foundations.Orbits.Theorems 7 7
+  MOD GaussianModel.Foundations.Orbits.WeilInequality 31 34
+  MOD GaussianModel.Foundations.Places.Basic 26 35
+  MOD GaussianModel.Foundations.Places.Defs 88 119
+  MOD GaussianModel.Foundations.Places.Fibre.Defs 11 21
+  MOD GaussianModel.Foundations.Places.Fibre.Main 24 37
+  MOD GaussianModel.Foundations.Places.Fibre.TorsionLinearAlgebra 45 57
+  MOD GaussianModel.Foundations.Places.Fibre.Values 31 41
+  MOD GaussianModel.Foundations.Places.Ideal.Basic 75 91
+  MOD GaussianModel.Foundations.Places.Ideal.IdealsToPlaces 59 64
+  MOD GaussianModel.Foundations.Places.Ideal.IndependentLatticeOrders 28 29
+  MOD GaussianModel.Foundations.Places.Ideal.LatticeOrder 34 38
+  MOD GaussianModel.Foundations.Places.Ideal.SmithNormalForm 19 19
+  MOD GaussianModel.Foundations.Places.Kakutani.Defs 27 44
+  MOD GaussianModel.Foundations.Places.Kakutani.Main 47 47
+  MOD GaussianModel.Foundations.Places.Kakutani.UltrafilterSpace 32 43
+  MOD GaussianModel.Foundations.Places.Lattice.Axioms 15 15
+  MOD GaussianModel.Foundations.Places.Lattice.CutFunction 27 27
+  MOD GaussianModel.Foundations.Places.Lattice.Limit 23 33
+  MOD GaussianModel.Foundations.Places.Lattice.Packing 19 22
+  MOD GaussianModel.Foundations.Places.Lattice.Pairs 54 61
+  MOD GaussianModel.Foundations.Places.Length 53 58
+  MOD GaussianModel.Foundations.Places.Main 17 19
+  MOD GaussianModel.Foundations.Places.Orders.Products 27 29
+  MOD GaussianModel.Foundations.Places.Orders.SmithSheafOrder 35 36
+  MOD GaussianModel.Foundations.Places.Orders.WordsAndQuantiles 34 41
+  MOD GaussianModel.Foundations.Places.Tail 62 69
+  MOD GaussianModel.Foundations.Places.Values 50 58
+  MOD GaussianModel.Foundations.Places.WordSheaves 23 30
+  MOD GaussianModel.Foundations.PlanarCrossing.ApproximateSpans 22 31
+  MOD GaussianModel.Foundations.PlanarCrossing.Circuit.Main 18 29
+  MOD GaussianModel.Foundations.PlanarCrossing.Circuit.Part01 119 132
+  MOD GaussianModel.Foundations.PlanarCrossing.Compression.Diagonal 5 5
+  MOD GaussianModel.Foundations.PlanarCrossing.Compression.Digits 21 31
+  MOD GaussianModel.Foundations.PlanarCrossing.Compression.FrameSums 24 28
+  MOD GaussianModel.Foundations.PlanarCrossing.Compression.InductionStep 10 11
+  MOD GaussianModel.Foundations.PlanarCrossing.Compression.Main 4 4
+  MOD GaussianModel.Foundations.PlanarCrossing.CompressionStatements 26 45
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.Count 38 44
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.Main 5 6
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.Relabelling 25 29
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.Shapes 20 25
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.Tilings 6 7
+  MOD GaussianModel.Foundations.PlanarCrossing.Cut.UncountedShapes 16 26
+  MOD GaussianModel.Foundations.PlanarCrossing.Defs 9 10
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Defs 37 51
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.EdgeIncidenceWire 15 19
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Euler 9 11
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Main 14 17
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Pieces 22 27
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Ranks 24 32
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Stage 41 58
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Arrays 27 31
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Basic 32 39
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Contraction 9 10
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.DrawnNetworksGadget 16 27
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Main 8 8
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Sums 30 37
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.TagSubstitution 17 18
+  MOD GaussianModel.Foundations.PlanarCrossing.Drawing.VertexSplitting 5 5
+  MOD GaussianModel.Foundations.PlanarCrossing.Machines 92 166
+  MOD GaussianModel.Foundations.PlanarCrossing.Main 1 1
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.Bounds 10 13
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.Line 37 38
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.Main 21 21
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.RoutingMachine 11 11
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.State 45 58
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.Value 11 11
+  MOD GaussianModel.Foundations.PlanarCrossing.Packing.Words 22 25
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Basic 39 46
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Main 5 7
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Nested 30 34
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.SimpleGraphs 31 33
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Soundness 17 19
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.SpanningTreeTour 54 72
+  MOD GaussianModel.Foundations.PlanarCrossing.PlaneGraphs 78 115
+  MOD GaussianModel.Foundations.PlanarCrossing.PlaneNetworks 18 21
+  MOD GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Main 18 19
+  MOD GaussianModel.Foundations.PlanarCrossing.RibbonCutting.System 87 141
+  MOD GaussianModel.Foundations.PlanarCrossing.SortingNetworks.BatcherBitonic 37 43
+  MOD GaussianModel.Foundations.PlanarCrossing.SortingNetworks.Main 20 30
+  MOD GaussianModel.Foundations.PlanarCrossing.SortingNetworks.RoutingMachine 34 50
+  MOD GaussianModel.Foundations.PlanarCrossing.Surface.FillingIncidence 50 61
+  MOD GaussianModel.Foundations.PlanarCrossing.Surface.Fillings 13 15
+  MOD GaussianModel.Foundations.PlanarCrossing.Surface.Main 5 5
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.CrossingHypothesis 9 10
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.Main 11 12
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.Moves 11 13
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.NetworksOnWirings 26 27
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.PatchesWiringsGrids 8 10
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.PlanarNetworks 13 13
+  MOD GaussianModel.Foundations.PlanarCrossing.Trees.PlaneTreesDigits 11 19
+  MOD GaussianModel.Foundations.PlanarCrossing.UniversalSystem.Description 19 23
+  MOD GaussianModel.Foundations.PlanarCrossing.UniversalSystem.LookupChain 13 16
+  MOD GaussianModel.Foundations.PlanarCrossing.UniversalSystem.Main 12 22
+  MOD GaussianModel.Foundations.PlanarCrossing.UniversalSystem.Runs 24 36
+  MOD GaussianModel.Foundations.PlanarCrossing.UniversalSystem.System 29 39
+  MOD GaussianModel.Foundations.RiemannRoch.Basic 59 85
+  MOD GaussianModel.Foundations.RiemannRoch.ConstantLimit 45 51
+  MOD GaussianModel.Foundations.RiemannRoch.Defs 33 54
+  MOD GaussianModel.Foundations.RiemannRoch.LagrangeInterpolation 48 51
+  MOD GaussianModel.Foundations.RiemannRoch.Lemmas 14 17
+  MOD GaussianModel.Foundations.RiemannRoch.Main 8 11
+  MOD GaussianModel.Foundations.RiemannRoch.Regular 38 54
+  MOD GaussianModel.Foundations.RiemannRoch.Representatives 59 74
+  MOD GaussianModel.Foundations.RiemannRoch.Resolutions 28 29
+  MOD GaussianModel.Foundations.RiemannRoch.ResolvedRiemannRoch 20 21
+  MOD GaussianModel.Foundations.RiemannRoch.Sections 25 26
+  MOD GaussianModel.Foundations.RiemannRoch.SheafSections 31 33
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.Block 13 16
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.Defs 48 58
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.Hull 14 14
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.LargeNumbers 6 6
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.Main 3 3
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.MultiplicityStabilisation 25 31
+  MOD GaussianModel.Foundations.RiemannRoch.Stage.RobustPositions 31 45
+  MOD GaussianModel.Foundations.RiemannRoch.Statement 32 67
+  MOD GaussianModel.Foundations.RiemannRoch.Tower 83 95
+  MOD GaussianModel.Foundations.RiemannRoch.Values 28 31
+  MOD GaussianModel.Foundations.RiemannRoch.ZeroEstimate 8 8
+  MOD GaussianModel.Foundations.Sheaves.Basic 88 121
+  MOD GaussianModel.Foundations.Sheaves.Construction.Embeddings 4 5
+  MOD GaussianModel.Foundations.Sheaves.Construction.EulerDegree 15 17
+  MOD GaussianModel.Foundations.Sheaves.Construction.Existence 7 9
+  MOD GaussianModel.Foundations.Sheaves.Construction.FormalImages 44 62
+  MOD GaussianModel.Foundations.Sheaves.Construction.Tensor 30 34
+  MOD GaussianModel.Foundations.Sheaves.Defs 50 73
+  MOD GaussianModel.Foundations.Sheaves.ExactTensor 38 43
+  MOD GaussianModel.Foundations.Sheaves.Main 1 1
+  MOD GaussianModel.Foundations.Sheaves.MonoidAction 71 86
+  MOD GaussianModel.Foundations.Sheaves.Presentations 31 42
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Basic 17 36
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Defs 25 49
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Length 31 35
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Main 27 37
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Primes 4 5
+  MOD GaussianModel.Foundations.Sheaves.Reduction.Specialisation 39 44
+  MOD GaussianModel.Foundations.Sheaves.Reduction.TorsionSheaves 2 3
+  MOD GaussianModel.Foundations.Sheaves.Slopes.Bundles 12 12
+  MOD GaussianModel.Foundations.Sheaves.Slopes.Product 12 24
+  MOD GaussianModel.Foundations.Sheaves.Slopes.Steps 34 36
+  MOD GaussianModel.Foundations.Sheaves.Supports 72 79
+  MOD GaussianModel.Foundations.Sites.Binomial 29 36
+  MOD GaussianModel.Foundations.Sites.Independence 52 87
+  MOD GaussianModel.Foundations.Sites.Packing 65 91
+  MOD GaussianModel.Foundations.Sites.PermutationStableClasses 11 38
+  MOD GaussianModel.Foundations.Sites.Product 21 27
+  MOD GaussianModel.Foundations.Sites.SortedChain 36 49
+  MOD GaussianModel.Foundations.Sites.Supports 61 70
+  MOD GaussianModel.Foundations.Sites.Words 20 30
+  MOD GaussianModel.Foundations.Slopes.ConvexAnalysis 15 17
+  MOD GaussianModel.Foundations.Slopes.Degree 54 60
+  MOD GaussianModel.Foundations.Slopes.FiniteProducts 9 27
+  MOD GaussianModel.Foundations.Slopes.HarderNarasimhanSteps 45 58
+  MOD GaussianModel.Foundations.Slopes.Height 45 56
+  MOD GaussianModel.Foundations.Slopes.RankDegreeLattice 84 103
+  MOD GaussianModel.Foundations.Slopes.StepsUnderIsomorphisms 28 35
+  MOD GaussianModel.Foundations.Slopes.SubquotientSlopes 86 140
+  MOD GaussianModel.Foundations.Slopes.TensorSlopes 37 45
+  MOD GaussianModel.Foundations.Slopes.TensorSlopes02 37 51
+  MOD GaussianModel.Foundations.Slopes.TwistedSlopes 35 58
+  MOD GaussianModel.Foundations.Theta.BlockMatrices 15 17
+  MOD GaussianModel.Foundations.Theta.Boxes 37 44
+  MOD GaussianModel.Foundations.Theta.Bubble.BlockMatrixSize 14 15
+  MOD GaussianModel.Foundations.Theta.Bubble.CauchyMatrix 16 20
+  MOD GaussianModel.Foundations.Theta.Bubble.Comparison 24 27
+  MOD GaussianModel.Foundations.Theta.Bubble.Defect 13 13
+  MOD GaussianModel.Foundations.Theta.Bubble.DirectSums 18 23
+  MOD GaussianModel.Foundations.Theta.Bubble.Layer 18 26
+  MOD GaussianModel.Foundations.Theta.Bubble.Main 9 12
+  MOD GaussianModel.Foundations.Theta.Bubble.Multipole 6 6
+  MOD GaussianModel.Foundations.Theta.Continuity 27 29
+  MOD GaussianModel.Foundations.Theta.CountLimit 3 3
+  MOD GaussianModel.Foundations.Theta.Defs 60 79
+  MOD GaussianModel.Foundations.Theta.FaithfulCodes 10 10
+  MOD GaussianModel.Foundations.Theta.HeightOfValue 7 7
+  MOD GaussianModel.Foundations.Theta.Main 3 3
+  MOD GaussianModel.Foundations.Theta.MarkedLine.Admissible 67 78
+  MOD GaussianModel.Foundations.Theta.MarkedLine.CauchyMatrix 9 12
+  MOD GaussianModel.Foundations.Theta.MarkedLine.DifferentialOperators 28 29
+  MOD GaussianModel.Foundations.Theta.MarkedLine.HermiteInterpolation 50 50
+  MOD GaussianModel.Foundations.Theta.MarkedLine.Main 13 14
+  MOD GaussianModel.Foundations.Theta.MarkedLine.PolynomialModule 39 50
+  MOD GaussianModel.Foundations.Theta.MarkedLine.Value 34 35
+  MOD GaussianModel.Foundations.Theta.Marks.AdditiveCharactersLattices 11 12
+  MOD GaussianModel.Foundations.Theta.Marks.Bits 30 50
+  MOD GaussianModel.Foundations.Theta.Marks.FlagLevel 7 7
+  MOD GaussianModel.Foundations.Theta.Marks.Gates 28 29
+  MOD GaussianModel.Foundations.Theta.Marks.Main 3 3
+  MOD GaussianModel.Foundations.Theta.Marks.ShortValue 14 16
+  MOD GaussianModel.Foundations.Theta.Marks.UniformFunctions 8 8
+  MOD GaussianModel.Foundations.Theta.Marks.ValueCharge 4 4
+  MOD GaussianModel.Foundations.Theta.Marks.Weyl 14 15
+  MOD GaussianModel.Foundations.Theta.MatrixAction 4 7
+  MOD GaussianModel.Foundations.Theta.Stack 18 19
+  MOD GaussianModel.Foundations.Theta.TestFunctions 14 27
+  MOD GaussianModel.Foundations.Theta.ThetaCode 20 24
+  MOD GaussianModel.Foundations.Theta.WeilInequality 1 1
+  MOD GaussianModel.Foundations.Ultralimits.Basic 17 32
+  MOD GaussianModel.Foundations.Ultralimits.Completeness 18 21
+  MOD GaussianModel.Foundations.Ultralimits.Defs 33 54
+  MOD GaussianModel.Foundations.Ultralimits.Diagonal 16 22
+  MOD GaussianModel.Foundations.Ultralimits.Henkin 64 93
+  MOD GaussianModel.Foundations.Ultralimits.LinearEmbeddings 1 9
+  MOD GaussianModel.Foundations.Ultralimits.Product 33 53
+  MOD GaussianModel.Foundations.Ultralimits.Quotient 21 33
+  MOD GaussianModel.Foundations.Ultralimits.SiteAction 5 35
+  MOD GaussianModel.Foundations.Ultralimits.Sites 24 41
+  MOD GaussianModel.Foundations.Ultralimits.Subquotient 50 65
+  MOD GaussianModel.Foundations.Ultralimits.SubquotientRank 24 43
+
+Reachable project inductives/structs (332):
+  STRUCT GaussianFoundations.Agreement
+  STRUCT GaussianFoundations.Boxes.Bounds
+  STRUCT GaussianFoundations.Boxes.Content
+  STRUCT GaussianFoundations.Boxes.IsEven
+  STRUCT GaussianFoundations.Boxes.IsForm
+  STRUCT GaussianFoundations.Boxes.Piece
+  STRUCT GaussianFoundations.Boxes.Rules
+  STRUCT GaussianFoundations.Boxes.Settled
+  STRUCT GaussianFoundations.Boxes.Square
+  STRUCT GaussianFoundations.Boxes.Symmetric
+  STRUCT GaussianFoundations.ChargedBitModelsExist
+  STRUCT GaussianFoundations.Charges
+  STRUCT GaussianFoundations.Class
+  STRUCT GaussianFoundations.Class.Ample
+  STRUCT GaussianFoundations.Class.IsCopyClosedClass
+  STRUCT GaussianFoundations.Code
+  STRUCT GaussianFoundations.CodesGiveCurves
+  STRUCT GaussianFoundations.CodesGiveWeil
+  STRUCT GaussianFoundations.Constants
+  STRUCT GaussianFoundations.Constants.RegularLaws
+  STRUCT GaussianFoundations.Copies
+  STRUCT GaussianFoundations.Cost.Base
+  STRUCT GaussianFoundations.Cost.Batch.Sizes
+  STRUCT GaussianFoundations.Cost.Coeffs
+  STRUCT GaussianFoundations.Cost.Coeffs.Covers
+  STRUCT GaussianFoundations.Cost.ComplexityMeasureFamily
+  STRUCT GaussianFoundations.Cost.IsComplexityMeasure
+  STRUCT GaussianFoundations.Cost.Linear
+  STRUCT GaussianFoundations.Cost.Low
+  STRUCT GaussianFoundations.Cost.Moderate
+  STRUCT GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.Good
+  STRUCT GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.IsMonotoneAdditiveFunctionalOfPrice
+  STRUCT GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.Rel
+  STRUCT GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.Rules
+  STRUCT GaussianFoundations.Cost.MonotoneAdditiveFunctionalsPrice.Tariff
+  STRUCT GaussianFoundations.Cost.Scale
+  STRUCT GaussianFoundations.Cost.Sizes
+  STRUCT GaussianFoundations.Cube.Acts
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Below
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Between
+  STRUCT GaussianFoundations.Cube.CubeVolumes.IsRank
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Mono
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Mx
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Orders
+  STRUCT GaussianFoundations.Cube.CubeVolumes.Scales
+  STRUCT GaussianFoundations.Cube.Fibre
+  STRUCT GaussianFoundations.Cube.Form
+  STRUCT GaussianFoundations.Cube.InfiniteSiteLimit.Stage
+  STRUCT GaussianFoundations.Cube.IsGauge
+  STRUCT GaussianFoundations.Cube.IsLength
+  STRUCT GaussianFoundations.Cube.IsOrder
+  STRUCT GaussianFoundations.Cube.IsVolume
+  STRUCT GaussianFoundations.Cube.Layer
+  STRUCT GaussianFoundations.Cube.Lengths
+  STRUCT GaussianFoundations.Cube.Obj
+  STRUCT GaussianFoundations.Cube.PreDegrees
+  STRUCT GaussianFoundations.Cube.Space.Building
+  STRUCT GaussianFoundations.Cube.Space.Centre
+  STRUCT GaussianFoundations.Cube.Space.IsCau
+  STRUCT GaussianFoundations.Cube.Space.IsShort
+  STRUCT GaussianFoundations.Cube.Space.Measure
+  STRUCT GaussianFoundations.Cube.Space.Model
+  STRUCT GaussianFoundations.Cube.Space.Order
+  STRUCT GaussianFoundations.Cube.Space.Order.IsLat
+  STRUCT GaussianFoundations.Cube.Space.Spot
+  STRUCT GaussianFoundations.Cube.Space.View
+  STRUCT GaussianFoundations.Cube.Volumes
+  STRUCT GaussianFoundations.Curve
+  STRUCT GaussianFoundations.Curve.Div.Cuts
+  STRUCT GaussianFoundations.Curve.Div.Good
+  STRUCT GaussianFoundations.Curve.Divisors
+  STRUCT GaussianFoundations.Curve.Family
+  STRUCT GaussianFoundations.Curve.IsBump
+  STRUCT GaussianFoundations.Curve.IsSubfield
+  STRUCT GaussianFoundations.Curve.Periodic
+  STRUCT GaussianFoundations.Curve.Point
+  STRUCT GaussianFoundations.Curve.Point.Fine
+  STRUCT GaussianFoundations.Curve.Point.Normal
+  STRUCT GaussianFoundations.CurvesHaveGraphs
+  STRUCT GaussianFoundations.Degrees
+  STRUCT GaussianFoundations.Divisors
+  STRUCT GaussianFoundations.EquivariantLimit
+  STRUCT GaussianFoundations.Expr
+  STRUCT GaussianFoundations.Ext
+  STRUCT GaussianFoundations.Ext.Conservative
+  STRUCT GaussianFoundations.Factor
+  STRUCT GaussianFoundations.Families
+  STRUCT GaussianFoundations.Families.HasSites
+  STRUCT GaussianFoundations.Fibres
+  STRUCT GaussianFoundations.Fibres.Flat
+  STRUCT GaussianFoundations.Fibres.Twist
+  STRUCT GaussianFoundations.FirstChargedBitModelsExist
+  STRUCT GaussianFoundations.FirstWorld
+  STRUCT GaussianFoundations.FirstWorld.Gen
+  STRUCT GaussianFoundations.Flag
+  STRUCT GaussianFoundations.Flag.Between
+  STRUCT GaussianFoundations.Flag.Euclid
+  STRUCT GaussianFoundations.Flag.Fits
+  STRUCT GaussianFoundations.Flag.Integrates
+  STRUCT GaussianFoundations.Flag.IsJoint
+  STRUCT GaussianFoundations.Flag.IsLat
+  STRUCT GaussianFoundations.Flag.IsLaw
+  STRUCT GaussianFoundations.Flag.Lim
+  STRUCT GaussianFoundations.Flag.Map
+  STRUCT GaussianFoundations.Flag.Map.IsEmb
+  STRUCT GaussianFoundations.Flag.Map.IsQuot
+  STRUCT GaussianFoundations.Flag.Map.IsSpec
+  STRUCT GaussianFoundations.Flag.Map.Scales
+  STRUCT GaussianFoundations.Flag.Score
+  STRUCT GaussianFoundations.Flag.Tame
+  STRUCT GaussianFoundations.Flow
+  STRUCT GaussianFoundations.Flow.Hom
+  STRUCT GaussianFoundations.Flow.Pre
+  STRUCT GaussianFoundations.Flow.Pre.IsNorm
+  STRUCT GaussianFoundations.GraphBoxes
+  STRUCT GaussianFoundations.GraphHeights
+  STRUCT GaussianFoundations.Graphs
+  STRUCT GaussianFoundations.Graphs.Amplifies
+  STRUCT GaussianFoundations.Graphs.Core
+  STRUCT GaussianFoundations.Graphs.Data
+  STRUCT GaussianFoundations.Graphs.IsShift
+  STRUCT GaussianFoundations.Graphs.Isolated
+  STRUCT GaussianFoundations.Graphs.Normalised
+  STRUCT GaussianFoundations.Graphs.Realised
+  STRUCT GaussianFoundations.Graphs.Units
+  STRUCT GaussianFoundations.HarderNarasimhanLattice
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Adds
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Alike
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.IsComplete
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Mor
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Pair
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Product
+  STRUCT GaussianFoundations.HarderNarasimhanLattice.Scales
+  STRUCT GaussianFoundations.HasLimits
+  STRUCT GaussianFoundations.HeckeCharacters₂.Bounds
+  STRUCT GaussianFoundations.HeckeCharacters₂.Tame
+  STRUCT GaussianFoundations.Heights.Alphabet
+  STRUCT GaussianFoundations.Heights.Generator
+  STRUCT GaussianFoundations.Heights.IsKernel
+  STRUCT GaussianFoundations.Heights.Letters
+  STRUCT GaussianFoundations.Henkin.Node
+  STRUCT GaussianFoundations.Ideles.Facts
+  STRUCT GaussianFoundations.Ideles.IsStep
+  STRUCT GaussianFoundations.Ideles.IsTest
+  STRUCT GaussianFoundations.Ideles.Onto
+  STRUCT GaussianFoundations.Invariant
+  STRUCT GaussianFoundations.IsGate
+  STRUCT GaussianFoundations.IsGeneric
+  STRUCT GaussianFoundations.IsPacking
+  STRUCT GaussianFoundations.IsProduct
+  STRUCT GaussianFoundations.IsProfile
+  STRUCT GaussianFoundations.LargeMatrices
+  STRUCT GaussianFoundations.Limit
+  STRUCT GaussianFoundations.Limit.Best
+  STRUCT GaussianFoundations.Limit.Constant
+  STRUCT GaussianFoundations.Limit.Constant.At
+  STRUCT GaussianFoundations.Limit.Constant.Over
+  STRUCT GaussianFoundations.Limit.CountableBlockShift
+  STRUCT GaussianFoundations.Limit.Diagonal
+  STRUCT GaussianFoundations.Limit.Full
+  STRUCT GaussianFoundations.Limit.Induces
+  STRUCT GaussianFoundations.Limit.Times
+  STRUCT GaussianFoundations.Lin
+  STRUCT GaussianFoundations.Lin.Mor
+  STRUCT GaussianFoundations.Matching
+  STRUCT GaussianFoundations.ModelUltralimit
+  STRUCT GaussianFoundations.MovingDivisors
+  STRUCT GaussianFoundations.Null
+  STRUCT GaussianFoundations.Orbits.Boolean
+  STRUCT GaussianFoundations.Orbits.Crossings
+  STRUCT GaussianFoundations.Orbits.Lipschitz
+  STRUCT GaussianFoundations.Orbits.Packing
+  STRUCT GaussianFoundations.Orbits.Shares
+  STRUCT GaussianFoundations.Orbits.Stairs
+  STRUCT GaussianFoundations.PHom
+  STRUCT GaussianFoundations.PPoint
+  STRUCT GaussianFoundations.Packs
+  STRUCT GaussianFoundations.PartialRankEmbedding
+  STRUCT GaussianFoundations.Places
+  STRUCT GaussianFoundations.Places.Cone
+  STRUCT GaussianFoundations.Places.Density
+  STRUCT GaussianFoundations.Places.Fibre
+  STRUCT GaussianFoundations.Places.IsConstantBasePacking
+  STRUCT GaussianFoundations.Places.IsLat
+  STRUCT GaussianFoundations.Places.Kakutani.Point
+  STRUCT GaussianFoundations.Places.Lattices
+  STRUCT GaussianFoundations.Places.Lim
+  STRUCT GaussianFoundations.Places.Limits
+  STRUCT GaussianFoundations.Places.Orders
+  STRUCT GaussianFoundations.Places.Random
+  STRUCT GaussianFoundations.Places.Smith
+  STRUCT GaussianFoundations.Places.Spectrum
+  STRUCT GaussianFoundations.Places.Thin
+  STRUCT GaussianFoundations.Places.Thin.Fresh
+  STRUCT GaussianFoundations.Places.Thin.Slice
+  STRUCT GaussianFoundations.Places.Thin.Slice.Avoids
+  STRUCT GaussianFoundations.Places.Thin.Values
+  STRUCT GaussianFoundations.PosDiv
+  STRUCT GaussianFoundations.PreModel₂
+  STRUCT GaussianFoundations.Prerank
+  STRUCT GaussianFoundations.PrimeDivisors
+  STRUCT GaussianFoundations.PrimeFacts
+  STRUCT GaussianFoundations.Primes
+  STRUCT GaussianFoundations.Probe
+  STRUCT GaussianFoundations.Probe.Bounds
+  STRUCT GaussianFoundations.Probe.Periodic
+  STRUCT GaussianFoundations.Probe.Rich
+  STRUCT GaussianFoundations.Probe.Separate
+  STRUCT GaussianFoundations.Probe.Shape
+  STRUCT GaussianFoundations.Probe.Shape.Fits
+  STRUCT GaussianFoundations.Probe.Window
+  STRUCT GaussianFoundations.Probe.Windows
+  STRUCT GaussianFoundations.PurePlaces
+  STRUCT GaussianFoundations.RankLattice
+  STRUCT GaussianFoundations.Ranked
+  STRUCT GaussianFoundations.Reduction.Images
+  STRUCT GaussianFoundations.Reductions
+  STRUCT GaussianFoundations.RegularDivisors
+  STRUCT GaussianFoundations.RiemannRoch
+  STRUCT GaussianFoundations.RiemannRochFamily.Block
+  STRUCT GaussianFoundations.RiemannRochFamily.Bounds
+  STRUCT GaussianFoundations.RiemannRochFamily.Family
+  STRUCT GaussianFoundations.RiemannRochFamily.Family.Derived
+  STRUCT GaussianFoundations.RiemannRochFamily.Family.Linear
+  STRUCT GaussianFoundations.RiemannRochFamily.Family.Obeys
+  STRUCT GaussianFoundations.RiemannRochFamily.Family.Solution
+  STRUCT GaussianFoundations.RiemannRochFamily.Stage
+  STRUCT GaussianFoundations.RiemannRochFamily.System
+  STRUCT GaussianFoundations.RiemannRochFamily.Tower
+  STRUCT GaussianFoundations.RiemannRochFamily.Tower.Const
+  STRUCT GaussianFoundations.RiemannRochFamily.Tower.Locus
+  STRUCT GaussianFoundations.RiemannRochFamily.Tower.Rep
+  STRUCT GaussianFoundations.RiemannRochFamily.Tower.Val
+  STRUCT GaussianFoundations.RiemannRochFamily.Trims
+  STRUCT GaussianFoundations.Sections
+  STRUCT GaussianFoundations.Sections.VanLaws
+  STRUCT GaussianFoundations.Seed.Box
+  STRUCT GaussianFoundations.Seed.Circ.Ctx
+  STRUCT GaussianFoundations.Seed.Circuit
+  STRUCT GaussianFoundations.Seed.CountedTileSet
+  STRUCT GaussianFoundations.Seed.CountedTileSet.Fits
+  STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily
+  STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily.Local
+  STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily.Over
+  STRUCT GaussianFoundations.Seed.Division.Cubic
+  STRUCT GaussianFoundations.Seed.Division.Cubic.Conn
+  STRUCT GaussianFoundations.Seed.Division.Cubic.IsTrue
+  STRUCT GaussianFoundations.Seed.Division.Cubic.Move
+  STRUCT GaussianFoundations.Seed.Division.Cubic.Solves
+  STRUCT GaussianFoundations.Seed.Division.IsEdgeNumberingWire
+  STRUCT GaussianFoundations.Seed.Division.Labels
+  STRUCT GaussianFoundations.Seed.Division.OnSurface
+  STRUCT GaussianFoundations.Seed.Division.Par
+  STRUCT GaussianFoundations.Seed.Division.Par.Passes
+  STRUCT GaussianFoundations.Seed.Draw.PlaneDrawingGadget
+  STRUCT GaussianFoundations.Seed.Guess
+  STRUCT GaussianFoundations.Seed.Guess.Fits
+  STRUCT GaussianFoundations.Seed.IsCycle
+  STRUCT GaussianFoundations.Seed.IsDisc
+  STRUCT GaussianFoundations.Seed.Linked
+  STRUCT GaussianFoundations.Seed.Machine
+  STRUCT GaussianFoundations.Seed.Machine.Fits
+  STRUCT GaussianFoundations.Seed.Narrow.Framed
+  STRUCT GaussianFoundations.Seed.Pack.Setup
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Mark
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Nested
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Passes
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Simple
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Step
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Tour
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Tree
+  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.TreeAt
+  STRUCT GaussianFoundations.Seed.Plane
+  STRUCT GaussianFoundations.Seed.Post
+  STRUCT GaussianFoundations.Seed.Post.Fits
+  STRUCT GaussianFoundations.Seed.Report
+  STRUCT GaussianFoundations.Seed.Report.Fits
+  STRUCT GaussianFoundations.Seed.Round.Digits
+  STRUCT GaussianFoundations.Seed.Sorting.Par
+  STRUCT GaussianFoundations.Seed.Sorting.Passes
+  STRUCT GaussianFoundations.Seed.Surface.Ok
+  STRUCT GaussianFoundations.Seed.System
+  STRUCT GaussianFoundations.Seed.System.Fits
+  STRUCT GaussianFoundations.Seed.Term
+  STRUCT GaussianFoundations.Seed.Trees.Tree
+  STRUCT GaussianFoundations.Seed.Universal.Par
+  STRUCT GaussianFoundations.Seed.Universal.Uses
+  STRUCT GaussianFoundations.Sheaf.Build.PresentationReading
+  STRUCT GaussianFoundations.Sheaf.Core
+  STRUCT GaussianFoundations.Sheaf.Moves
+  STRUCT GaussianFoundations.Sheaf.Pres
+  STRUCT GaussianFoundations.Sheaf.TendsTo
+  STRUCT GaussianFoundations.Sheaves
+  STRUCT GaussianFoundations.Sited
+  STRUCT GaussianFoundations.Subquot
+  STRUCT GaussianFoundations.Tensor
+  STRUCT GaussianFoundations.TestsBoundedBy.Action
+  STRUCT GaussianFoundations.TestsBoundedBy.Approx
+  STRUCT GaussianFoundations.TestsBoundedBy.Approx.Good
+  STRUCT GaussianFoundations.TestsBoundedBy.Cut
+  STRUCT GaussianFoundations.TestsBoundedBy.Deg
+  STRUCT GaussianFoundations.TestsBoundedBy.Exact
+  STRUCT GaussianFoundations.TestsBoundedBy.Germ
+  STRUCT GaussianFoundations.TestsBoundedBy.IndexedApproximation
+  STRUCT GaussianFoundations.TestsBoundedBy.IndexedApproximation.Final
+  STRUCT GaussianFoundations.TestsBoundedBy.IsBest
+  STRUCT GaussianFoundations.TestsBoundedBy.Name
+  STRUCT GaussianFoundations.TestsBoundedBy.Operators
+  STRUCT GaussianFoundations.TestsBoundedBy.Pure
+  STRUCT GaussianFoundations.TestsBoundedBy.Quot
+  STRUCT GaussianFoundations.TestsBoundedBy.Rules
+  STRUCT GaussianFoundations.TestsBoundedBy.Steps
+  STRUCT GaussianFoundations.TestsBoundedBy.Symmetric
+  STRUCT GaussianFoundations.TestsBoundedBy.Term
+  STRUCT GaussianFoundations.TestsBoundedBy.Tilt
+  STRUCT GaussianFoundations.Theta.Bubble.Fits
+  STRUCT GaussianFoundations.Theta.Bubble.Parts
+  STRUCT GaussianFoundations.Theta.Bubbles
+  STRUCT GaussianFoundations.Theta.IsTheta
+  STRUCT GaussianFoundations.Theta.Jet.TamePoly
+  STRUCT GaussianFoundations.Theta.Line
+  STRUCT GaussianFoundations.Theta.Line.Bubbling
+  STRUCT GaussianFoundations.Theta.Lines
+  STRUCT GaussianFoundations.Theta.Marks.Bits
+  STRUCT GaussianFoundations.Theta.Marks.Witness
+  STRUCT GaussianFoundations.Theta.MarksSeparate
+  STRUCT GaussianFoundations.Theta.Test
+  STRUCT GaussianFoundations.Theta.Test.Fits
+  STRUCT GaussianFoundations.UltraOn
+  STRUCT GaussianFoundations.UltraOn.Termwise
+  STRUCT GaussianFoundations.Unbounded
+  STRUCT GaussianFoundations.World
