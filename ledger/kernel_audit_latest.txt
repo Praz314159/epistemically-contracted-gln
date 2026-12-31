@@ -3,14 +3,14 @@
 === KERNEL CONE AUDIT: GaussianFoundations.riemann ===
 Axioms (3): [propext, Classical.choice, Quot.sound]
 Imported Mathlib modules: 3477
-Directly referenced Mathlib modules: 1175
-Imported project modules: 478
-Kernel-reachable project modules: 478
+Directly referenced Mathlib modules: 1173
+Imported project modules: 474
+Kernel-reachable project modules: 474
 Dead (0-reachable) project modules: 0
-All project constants in cone: 16279
-Kernel-reachable project constants: 12530
-All project inductives/structs in cone: 336
-Kernel-reachable project inductives/structs: 329
+All project constants in cone: 16198
+Kernel-reachable project constants: 12459
+All project inductives/structs in cone: 329
+Kernel-reachable project inductives/structs: 322
 
 Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
   Assembly: mods 1/1 | consts 3/3 (100%)
@@ -30,7 +30,7 @@ Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
   MovingDivisors: mods 17/17 | consts 403/499 (80%)
   Orbits: mods 14/14 | consts 258/323 (79%)
   Places: mods 27/27 | consts 985/1183 (83%)
-  PlanarCrossing: mods 68/68 | consts 1646/2148 (76%)
+  PlanarCrossing: mods 64/64 | consts 1575/2067 (76%)
   RiemannRoch: mods 23/23 | consts 699/880 (79%)
   Sheaves: mods 22/22 | consts 654/853 (76%)
   Sites: mods 8/8 | consts 295/428 (68%)
@@ -40,7 +40,7 @@ Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
 
 Dead (0-reachable) project modules (0):
 
-Per-module reachability (478 modules):
+Per-module reachability (474 modules):
   MOD GaussianModel.Foundations.Assembly.RiemannHypothesis 3 3
   MOD GaussianModel.Foundations.ChargedBits.ApproximateActions 42 68
   MOD GaussianModel.Foundations.ChargedBits.Automorphisms 22 23
@@ -378,12 +378,8 @@ Per-module reachability (478 modules):
   MOD GaussianModel.Foundations.PlanarCrossing.Packing.State 45 58
   MOD GaussianModel.Foundations.PlanarCrossing.Packing.Value 11 11
   MOD GaussianModel.Foundations.PlanarCrossing.Packing.Words 22 25
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Basic 39 46
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Main 5 7
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Nested 30 34
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.SimpleGraphs 31 33
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Soundness 17 19
-  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.SpanningTreeTour 54 72
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Main 31 36
+  MOD GaussianModel.Foundations.PlanarCrossing.PlanarityCertificate.Tour 74 94
   MOD GaussianModel.Foundations.PlanarCrossing.PlaneGraphs 78 115
   MOD GaussianModel.Foundations.PlanarCrossing.PlaneNetworks 18 21
   MOD GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Main 18 19
@@ -520,7 +516,7 @@ Per-module reachability (478 modules):
   MOD GaussianModel.Foundations.Ultralimits.Subquotient 50 65
   MOD GaussianModel.Foundations.Ultralimits.SubquotientRank 24 43
 
-Reachable project inductives/structs (329):
+Reachable project inductives/structs (322):
   STRUCT GaussianFoundations.Agreement
   STRUCT GaussianFoundations.Boxes.Bounds
   STRUCT GaussianFoundations.Boxes.Content
@@ -783,13 +779,6 @@ Reachable project inductives/structs (329):
   STRUCT GaussianFoundations.Seed.Narrow.Framed
   STRUCT GaussianFoundations.Seed.Pack.Setup
   STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Mark
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Nested
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Passes
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Simple
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Step
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Tour
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.Tree
-  STRUCT GaussianFoundations.Seed.PlanarityCertificateLabels.TreeAt
   STRUCT GaussianFoundations.Seed.Plane
   STRUCT GaussianFoundations.Seed.Post
   STRUCT GaussianFoundations.Seed.Post.Fits

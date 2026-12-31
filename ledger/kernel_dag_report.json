@@ -1,13 +1,13 @@
 {
   "root_constant": "GaussianFoundations.riemann",
-  "live_constants": 17120,
-  "total_edges": 213568,
+  "live_constants": 17045,
+  "total_edges": 212960,
   "kind_counts": {
-    "thm": 13541,
-    "induct": 329,
-    "ctor": 347,
-    "defn": 2865,
-    "rec": 36,
+    "thm": 13475,
+    "induct": 322,
+    "ctor": 340,
+    "defn": 2873,
+    "rec": 33,
     "opaque": 2
   },
   "folders_count": 24,
@@ -21,12 +21,12 @@
       "module": "Assembly.RiemannHypothesis",
       "folder": "Assembly",
       "kind": "thm",
-      "dom_consts": 5327,
-      "dom_mods": 155,
+      "dom_consts": 5252,
+      "dom_mods": 151,
       "dom_folders": 6,
       "stmt_ts": 1,
       "val_vs": 3,
-      "mass_per_ts": 5327.0
+      "mass_per_ts": 5252.0
     },
     {
       "constant": "GaussianFoundations.Seed.claim",
@@ -34,12 +34,12 @@
       "module": "PlanarCrossing.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 2790,
-      "dom_mods": 67,
+      "dom_consts": 2715,
+      "dom_mods": 63,
       "dom_folders": 1,
       "stmt_ts": 1,
       "val_vs": 30,
-      "mass_per_ts": 2790.0
+      "mass_per_ts": 2715.0
     },
     {
       "constant": "GaussianFoundations.Cube.initialChargedBitModelsExist_of_seedClaim",
@@ -413,12 +413,12 @@
       "module": "Assembly.RiemannHypothesis",
       "folder": "Assembly",
       "kind": "thm",
-      "dom_consts": 5327,
-      "dom_mods": 155,
+      "dom_consts": 5252,
+      "dom_mods": 151,
       "dom_folders": 6,
       "stmt_ts": 1,
       "val_vs": 3,
-      "mass_per_ts": 5327.0
+      "mass_per_ts": 5252.0
     },
     {
       "constant": "GaussianFoundations.Seed.claim",
@@ -426,12 +426,12 @@
       "module": "PlanarCrossing.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 2790,
-      "dom_mods": 67,
+      "dom_consts": 2715,
+      "dom_mods": 63,
       "dom_folders": 1,
       "stmt_ts": 1,
       "val_vs": 30,
-      "mass_per_ts": 2790.0
+      "mass_per_ts": 2715.0
     },
     {
       "constant": "GaussianFoundations.instCurvesHaveGraphs",
@@ -512,19 +512,6 @@
       "mass_per_ts": 257.0
     },
     {
-      "constant": "GaussianFoundations.Seed.labelledPlaneGraphStatement_holds",
-      "short_name": "Seed.labelledPlaneGraphStatement_holds",
-      "module": "PlanarCrossing.PlanarityCertificate.Main",
-      "folder": "PlanarCrossing",
-      "kind": "thm",
-      "dom_consts": 246,
-      "dom_mods": 7,
-      "dom_folders": 1,
-      "stmt_ts": 1,
-      "val_vs": 7181,
-      "mass_per_ts": 246.0
-    },
-    {
       "constant": "GaussianFoundations.Seed.packClaim",
       "short_name": "Seed.packClaim",
       "module": "PlanarCrossing.Packing.Main",
@@ -590,6 +577,19 @@
       "mass_per_ts": 171.11
     },
     {
+      "constant": "GaussianFoundations.Seed.labelledPlaneGraphStatement_holds",
+      "short_name": "Seed.labelledPlaneGraphStatement_holds",
+      "module": "PlanarCrossing.PlanarityCertificate.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 171,
+      "dom_mods": 3,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 11760,
+      "mass_per_ts": 171.0
+    },
+    {
       "constant": "GaussianFoundations.Seed.sortClaim",
       "short_name": "Seed.sortClaim",
       "module": "PlanarCrossing.SortingNetworks.Main",
@@ -608,12 +608,12 @@
       "module": "PlanarCrossing.Surface.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 89,
+      "dom_consts": 90,
       "dom_mods": 5,
       "dom_folders": 1,
       "stmt_ts": 1,
       "val_vs": 4224,
-      "mass_per_ts": 89.0
+      "mass_per_ts": 90.0
     },
     {
       "constant": "GaussianFoundations.Cost.batches_holds",
@@ -1220,7 +1220,7 @@
       "mod_b": "Places.Ideal.SmithNormalForm",
       "folder_a": "Cube",
       "folder_b": "Places",
-      "cosine": 0.714,
+      "cosine": 0.713,
       "shared_count": 79,
       "top_shared": [
         "Mathlib.MeasureTheory.Integral.IntegrableOn",
@@ -1280,7 +1280,7 @@
       "mod_b": "Cube.InfinitelyManySites.DegreeLimits",
       "folder_a": "ChargedBits",
       "folder_b": "Cube",
-      "cosine": 0.683,
+      "cosine": 0.682,
       "shared_count": 133,
       "top_shared": [
         "UltraOn",
@@ -1340,7 +1340,7 @@
       "mod_b": "Orbits.Packing",
       "folder_a": "Graphs",
       "folder_b": "Orbits",
-      "cosine": 0.656,
+      "cosine": 0.655,
       "shared_count": 83,
       "top_shared": [
         "Mathlib.Topology.Bornology.Basic",
@@ -1400,7 +1400,7 @@
       "mod_b": "Slopes.Degree",
       "folder_a": "Sheaves",
       "folder_b": "Slopes",
-      "cosine": 0.637,
+      "cosine": 0.636,
       "shared_count": 136,
       "top_shared": [
         "Degrees",
@@ -1460,7 +1460,7 @@
       "mod_b": "Slopes.TwistedSlopes",
       "folder_a": "Limit",
       "folder_b": "Slopes",
-      "cosine": 0.63,
+      "cosine": 0.629,
       "shared_count": 62,
       "top_shared": [
         "Degrees",
@@ -1475,7 +1475,7 @@
       "mod_b": "Slopes.Degree",
       "folder_a": "Limit",
       "folder_b": "Slopes",
-      "cosine": 0.627,
+      "cosine": 0.626,
       "shared_count": 120,
       "top_shared": [
         "Degrees",
@@ -1490,7 +1490,7 @@
       "mod_b": "Ultralimits.SiteAction",
       "folder_a": "Sites",
       "folder_b": "Ultralimits",
-      "cosine": 0.626,
+      "cosine": 0.625,
       "shared_count": 35,
       "top_shared": [
         "Sited",
@@ -1505,7 +1505,7 @@
       "mod_b": "Slopes.ConvexAnalysis",
       "folder_a": "Flag",
       "folder_b": "Slopes",
-      "cosine": 0.623,
+      "cosine": 0.622,
       "shared_count": 107,
       "top_shared": [
         "Mathlib.MeasureTheory.Function.L1Space.Integrable",
@@ -1638,6 +1638,14 @@
       "tiny_pct": 34.5
     },
     {
+      "module": "PlanarCrossing.PlanarityCertificate.Tour",
+      "folder": "PlanarCrossing",
+      "tiny_count": 29,
+      "low_use_count": 14,
+      "total_count": 105,
+      "tiny_pct": 27.6
+    },
+    {
       "module": "CodesAndCurves.Defs",
       "folder": "CodesAndCurves",
       "tiny_count": 28,
@@ -1668,14 +1676,6 @@
       "low_use_count": 22,
       "total_count": 31,
       "tiny_pct": 87.1
-    },
-    {
-      "module": "ChargedBits.InitialAction",
-      "folder": "ChargedBits",
-      "tiny_count": 26,
-      "low_use_count": 18,
-      "total_count": 27,
-      "tiny_pct": 96.3
     }
   ],
   "proof_bloat_nodes": [
