@@ -373,6 +373,90 @@ theorem fits (D : ℕ) : ∃ K, ∀ (F : Framed) (V : ℕ),
   obtain ⟨K, hK⟩ := (eventually_fits_seq S V hw hQ hV1 hV2).exists
   exact hbad K (hK K)
 
-theorem narrow (hS : SurfaceClaim) (hP : PiecesClaim) : NarrowClaim := by sorry
+theorem narrow (hS : SurfaceClaim) (hP : PiecesClaim) : NarrowClaim := by
+  intro C
+  let M : ℕ := 69 * (C + 1)
+  let B : ℕ := M + 3
+  obtain ⟨K, hK⟩ := fits (B + C)
+  refine ⟨B, K, Filter.eventually_atTop.2 ⟨max 35 (4 * (B + C + 2)), ?_⟩⟩
+  intro t ht h n w P hh hn_lo hn_hi hw hfits hsize
+  have ht35 : 35 ≤ t := le_trans (le_max_left _ _) ht
+  have htA : 4 * (B + C + 2) ≤ t := le_trans (le_max_right _ _) ht
+  have hh2 : h = 2 ^ (4 * t) := by
+    rw [hh, show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_mul]
+  have hh1 : 1 ≤ h := by
+    rw [hh]
+    exact Nat.one_le_pow _ _ (by decide)
+  have hh16 : 16 ≤ h := by
+    rw [hh]
+    exact le_trans (by decide : 16 ≤ 16 ^ 1) (Nat.pow_le_pow_right (by decide) (by omega))
+  have h2_138 : 2 ^ 138 ≤ h := by
+    rw [hh2]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  have hlin : 4 * t * (B + C + 2) ≤ h := by
+    have h1 : 4 * t * (B + C + 2) ≤ t * t := by
+      calc 4 * t * (B + C + 2) = 4 * (B + C + 2) * t := by ring
+      _ ≤ t * t := Nat.mul_le_mul_right t htA
+    have h2 : t ≤ 2 ^ t := Nat.lt_two_pow_self.le
+    calc 4 * t * (B + C + 2) ≤ t * t := h1
+    _ ≤ 2 ^ t * 2 ^ t := Nat.mul_le_mul h2 h2
+    _ = 4 ^ t := by rw [← mul_pow]; norm_num
+    _ ≤ 16 ^ t := Nat.pow_le_pow_left (by decide) t
+    _ = h := hh.symm
+  let k : ℕ := 4 * t * (C + 1)
+  have htwo_le : 2 ≤ n := by
+    calc 2 = 2 ^ 1 := by norm_num
+    _ ≤ 2 ^ t := Nat.pow_le_pow_right (by decide) (by omega)
+    _ ≤ n := hn_lo
+  have hk_le : 69 * (k + 2) + 2 ≤ h := by
+    have hstep : 69 * (k + 2) + 2 ≤ 4 * t * (B + C + 2) := by
+      dsimp only [k, B, M]
+      nlinarith
+    exact hstep.trans hlin
+  have hlegs : numLegs h w ≤ 2 ^ h := by
+    have h1 : h ^ 3 ≤ h ^ (B + C + 1) := Nat.pow_le_pow_right hh1 (by dsimp only [B, M]; omega)
+    have h2 : numLegs h w ≤ h ^ (B + C + 2) := by
+      calc numLegs h w = h ^ 3 + 2 * h * w := rfl
+      _ ≤ h ^ 3 + 2 * h * h ^ (B + C) := by gcongr
+      _ = h ^ 3 + 2 * h ^ (B + C + 1) := by rw [pow_succ']; ring
+      _ ≤ h ^ (B + C + 1) + 2 * h ^ (B + C + 1) := Nat.add_le_add_right h1 _
+      _ = 3 * h ^ (B + C + 1) := by ring
+      _ ≤ h * h ^ (B + C + 1) := Nat.mul_le_mul_right _ (by omega)
+      _ = h ^ (B + C + 2) := by ring
+    calc numLegs h w ≤ h ^ (B + C + 2) := h2
+    _ = 2 ^ (4 * t * (B + C + 2)) := by rw [hh2, ← pow_mul]
+    _ ≤ 2 ^ h := Nat.pow_le_pow_right (by decide) hlin
+  let F : Framed := ⟨P, h, w, n, k, hfits, hn_hi, htwo_le, hk_le, hlegs⟩
+  have hQ : F.par.Q ≤ h ^ (M + 1) := by
+    calc F.par.Q = 2 ^ (69 * (k + 2)) := rfl
+    _ = 2 ^ (4 * t * M + 138) := by congr 1; dsimp only [k, M]; ring
+    _ = 2 ^ (4 * t * M) * 2 ^ 138 := pow_add _ _ _
+    _ = h ^ M * 2 ^ 138 := by rw [hh2, ← pow_mul]
+    _ ≤ h ^ M * h := Nat.mul_le_mul_left _ h2_138
+    _ = h ^ (M + 1) := by rw [pow_succ]
+  have hF_fits : F.system.Fits h n K (h ^ B) := by
+    refine hK F (h ^ B) hw (hQ.trans (Nat.pow_le_pow_right hh1 (by dsimp only [B, M]; omega))) ?_ ?_
+    · calc 3 * F.par.Q ≤ h * h ^ (M + 1) := Nat.mul_le_mul (by omega) hQ
+      _ = h ^ (M + 2) := by ring
+      _ ≤ h ^ B := Nat.pow_le_pow_right hh1 (by dsimp only [B]; omega)
+    · exact Nat.pow_le_pow_right hh1 (by dsimp only [B, M]; omega)
+  have hSizeV : F.P.Size F.h F.w (2 ^ F.k * h ^ (M + 2)) := by
+    have hpow : 2 ^ F.k * h ^ (M + 2) = h ^ (B + C) := by
+      calc 2 ^ F.k * h ^ (M + 2) = (2 ^ (4 * t)) ^ (C + 1) * h ^ (M + 2) := by
+            rw [← pow_mul]
+      _ = h ^ (C + 1) * h ^ (M + 2) := by rw [← hh2]
+      _ = h ^ (B + C) := by rw [← pow_add]; congr 1; dsimp only [B]; omega
+    rwa [hpow]
+  have hSmallBound : 2 * (2 * h ^ (M + 2) + F.h * F.par.Q + F.h ^ 3) ≤ h ^ B := by
+    have h1 : F.h * F.par.Q ≤ h ^ (M + 2) := by
+      calc h * F.par.Q ≤ h * h ^ (M + 1) := Nat.mul_le_mul_left _ hQ
+      _ = h ^ (M + 2) := by ring
+    have h2 : F.h ^ 3 ≤ h ^ (M + 2) := Nat.pow_le_pow_right hh1 (by dsimp only [M]; omega)
+    calc 2 * (2 * h ^ (M + 2) + F.h * F.par.Q + F.h ^ 3)
+        ≤ 2 * (2 * h ^ (M + 2) + h ^ (M + 2) + h ^ (M + 2)) := by omega
+    _ = 8 * h ^ (M + 2) := by ring
+    _ ≤ h * h ^ (M + 2) := Nat.mul_le_mul_right _ (by omega)
+    _ = h ^ B := by rw [← pow_succ']
+  exact ⟨F.system, hF_fits, fun x => ⟨F.system_small hS hP hSizeV hSmallBound x, F.system_value_eq hS hP x⟩⟩
 
 end GaussianFoundations.Seed.Narrow
