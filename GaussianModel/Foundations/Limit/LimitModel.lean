@@ -39,6 +39,7 @@ variable [∀ n, PreModel₂ (L n)]
 
 abbrev world [Sited K] [Degrees K] [Complete K] (Λ : EquivariantLimit 𝒰 L c K) [Λ.Diagonal] : World K where
   toInvariant := Λ.invariant
+  complete := inferInstance
   exists_packing ι _ _ := (Λ.strict_packing fun _ => PreModel₂.exists_packing ι).imp fun _ h => ⟨h.1, Λ.strict_le h.2⟩
   rk_tens {ι κ _ _ S A B} x y := by
     obtain ⟨_, _, F, -, x, -, y, l, l', i, j⟩ := Limit.exists_room x x y y
@@ -77,7 +78,7 @@ abbrev world [Sited K] [Degrees K] [Complete K] (Λ : EquivariantLimit 𝒰 L c 
 variable (𝒰 L) in
 theorem exists_equivariantLimit [u : Unbounded (𝒰 : Filter I)] (pos : ∀ n, 0 < c n) : ∃ (K : Lin) (_ : World K), Nonempty (EquivariantLimit 𝒰 L c K) := by
   obtain ⟨K, _, _, ⟨Λ⟩, h⟩ := EquivariantLimit.exists 𝒰 L pos
-  have := h u
+  have : Complete K := h u
   have : Λ.Diagonal := ⟨u⟩
   exact ⟨K, Λ.world, ⟨Λ⟩⟩
 

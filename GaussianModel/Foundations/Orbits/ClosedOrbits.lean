@@ -71,7 +71,7 @@ theorem exists_copy : ∃ (𝒲 : c.Family) (S : Set Site), (∀ i, On S (𝒴.Y
   rw [Set.disjoint_union_left] at d
   refine ⟨⟨𝒴'.ι, fun i => perm g (𝒴'.Y i), fun i => c.C.expr_perm g (𝒴'.expr i), fun i => On.compl (On.image (o' i) g) d.1⟩, S, o,
     fun i => On.compl (On.image (o' i) g) d.2, ?_⟩
-  ext; simp only [share, span, c.tr_perm, val_perm, ← Hom.map_finsetSup, Emb.rk_eq]
+  ext; simp only [share, span, c.tr_perm, val_perm, ← Lin.Mor.map_finsetSup, Lin.Mor.rk_eq]
 
 theorem exists_mul : ∃ 𝒲 : c.Family, (∀ v z, 𝒲.share v z = 𝒴.share v z * 𝒴'.share v z) ∧ ∀ u k, 𝒲.sections u k ≤ 𝒴.sections u k := by
   obtain ⟨𝒲, S, a, b, e⟩ := 𝒴.exists_copy 𝒴'
@@ -99,7 +99,7 @@ theorem conj_mem_stab {v' θ} (e : ∀ (𝒴 : c.Family) z, 𝒴.share v z = �
   mem_stab_of_expr fun B m o => by
     have := e ⟨Bool, fun i => c.tr (cond i (θ⁻¹ * u) θ⁻¹) B, fun _ => c.expr_tr _ m, fun _ => c.on_tr _ o⟩ 1
     simp only [Family.share, Family.span, Fintype.univ_bool, sup_insert, sup_singleton, cond, c.tr_tr, mul_one, one_mul, c.val_tr_mul h,
-      inv_mul_cancel, c.tr_one, rk_sup_eq_dist, Spec.rk_eq, c.rk_tr, dist_self] at this
+      inv_mul_cancel, c.tr_one, rk_sup_eq_dist, Lin.Mor.rk_eq, c.rk_tr, dist_self] at this
     exact dist_eq_zero.1 (by linarith)
 
 variable (c) in

@@ -53,7 +53,7 @@ theorem Constant.exists_factors (E : Constant L) (c : S.Countable) (H : Countabl
     .comp _ (eB F ▸ eT F ▸ E.induces (N F)) ((On _).sup ((On _).inf (E.induces F).top (on_plain ..)) ((On _).inf (E.induces F).bot (on_plain ..)))
       ((On _).inf (E.induces F).top (on_plain ..)) oN
   have aQ (ι : Type) [Finite ι] F (Q : L.Sub Unit) : E.At F (ind (E.lo F) (E.hi F) ((along plain Q).pow ι)) ((E.ext Q).pow ι) := by
-    rw [← Lax.map_pow, ← Lax.map_pow]; exact E.at_ind (on_plain ..)
+    rw [← Lin.Mor.map_pow, ← Lin.Mor.map_pow]; exact E.at_ind (on_plain ..)
   have cut {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) Z : X ⊓ ind (E.lo F) (E.hi F) Z = (E.lo F).pow ι ⊔ X ⊓ Z := by
     rw [ind, inf_comm, sup_inf_assoc_of_le _ h.ge, inf_assoc, inf_eq_right.2 h.le, inf_comm]
   have rank {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) :
@@ -94,7 +94,7 @@ theorem Constant.exists_factors (E : Constant L) (c : S.Countable) (H : Countabl
       conv_lhs => rw [← split h l, Lin.Sub.map_sup, sup_assoc, sup_eq_right.2 (map_le_iff.2 (pow_le_comap _ f))]
       rw [(j F).sup ((On _).map x) (E.at_bot F).mem (map_le_iff.2 (inf_le_right.trans (pow_le_comap _ f))), z, sup_bot_eq]
   refine ⟨{
-    down := ⟨d _, hi.eq_top (by simp) le_top, hi.eq_bot (by simp) bot_le, hi.le_comap (by simp) (by simp)⟩
+    down := ⟨d _, hi.eq_top (by simp) le_top, hi.eq_bot (by simp) bot_le, hi.le_comap (by simp) (by simp), trivial, trivial⟩
     down_induced X := by rw [sup_comm]; exact hi.induced (on_univ X)
     down_sup _ := hi.sup (by simp) (by simp)
     down_comap f _ := hi.comap f (by simp)

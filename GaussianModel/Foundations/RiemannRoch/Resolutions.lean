@@ -150,7 +150,7 @@ theorem closed_resolved : Ω.Resolved.Closed := fun _ _ => isClosed_of_closure_s
   (Metric.mem_closure_iff.1 m ε p).imp fun Z ⟨z, d⟩ => ⟨z.1, by rwa [dist_comm], by linarith [z.2, le_of_abs_le (abs_rk_sub_le Y Z)]⟩
 
 theorem resolved_perm {g : Equiv.Perm Site} (f : ∀ s ∈ Ω.S, g s = s) (h : Ω.Resolved Y) : Ω.Resolved (perm g Y) :=
-  ⟨off_perm h.1 f, (Emb.rk_eq ..).le.trans <| h.2.trans <| csSup_le (ranks_nonempty h.1) fun _ ⟨_, _, v, e⟩ => le_res (v.perm f) (by simpa using e)⟩
+  ⟨off_perm h.1 f, (Lin.Mor.rk_eq ..).le.trans <| h.2.trans <| csSup_le (ranks_nonempty h.1) fun _ ⟨_, _, v, e⟩ => le_res (v.perm f) (by simpa using e)⟩
 
 theorem resolved_strict (s : Ω.Λ.Strict Y) (o : On Ω.Sᶜ Y) : Ω.Resolved Y := by
   obtain ⟨G, g, c⟩ := exists_neutral s o

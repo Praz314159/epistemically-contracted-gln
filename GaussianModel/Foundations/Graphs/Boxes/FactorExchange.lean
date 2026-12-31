@@ -23,7 +23,7 @@ theorem Γ_gens (b : Bdl P.B) (e : perm g P.B = P.B) (k k') (o : On c.σ.sites�
     ((c.σ.Γ k' (sheaf P.B)).right (Fin k)).comap (.pull fun p => (p.2.1, p.1, p.2.2)) ⊓ (perm g (c.σ.Γ k (sheaf P.Y))).right (Fin k') := by
   have C := c.C.perm g (c.σ.const_Γ k (sheaf P.Y))
   have d := c.σ.dom_sheaf (c.reg_of_alg P.alg) P.offB
-  rw [gens, Hom.map_inf, Lax.map_right, e, inf_comm, sheaf_inf (Bdl.right b) (c.finiteHeight_of_const C), sheaf_right b, c.σ.Γ_inf_const (c.σ.Dom.right d) C o]
+  rw [gens, Lin.Mor.map_inf, Lin.Mor.map_right, e, inf_comm, sheaf_inf (Bdl.right b) (c.finiteHeight_of_const C), sheaf_right b, c.σ.Γ_inf_const (c.σ.Dom.right d) C o]
   congr 1; ext; simp [c.σ.mem_Γ_right d]
 
 theorem excessMod_sections_le (b : Bdl P.B) : ∀ᶠ y : c.Point in c.generic, ∀ J, c.Regular J → IsPure y J → ∀ k N, Bdl N →
@@ -37,7 +37,7 @@ end Square
 
 theorem excMod_perm (r : c.Regular J) (b : Bdl X) (n : Bdl N) (g) : excMod J (perm g X) (perm g N) = excMod J X N := by
   rw [excMod_eq r.integrable r.nonneg b n, excMod_eq r.integrable r.nonneg (Invariant.bdl_perm g b) (Invariant.bdl_perm g n),
-    ← lenMod_move J g (sheaf X ⊔ _), Hom.map_sup, move_sheaf, move_sheaf, Emb.rk_eq]
+    ← lenMod_move J g (sheaf X ⊔ _), Lin.Mor.map_sup, move_sheaf, move_sheaf, Lin.Mor.rk_eq]
 
 variable [RegularDivisors L]
 
@@ -74,24 +74,24 @@ theorem Square.exchange (P : Square c) (a : c.Alg P.Y) (b : Bdl P.B) : ∀ᶠ y 
   filter_upwards [P.excessMod_sections_le b] with y s J' J r' r p k ε hε
   filter_upwards [lenMod_sub_le_exc_sections r' (out k P.f) (c.σ.dom_sheaf (c.reg_of_alg (c.alg_perm.2 (P.alg_gens k))) (O (P.on_gens oY oB k)).1)
     (c.C.perm g (c.σ.vanLaws.const k J)) (O (On.inr (c.σ.vanLaws.on k J))).1 hε] with k' l
-  rw [← move_sheaf, ← move_sheaf, ← Hom.map_map, ← Hom.map_sup, lenMod_move, Emb.rk_eq, move_sheaf] at l
+  rw [← move_sheaf, ← move_sheaf, ← Lin.Mor.map_map, ← Lin.Mor.map_sup, lenMod_move, Lin.Mor.rk_eq, move_sheaf] at l
   have b' := (P.swap a b).finiteHeight_gens P.bdl k'
   have a' := c.reg_of_alg ((c.alg_perm (g := g⁻¹)).2 ((P.swap a b).alg_gens k'))
   have o' := (O ((P.swap a b).on_gens oB oY k')).2
   have B := Invariant.bdl_perm g⁻¹ b'
-  grw [s J' r' p k _ (neutral_van ..).1, l, Square.secs, ← excMod_perm r (Bdl.map b') (neutral_van ..).1 g⁻¹, Hom.map_map,
+  grw [s J' r' p k _ (neutral_van ..).1, l, Square.secs, ← excMod_perm r (Bdl.map b') (neutral_van ..).1 g⁻¹, Lin.Mor.map_map,
     ← exc_sections_le_excMod r (c.Reg.map a') (Bdl.map B) ((On _).map o') (c.C.perm g⁻¹ (c.σ.vanLaws.const k' J')) (O (On.inr (c.σ.vanLaws.on k' J'))).2 k,
     ← (perm g⁻¹).excess_hom_eq, ← excess_reindex (e := Equiv.prodComm (Fin k') (Fin k)), add_le_add_iff_right]
   refine excess_mono₃ (le_trans ?_ ((c.σ.map_Γ_le (out k' P.f) (c.σ.dom_sheaf a' o')).trans (c.σ.Γ_mono (c.σ.Dom.map (c.σ.dom_sheaf a' o'))
-    (c.σ.dom_sheaf (c.Reg.map a') ((On _).map o')) (le_sheaf (Bdl.map B) (by rw [Hom.map_map, sat_sheaf B])))))
+    (c.σ.dom_sheaf (c.Reg.map a') ((On _).map o')) (le_sheaf (Bdl.map B) (by rw [Lin.Mor.map_map, sat_sheaf B])))))
     (sup_le (fun x m => ?_) fun x m => ?_)
   · rw [P.Γ_gens b (On.fixed oB fix) k k' (O (Set.union_comm .. ▸ c.σ.on_Γ (lies_sheaf oY))).1,
       (P.swap a b).Γ_gens P.bdl (On.fixed oY fix') k' k (O (Set.union_comm .. ▸ c.σ.on_Γ (lies_sheaf oB))).2]
-    simp only [Hom.map_map, Hom.map_inf, Hom.map_comap, Lax.map_right, perm_inv_perm]
+    simp only [Lin.Mor.map_map, Lin.Mor.map_inf, Lin.Mor.map_comap, Lin.Mor.map_right, perm_inv_perm]
     intro x m
     obtain ⟨u, m, e⟩ := Lin.Sub.mem_map.1 (mem_reindex.1 m)
     exact Lin.Sub.mem_map.2 ⟨fun p => u (p.2.1, p.1, p.2.2), by simpa [and_comm] using m, funext fun p => by simpa [out] using congrFun e p.swap⟩
-  all_goals rw [Hom.map_sup, mem_reindex]
+  all_goals rw [Lin.Mor.map_sup, mem_reindex]
   · exact SetLike.le_def.1 le_sup_right (by simpa using m)
   · exact SetLike.le_def.1 le_sup_left (by simpa using m)
 

@@ -80,7 +80,7 @@ def limHom {J : Lin} (φ : ∀ i, Hom J (L i)) (h : ∀ {ι : Type} [Finite ι] 
   .mk' (fun X => Λ.lim fun i => φ i X) (by simp [h]) (by simp [h]) (by simp [h])
 
 def limEmb {J : Lin} [Ranked J] (φ : ∀ i, Emb J (L i)) (h : ∀ {ι : Type} [Finite ι] (X : J.Sub ι), P fun i => φ i X) : Emb J K :=
-  ⟨Λ.limHom (fun i => (φ i).toHom) h, fun X => tendsto_nhds_unique (Λ.tendsto_rk (h X)) (by simp)⟩
+  (Λ.limHom (fun i => (φ i).toHom) h).withRk fun X => tendsto_nhds_unique (Λ.tendsto_rk (h X)) (by simp)
 
 @[simp] theorem limHom_apply {J : Lin} (φ : ∀ i, Hom J (L i)) (h) (X : J.Sub ι) : Λ.limHom φ @h X = Λ.lim fun i => φ i X := rfl
 @[simp] theorem limEmb_apply {J : Lin} [Ranked J] (φ : ∀ i, Emb J (L i)) (h) (X : J.Sub ι) : Λ.limEmb φ @h X = Λ.lim fun i => φ i X := rfl

@@ -132,7 +132,7 @@ theorem prod {ν : Type} [Finite ν] {w : (μ → L.M) → ν → L.M} {w'} (r :
     refine rel_ext fun x y => rel_relProd.trans (Iff.symm ?_)
     rw [Lin.Sub.Rel, mem_reindex, mem_prod, mem_iff_rel, mem_iff_rel]; rfl
   refine ⟨R.relProd S, by simp [a, b, funext_iff], ?_⟩
-  rw [e, Lax.map_reindex, Lax.map_prod, ← e]; simp [a', b', funext_iff]
+  rw [e, Lin.Mor.map_reindex, Lin.Mor.map_prod, ← e]; simp [a', b', funext_iff]
 
 theorem pair {w : (ι → L.M) → μ → L.M} {w'} (r : Reduces φ u u') (s : Reduces φ w w') :
     Reduces φ (fun x => Sum.elim (u x) (w x)) fun x => Sum.elim (u' x) (w' x) := by simpa using (r.prod s).comp (mat (.pair (1 : Mat ι ι) (1 : Mat ι ι)))

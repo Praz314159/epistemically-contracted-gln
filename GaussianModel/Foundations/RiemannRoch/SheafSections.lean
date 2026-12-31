@@ -124,7 +124,7 @@ theorem perm_sections_le (e : ∀ s ∈ Ω.S, g s = s) (F : Ω.L'.Sheaf ι) : pe
   refine (rising_pieces k F).induction (p := fun U => perm g U ≤ _) (isClosed_le (by fun_prop) continuous_const) ?_
   rintro U ⟨s, _, _, Y, f, r, b, l, h⟩
   refine le_sections (f := f) (Ω.Λ.strict_perm g s) (resolved_perm e r) (by simpa) (by simpa using (move g).mono l) (Eventually.mono h fun m h l => ?_)
-  grw [Γ, ← perm_sec_le r.1 e, ← Hom.map_map, ← Hom.map_map]; exact Lax.mono _ (h l)
+  grw [Γ, ← perm_sec_le r.1 e, ← Lin.Mor.map_map, ← Lin.Mor.map_map]; exact Lin.Mor.mono _ (h l)
 
 theorem sections_move (e : ∀ s ∈ Ω.S, g s = s) : Ω.sections k (move g F) = perm g (Ω.sections k F) := by
   refine le_antisymm ((perm g⁻¹).le_iff.1 ?_) (perm_sections_le e F)
@@ -164,7 +164,7 @@ theorem generation (f : Mat ι κ) (d : images Ω.Resolved F) (l : w ≤ w') (l'
   rw [← excess_comap_eq, excess_eq_rank_sub_rank_inf₂, rk_sections d l']
   have c := lattice.h0_sub_h1 ⊥ F w
   have c' := lattice.h0_sub_h1 ⊥ F w'
-  simp only [height_bot, Lax.map_bot, rk_bot, ← rk_exact f (sat F)] at c c'
+  simp only [height_bot, Lin.Mor.map_bot, rk_bot, ← rk_exact f (sat F)] at c c'
   linarith [lattice.h1_nonneg (.of_true (bot_le (a := F))) w']
 
 def toSections {I : Type*} {A : I → Ω.L'.Sub Unit} (h : ∀ i, ∃ g, Ω.Resolved (perm g (A i))) : Sections Ω.Λ.constants A :=

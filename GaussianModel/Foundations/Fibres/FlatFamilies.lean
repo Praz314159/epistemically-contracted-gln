@@ -151,7 +151,7 @@ theorem Enough.le_defect (E : Enough Γ b S) (on : ∀ w, On S (N w)) (h : ∃ C
 
 theorem Flat.tendsto (h : Flat Γ b S N) (E : Enough Γ b S) : Tendsto (fun w => defect (Γ w) b (N w)) atTop (𝓝 0) :=
   (Metric.nhds_basis_closedBall.tendsto_right_iff).2 fun ε hε => by
-    simpa [abs_le] using (E.le_defect h.on h.bounded hε).and (h.small ε hε)
+    simpa [Real.dist_eq, abs_le] using (E.le_defect h.on h.bounded hε).and (h.small ε hε)
 
 theorem Flat.sup_inf (h : Flat Γ b S N) (h' : Flat Γ b S N') (E : Enough Γ b S) : Flat Γ b S (N ⊔ N') ∧ Flat Γ b S (N ⊓ N') := by
   obtain ⟨C, c⟩ := h.bounded

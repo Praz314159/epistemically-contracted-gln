@@ -63,10 +63,10 @@ theorem Lengths.exists_pre {O : Option P → Subring (RealShiftAlgebra R)} (Λ :
       (D : P → ι → ℝ) (E : P → κ → ℝ) (hf : ∀ p, f.Integral (D p) (E p)) := exact d (ofMat R f) D E fun p k i => by
     by_cases l : D p i ≤ E p k
     · simpa [ofMat, sh, AddMonoidAlgebra.intCast_def] using
-        mul_mem ((Λ.isLength (some p)).sh_mem _ (sub_nonneg.2 l)) (intCast_mem _ (f.row k i))
+        mul_mem ((Λ.isLength (some p)).sh_mem _ (sub_nonneg.2 l)) (intCast_mem _ (f k i))
     have := hf p k (Pi.single i 1) fun j hj => Pi.single_eq_of_ne (by grind) _
     rw [← act_ofMat (R := ℤ)] at this
-    simp [ofMat, show f.row k i = 0 by simpa [act_apply, Pi.single_apply, ofMat] using this]
+    simp [ofMat, show f k i = 0 by simpa [act_apply, Pi.single_apply, ofMat] using this]
   simp only [kernel, image_ofMat, preimage_ofMat] at exact'
   have bot (ι : Type) [Fintype ι] : IsDefinableSubspace R c (⊥ : L.Sub ι) := by simpa [Lin.Sub.ker] using (top ι).1.ker' (1 : Mat ι ι)
   have vbot {ι : Type} [Fintype ι] D : Λ.vol D (⊥ : L.Sub ι) = 0 := Finset.sum_eq_zero fun p _ => by

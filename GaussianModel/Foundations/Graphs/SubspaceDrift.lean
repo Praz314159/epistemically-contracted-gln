@@ -112,7 +112,7 @@ theorem drift_zero : c.drift X Y 0 = exc X Y := by
     (isClosed_eq (continuous_excAt continuous_const k v 0) (continuous_excess₃ continuous_const ((val v).continuous.comp k))) h
   have e := e v p 1 (y.offset v) 0
   simp only [tr_one, mul_zero, one_mul, mul_inv_cancel, inv_one] at e
-  rw [← e, this, (Point.pure_of_unit p).val_eq d, exc, ← val_sup v (y.neutral _) (y.neutral _), Spec.rk_eq, Spec.rk_eq, ← exc,
+  rw [← e, this, (Point.pure_of_unit p).val_eq d, exc, ← val_sup v (y.neutral _) (y.neutral _), Lin.Mor.rk_eq, Lin.Mor.rk_eq, ← exc,
     y.emb.exc_apply_apply (y.dom_tr _ d) (y.dom_tr _ d'), PartialRankEmbedding.exc_apply_apply _ hX hY]
 
 theorem drift_tr (u a) : c.drift (c.tr u X) (c.tr u Y) (Z.exp u * a) = c.drift X Y a :=

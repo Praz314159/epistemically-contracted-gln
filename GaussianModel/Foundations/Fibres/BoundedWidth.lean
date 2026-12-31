@@ -29,7 +29,7 @@ variable (c) in
 theorem corank_widen {j k : ℕ} (h : j ≤ k) {N : (Fib v).Sub (Fin j)} {N' : (Fib v).Sub (Fin k)} (l : N ≤ N'.comap (.widen h)) :
     corank N' ≤ corank (val v (c.σ.T k j) ⊔ N') + corank N := by
   refine (corank_le_corank_add_excess₂ _ N').trans (add_le_add le_rfl ?_)
-  grw [excess_sup_le₂, excess_self₃, add_zero, c.σ.T_nat h, val_map v _ (Class.top _), Lax.map_top, ← map_le_iff.2 l, excess_map_le₃, corank_eq_excess_top]
+  grw [excess_sup_le₂, excess_self₃, add_zero, c.σ.T_nat h, val_map v _ (Class.top _), Lin.Mor.map_top, ← map_le_iff.2 l, excess_map_le₃, corank_eq_excess_top]
 
 theorem corank_le_sum {K : ∀ k, L.Sub (Fin k)} (hK : ∀ {j k} (h : j ≤ k), K j ≤ (K k).comap (.widen h)) {H : ℕ} {f : ℕ → ℝ}
     (hf : ∀ i k, H * i ≤ k → k ≤ H * i + H → corank (val v (c.σ.T k (H * i : ℕ)) ⊔ val v (K k)) ≤ f i) (i₀ n k : ℕ) (l : k ≤ H * (i₀ + n)) :
@@ -89,7 +89,7 @@ theorem stage (n : ℕ) : ∃ (H : ℕ) (f : ℕ → ℝ), 0 < H ∧ Summable f 
     refine mul_le_mul_of_nonneg_right (c := (m * q * h + 1 : ℝ)) ?_ ?_
     · rify at hi; push_cast; linarith
     · positivity
-  grw [excess_sup_sup, excess_self₃, zero_add, Spec.excess_spec_le]
+  grw [excess_sup_sup, excess_self₃, zero_add, Lin.Mor.excess_spec_le]
   refine (excess_mono₃ (c := univ.inf fun b => ψ b (G b)) ?_ le_rfl).trans ((exc_finsetInf_le_sum₂ ..).trans ?_)
   swap; · rw [← nsmul_eq_mul]; exact sum_le_card_nsmul _ _ _ fun b _ => ((ψ b).exc_apply_apply (dG b) dK).trans_le (van b)
   refine Finset.le_inf fun b _ => Finset.sup_le fun u hu => ?_
@@ -138,7 +138,7 @@ theorem width_pure {D : c.Div} {S : Set Z} (k : IsCompact S) (p : D.PureOn S) (h
       fun g X => show ψ _ (c.tr _ _) = perm g (ψ _ (c.tr _ X)) by simp [(tw _).map_perm],
       fun z => show Letter c (ψ _ (c.tr _ _)) by simp [(tw _).letter]⟩) v k
   refine (corank_le_corank_add_excess₂ _ _).trans ((add_le_add e (d := ∑ _ : β, ε / (Fintype.card β + 1)) ?_).trans_eq (by simp; field_simp; ring))
-  grw [excess_sup_sup, excess_self₃, zero_add, Spec.excess_spec_le, ← univ_product_univ, inf_product_left, exc_finsetInf_le_sum₂]
+  grw [excess_sup_sup, excess_self₃, zero_add, Lin.Mor.excess_spec_le, ← univ_product_univ, inf_product_left, exc_finsetInf_le_sum₂]
   refine sum_le_sum fun b _ => (cover k).trans_eq' ?_
   have t u (_ : u ∈ U) := y.dom_tr u (d k).2
   rw [← (ψ b).exc_apply_apply (Class.finsetInf _ t) (d k).1, (ψ b).map_finsetInf t, ← inf_attach]; rfl

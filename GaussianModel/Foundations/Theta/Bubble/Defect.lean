@@ -33,7 +33,7 @@ def solutions : (Red V).Sub (X.pts × Fin m) := red V (fractions 𝓜 X.pts ρ m
 def defect : ℝ := rk (solutions V X ρ m α l) - rk (fractions 𝓜 X.pts ρ m α ⊓ X.obey m l)
 
 theorem defect_eq : defect V X ρ m α l = exc (solutions V X ρ m α l) (red V (fractions 𝓜 X.pts ρ m α ⊓ X.obey m l)) := by
-  rw [defect, solutions, excess_of_ge₂ ((red V).inf_le ..), Spec.rk_eq]
+  rw [defect, solutions, excess_of_ge₂ ((red V).inf_le ..), Lin.Mor.rk_eq]
 
 theorem defect_nonneg : 0 ≤ defect V X ρ m α l := by simp [defect_eq]
 
@@ -84,12 +84,12 @@ theorem dist_layer [Lines 𝓜] {q i : ℕ} (f : Fits X l k q) (h : l + k ≤ m)
     have e' := rk_exact (X.window h) (solutions V X ρ m (i + q) l)
     rw [inf_assoc, obey_inf_ker] at e
     rw [solutions_inf_ker] at e'
-    rw [dist_eq_two_mul_excess, Spec.rk_eq]
+    rw [dist_eq_two_mul_excess, Lin.Mor.rk_eq]
     grw [← (red V).map_le, excess_map_le₃, ← defect_eq]
     unfold defect; linarith
   · have d := (red V).dist_le (S.map (X.window h)) (pi fun a : X.unmarkedPoints => (X.value m a i).pow (Fin k))
     grw [dist_comm (S.map _), dist_of_le (f.le_layer ρ h t), rk_mono (f.layer_le ρ h t)] at d
     rw [← sum_coe_sort]
-    simpa only [Lax.map_pi, Lax.map_pow, rk_pi, rk_pow, gap, mul_sum, mul_sub, sum_sub_distrib, Nat.card_fin] using d
+    simpa only [Lin.Mor.map_pi, Lin.Mor.map_pow, rk_pi, rk_pow, gap, mul_sum, mul_sub, sum_sub_distrib, Nat.card_fin] using d
 
 end GaussianFoundations.Theta.Bubble

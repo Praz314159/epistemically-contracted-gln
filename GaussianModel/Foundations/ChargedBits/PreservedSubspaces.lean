@@ -7,8 +7,8 @@ open Lin.Sub Filter Topology
 variable {Γ : Rules} {ω : IndexedApproximation Γ} {ι α : Type} [Finite ι] [Finite α] {n m : ℕ}
 
 def restrictEmb {L : Lin} [Ranked L] (C : Class L) (π : Emb L L) (h : ∀ {ι : Type} [Finite ι] {X : L.Sub ι}, C X → C (π X)) : Emb C.lin C.lin :=
-  ⟨.mk' (fun X => C.toLin _ (h (C.incl_mem X))) (fun _ _ => C.incl_eq_iff.1 (by simp)) (fun _ _ => C.incl_eq_iff.1 (by simp))
-    fun _ _ => C.incl_eq_iff.1 (by simp), fun X => π.rk_eq (C.incl X)⟩
+  (Lin.Mor.mk' (fun X => C.toLin _ (h (C.incl_mem X))) (fun _ _ => C.incl_eq_iff.1 (by simp)) (fun _ _ => C.incl_eq_iff.1 (by simp))
+    fun _ _ => C.incl_eq_iff.1 (by simp)).withRk fun X => π.rk_eq (C.incl X)
 
 @[simp] theorem incl_restrictEmb {L : Lin} [Ranked L] (C : Class L) (π h) (X : C.lin.Sub ι) : C.incl (restrictEmb C π @h X) = π (C.incl X) := rfl
 

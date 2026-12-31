@@ -12,7 +12,7 @@ def lattice : HarderNarasimhanLattice (fun _ : L.Sheaf ι => True) (fun F => rk 
   sup _ _ := trivial
   inf _ _ := trivial
   mono _ _ h := rk_mono (sat.mono h)
-  modular _ _ := by simp only [Hom.map_sup, Hom.map_inf, rk_sup_add_inf]
+  modular _ _ := by simp only [Lin.Mor.map_sup, Lin.Mor.map_inf, rk_sup_add_inf]
   supermodular {F G} _ _ := by linarith [height_sup_add_inf F G]
   torsion _ _ h e := neg_lt_neg (height_lt h (sat_eq_of_rk_le h.le e.ge).ge)
   bounded _ := ⟨0, by simp⟩
@@ -29,7 +29,7 @@ theorem rk_sat_fibre (f : Mat ι κ) (F : L.Sheaf ι) (K : L.Sheaf κ) :
     rk (sat (F ⊓ K.comap f)) + rk (sat (F.map f ⊔ K)) = rk (sat F) + rk (sat K) := by
   have h := rk_exact f (sat F ⊓ (sat K).comap f)
   rw [map_inf_comap, inf_assoc, inf_eq_right.2 (comap_mono f bot_le)] at h
-  rw [Hom.map_inf, Hom.map_sup, Hom.map_map, Hom.map_comap]
+  rw [Lin.Mor.map_inf, Lin.Mor.map_sup, Lin.Mor.map_map, Lin.Mor.map_comap]
   linarith [rk_exact f (sat F), rk_sup_add_inf ((sat F).map f) (sat K)]
 
 theorem lattice_mor (f : Mat ι κ) : HarderNarasimhanLattice.Mor (lattice (L := L)) lattice (map f) (comap f) :=
@@ -37,7 +37,7 @@ theorem lattice_mor (f : Mat ι κ) : HarderNarasimhanLattice.Mor (lattice (L :=
 
 theorem H0_bot (F : L.Sheaf ι) (w : ℝ) : H0 ⊥ F w = w * rk (sat F) - height F + H1 ⊥ F w := by
   have := lattice.h0_sub_h1 ⊥ F w
-  simp only [height_bot, Lax.map_bot, rk_bot] at this; linarith
+  simp only [height_bot, Lin.Mor.map_bot, rk_bot] at this; linarith
 
 theorem H1_anti (h : F' ≤ F) : Antitone (H1 F' F) := lattice.h1_anti (.of_true h)
 
@@ -120,7 +120,7 @@ instance : (lattice (L := L) (ι := ι)).IsComplete where
       ⟨p.bundle_lift F', p.bdl, p.lift_le F'⟩ (fun n => ⟨p.bundle_lift _, inf_le_inf_left _ (comap_mono _ (sat.mono (hx n).2.1)), p.lift_le _⟩)
       ((hr.const_add (rk p.K)).congr fun n => by
         rw [← r (Y := p.lift _ ⊔ p.lift _) ((p.K_le_lift _).trans le_sup_left) (sup_le (p.lift_le _) (p.lift_le _)), Lin.Sub.map_sup,
-          p.map_lift (hx _).2.2, p.map_lift (hx _).2.2, Hom.map_sup])
+          p.map_lift (hx _).2.2, p.map_lift (hx _).2.2, Lin.Mor.map_sup])
       (hc.const_add (deg D p.K)) fun n => by
         have e := p.height_push (p.bundle_lift (x n)) (p.K_le_lift _) (p.lift_le _)
         rw [p.push_lift] at e; linarith [hd n, height_anti (le_inf (hx n).2.2 (le_sheaf_sat _)) (by simp)]
@@ -140,13 +140,13 @@ theorem H1_pi [Fintype α] {F' F : α → L.Sheaf ι} (h : ∀ k, F' k ≤ F k) 
     have m {A B : α → L.Sheaf ι} (h : ∀ k, A k ≤ B k) : pi A ≤ pi B := fun _ x => mem_pi.2 fun k => h k (mem_pi.1 x k)
     refine le_trans ?_ (lattice.le_h0 (.of_true (m h)) trivial (m fun k => lattice.le_step (.of_true (h k)) (-w))
       (m fun k => lattice.step_le (.of_true (h k)) (-w)) w)
-    simp only [height_pi, Lax.map_pi, rk_pi, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
+    simp only [height_pi, Lin.Mor.map_pi, rk_pi, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum fun k _ => by
       have := lattice.h0_step (.of_true (h k)) (-w)
       simp only [neg_neg] at this; linarith
   dsimp only [H1, HarderNarasimhanLattice.h1]
   dsimp only [H0] at h0_eq
   rw [h0_eq]
-  simp only [height_pi, Lax.map_pi, rk_pi, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
+  simp only [height_pi, Lin.Mor.map_pi, rk_pi, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
 
 end GaussianFoundations.Sheaf

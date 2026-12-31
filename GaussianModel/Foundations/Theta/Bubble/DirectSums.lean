@@ -30,7 +30,7 @@ def glue : L.Sub (T × ι) := (sigma Y).reindex (.ofBijective _ h.bijective)
 
 @[simp] theorem mem_glue {x} : x ∈ h.glue Y ↔ ∀ b, (fun p => x (h.incl b p)) ∈ Y b := by simp [glue]
 theorem glue_inf : (h.glue fun b => Y b ⊓ Z b) = h.glue Y ⊓ h.glue Z := by simp [glue, sigma_inf, reindex_inf]
-theorem lax_glue (φ : Lax L L') : φ (h.glue Y) = h.glue fun b => φ (Y b) := by simp [glue]
+theorem lax_glue {P Q} (φ : Lin.Mor L L' P Q) : φ (h.glue Y) = h.glue fun b => φ (Y b) := by simp [glue]
 theorem rk_glue [Ranked L] [Fintype β] : rk (h.glue Y) = ∑ b, rk (Y b) := by simp [glue]
 theorem dist_glue [Ranked L] [Fintype β] : dist (h.glue Y) (h.glue Z) = ∑ b, dist (Y b) (Z b) := by simp [glue]
 

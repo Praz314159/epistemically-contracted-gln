@@ -52,7 +52,7 @@ instance : Acts (Op A s) (c.lin i) where
     let f : Matrix Unit (Unit ⊕ Unit) (Op A s) := .of fun _ => Sum.elim (fun _ => r) fun _ => -1
     have h : ((base G).spot.order s).IsLat ((c.layer i).lift (.comap (Cube.act f) ⊥)) := by
       rw [lift_comap', lift_bot]; exact (isLat _ _).pull (isLat _ _) (Spot.clear _ (θ_local _))
-    exact ⟨⟨.comap (Cube.act f) ⊥, h⟩, fun x => by simp [f, funext_iff, Cube.act_apply, add_neg_eq_zero]⟩
+    exact ⟨⟨.comap (Cube.act f) ⊥, h⟩, fun x => by change x ∈ AddSubgroup.comap (Cube.act f) ⊥ ↔ _; simp [f, funext_iff, Cube.act_apply, add_neg_eq_zero]⟩
 
 def size (X : AddSubgroup (ι → (c.layer i).W)) : ℝ :=
   (base G).measure.vol ((c.layer i).lift X) - (base G).measure.vol (sum (fun _ : ι => tw (eps i.1) (c.M.1 i.2)) (base G).spot)

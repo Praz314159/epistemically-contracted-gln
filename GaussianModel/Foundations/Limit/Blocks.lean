@@ -14,12 +14,12 @@ private theorem exists_along (L : Lin) [World L] (u : Site ↪ Site) : ∃ φ : 
     obtain ⟨_, g, x, -, e⟩ := ex X X
     exact ⟨perm g X, fun y f => On.congr (On.inter x y) (by grind)⟩
   choose φ e using key
-  refine ⟨⟨.mk' (φ _) (fun X Y => ?_) (fun f X => ?_) fun f X => ?_, fun X => ?_⟩, e _ _⟩
-  · obtain ⟨A, g, x, y, k⟩ := ex X Y; rw [e _ _ x k, e _ _ y k, e _ _ ((On A).inf x y) k, Hom.map_inf]
+  refine ⟨(Lin.Mor.mk' (φ _) (fun X Y => ?_) (fun f X => ?_) fun f X => ?_).withRk fun X => ?_, e _ _⟩
+  · obtain ⟨A, g, x, y, k⟩ := ex X Y; rw [e _ _ x k, e _ _ y k, e _ _ ((On A).inf x y) k, Lin.Mor.map_inf]
   all_goals obtain ⟨A, g, x, -, k⟩ := ex X X
-  · rw [e _ _ x k, e _ _ ((On A).map x) k, Hom.map_map]
-  · rw [e _ _ x k, e _ _ ((On A).comap x) k, Hom.map_comap]
-  · exact (congrArg rk (e _ _ x k)).trans (Emb.rk_eq ..)
+  · rw [e _ _ x k, e _ _ ((On A).map x) k, Lin.Mor.map_map]
+  · rw [e _ _ x k, e _ _ ((On A).comap x) k, Lin.Mor.map_comap]
+  · exact (congrArg rk (e _ _ x k)).trans (Lin.Mor.rk_eq ..)
 
 def along (u : Site ↪ Site) : Emb L L := (exists_along L u).choose
 

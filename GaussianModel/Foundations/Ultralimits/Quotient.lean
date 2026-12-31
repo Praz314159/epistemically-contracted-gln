@@ -66,17 +66,17 @@ private theorem rank_choose (X : L.Sub ι) : r.rank (r.proj_surjective (r.proj X
   ((r.proj_le_iff.1 h.le).trans (r.mono inf_le_right)).antisymm ((r.proj_le_iff.1 h.ge).trans (r.mono inf_le_right))
 
 instance : Ranked r.Quot :=
-  .of (fun X => r.rank (r.proj_surjective X).choose) (by rw [← r.proj.map_top, rank_choose, r.top])
-    (fun f X => by
+  ⟨fun X => r.rank (r.proj_surjective X).choose, by rw [← r.proj.map_top, rank_choose, r.top],
+    fun f X => by
       obtain ⟨X, rfl⟩ := r.proj_surjective X
-      rw [show r.proj X ⊓ ker f = r.proj (X ⊓ ker f) by simp, ← r.proj.map_map, rank_choose, rank_choose, rank_choose, r.exact])
-    (by
+      rw [show r.proj X ⊓ ker f = r.proj (X ⊓ ker f) by simp, ← r.proj.map_map, rank_choose, rank_choose, rank_choose, r.exact],
+    by
       intro ι _ X Y h
       obtain ⟨X, rfl⟩ := r.proj_surjective X; obtain ⟨Y, rfl⟩ := r.proj_surjective Y
       dsimp only
-      rw [← inf_eq_right.2 h.le, ← r.proj.map_inf, rank_choose, rank_choose, ← not_le, ← proj_le_iff]; exact h.not_ge)
+      rw [← inf_eq_right.2 h.le, ← r.proj.map_inf, rank_choose, rank_choose, ← not_le, ← proj_le_iff]; exact h.not_ge⟩
 
-@[simp] theorem rk_proj (X : L.Sub ι) : rk (r.proj X) = r.rank X := (dite_eq_left ‹Finite ι›).trans (r.rank_choose X)
+@[simp] theorem rk_proj (X : L.Sub ι) : rk (r.proj X) = r.rank X := r.rank_choose X
 
 theorem excess_proj₂ (X Y : L.Sub ι) : exc (r.proj X) (r.proj Y) = r.rank (X ⊔ Y) - r.rank Y := by
   rw [exc, ← r.proj.map_sup, rk_proj, rk_proj]

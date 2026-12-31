@@ -55,9 +55,9 @@ def Lies [Moves L] (S : Set Site) : Class (Core.lin L) where
   Mem F := ∃ T ⊆ S, T.Countable ∧ ∀ g : Equiv.Perm Site, (∀ s ∈ T, g s = s) → move g F = F
   top := ⟨∅, by simp⟩
   inf := fun ⟨T, h, c, e⟩ ⟨T', h', c', e'⟩ => ⟨T ∪ T', Set.union_subset h h', c.union c', fun g hg => by
-    rw [Hom.map_inf, e g fun s h => hg s (.inl h), e' g fun s h => hg s (.inr h)]⟩
-  map := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Hom.map_map, e g hg]⟩
-  comap := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Hom.map_comap, e g hg]⟩
+    rw [Lin.Mor.map_inf, e g fun s h => hg s (.inl h), e' g fun s h => hg s (.inr h)]⟩
+  map := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Lin.Mor.map_map, e g hg]⟩
+  comap := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Lin.Mor.map_comap, e g hg]⟩
 
 def Apart [Moves L] (F : L.Sheaf ι) (G : L.Sheaf κ) : Prop := ∃ S, Lies S F ∧ Lies Sᶜ G
 

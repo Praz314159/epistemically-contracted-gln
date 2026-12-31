@@ -14,9 +14,9 @@ structure PHom (P : Class L) (L' : Lin) where
 
 instance : CoeFun (PHom P L') fun _ => ∀ {ι : Type} [Finite ι], L.Sub ι → L'.Sub ι := ⟨@PHom.toFun _ _ _⟩
 
-def Hom.toPHom (φ : Hom L L') (P : Class L) : PHom P L' := ⟨fun X => φ X, by simp, by simp, by simp⟩
+def Lin.Mor.toPHom {Q} (φ : Lin.Mor L L' Lin.IsHom Q) (P : Class L) : PHom P L' := ⟨fun X => φ X, by simp, by simp, by simp⟩
 
-@[simp] theorem Hom.toPHom_apply (φ : Hom L L') : φ.toPHom P X = φ X := rfl
+@[simp] theorem Lin.Mor.toPHom_apply {Q} (φ : Lin.Mor L L' Lin.IsHom Q) : φ.toPHom P X = φ X := rfl
 
 namespace PHom
 variable (φ : PHom P L')
@@ -46,7 +46,7 @@ theorem mono (h : P X) (h' : P Y) (l : X ≤ Y) : φ X ≤ φ Y := by rw [← in
 @[simp] theorem map_pow {Q : L.Sub Unit} (h : P Q) : φ (Q.pow κ) = (φ Q).pow κ := (φ.map_inter fun _ => P.comap h).trans (by simp [h, pow])
 @[simp] theorem map_tens {Y : L.Sub κ} (h : P X) (h' : P Y) : φ (X.tens Y) = (φ X).tens (φ Y) := by simp (disch := in_class) [tens]
 
-def id (P : Class L) : PHom P L := (Hom.id L).toPHom P
+def id (P : Class L) : PHom P L := (Lin.Mor.id L : Hom L L).toPHom P
 
 def restrict (l : Q ≤ P) : PHom Q L' :=
   ⟨fun X => φ X, fun h h' => φ.map_inf (l h) (l h'), fun f _ h => φ.map_map f (l h), fun f _ h => φ.map_comap f (l h)⟩
@@ -90,9 +90,9 @@ structure PartialRankEmbedding (P : Class L) (L' : Lin) [Ranked L'] extends PHom
 
 instance : CoeFun (PartialRankEmbedding P L') fun _ => ∀ {ι : Type} [Finite ι], L.Sub ι → L'.Sub ι := ⟨fun φ => @PHom.toFun _ _ _ φ.toPHom⟩
 
-def Emb.toPartialRankEmbedding (φ : Emb L L') (P : Class L) : PartialRankEmbedding P L' := ⟨φ.toPHom P, by simp⟩
+def Lin.Mor.toPartialRankEmbedding (φ : Emb L L') (P : Class L) : PartialRankEmbedding P L' := ⟨φ.toPHom P, by simp⟩
 
-@[simp] theorem Emb.toPEmb_apply (φ : Emb L L') : φ.toPartialRankEmbedding P X = φ X := rfl
+@[simp] theorem Lin.Mor.toPEmb_apply (φ : Emb L L') : φ.toPartialRankEmbedding P X = φ X := rfl
 
 namespace PartialRankEmbedding
 variable (φ : PartialRankEmbedding P L')
@@ -117,14 +117,14 @@ def id (P : Class L) : PartialRankEmbedding P L := ⟨.id P, fun _ => rfl⟩
 def restrict (l : Q ≤ P) : PartialRankEmbedding Q L' := ⟨φ.toPHom.restrict l, fun h => φ.rk_eq (l h)⟩
 def comp (ψ : PartialRankEmbedding P' L'') (φ : PartialRankEmbedding P L') (m : ∀ ⦃ι : Type⦄ [Finite ι] ⦃X : L.Sub ι⦄, P X → P' (φ X)) : PartialRankEmbedding P L'' :=
   ⟨ψ.toPHom.comp φ.toPHom m, fun h => (ψ.rk_eq (m h)).trans (φ.rk_eq h)⟩
-def _root_.GaussianFoundations.Emb.compPEmb (ψ : Emb L' L'') (φ : PartialRankEmbedding P L') : PartialRankEmbedding P L'' := (ψ.toPartialRankEmbedding ⊤).comp φ fun _ _ _ _ => trivial
+def _root_.GaussianFoundations.Lin.Mor.compPEmb (ψ : Emb L' L'') (φ : PartialRankEmbedding P L') : PartialRankEmbedding P L'' := (ψ.toPartialRankEmbedding ⊤).comp φ fun _ _ _ _ => trivial
 def compEmb (ψ : PartialRankEmbedding P' L'') (φ : Emb L L') (m : ∀ ⦃ι : Type⦄ [Finite ι] (X : L.Sub ι), P' (φ X)) : Emb L L'' :=
-  ⟨(ψ.comp (φ.toPartialRankEmbedding ⊤) fun _ _ X _ => m X).toHom, fun X => (ψ.rk_eq (m X)).trans (φ.rk_eq X)⟩
+  ((ψ.comp (φ.toPartialRankEmbedding ⊤) fun _ _ X _ => m X).toHom).withRk fun X => (ψ.rk_eq (m X)).trans (φ.rk_eq X)
 
 @[simp] theorem id_apply : id P X = X := rfl
 @[simp] theorem restrict_apply (l : Q ≤ P) : φ.restrict l X = φ X := rfl
 @[simp] theorem comp_apply (ψ : PartialRankEmbedding P' L'') (m) : ψ.comp φ m X = ψ (φ X) := rfl
-@[simp] theorem _root_.GaussianFoundations.Emb.compPEmb_apply (ψ : Emb L' L'') : ψ.compPEmb φ X = ψ (φ X) := rfl
+@[simp] theorem _root_.GaussianFoundations.Lin.Mor.compPEmb_apply (ψ : Emb L' L'') : ψ.compPEmb φ X = ψ (φ X) := rfl
 @[simp] theorem compEmb_apply (ψ : PartialRankEmbedding P' L'') (φ : Emb L L') (m) : ψ.compEmb φ m X = ψ (φ X) := rfl
 
 private theorem inv_apply (h : P X) : Function.invFunOn (fun X : L.Sub ι => φ X) {X | P X} (φ X) = X :=

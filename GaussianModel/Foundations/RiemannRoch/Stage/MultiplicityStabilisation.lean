@@ -26,7 +26,7 @@ theorem Block.le_hull {R I : L.Sub Unit} (h : Block η Q s D I) (η0 : 0 < η) (
       push_cast; linarith
   have small := h.rk_step_le η0 (by linarith) s0 (c.indep oI oI) (d := range j) (by rw [card_range]; nlinarith only [hi, η5, s0])
   have high := SlopesLe.finsetInf (s := range j) (fun k _ => h.slopes.perm (isSubbundlePair_top h.bdl) (g k)) fun k _ => (isSubbundlePair_top h.bdl).perm (g k)
-  simp only [Lax.map_top, Finset.inf_top, card_range] at high small
+  simp only [Lin.Mor.map_top, Finset.inf_top, card_range] at high small
   have q := isSubbundlePair_bot (Bdl.finsetInf (s := range j) fun k _ => (subbundle_perm_iff (g k)).2 h.bdl)
   specialize cuts j; specialize iR (range j)
   generalize ((range j).inf fun k => perm (g k) I) = Y at *
@@ -183,7 +183,7 @@ theorem exists_sharp (h : F.Obeys B) (robust : F.HasRobustPositions) {ε : ℝ} 
       (1 - B.r) ^ #u * ((1 + ε) * ((1 - η) * (Q * ξ.exp) * (1 - B.r) ^ k ξ / ξ.exp * hull Λ R)) := by
     have := hull_sup_subset (a := N * Λ) (e := (1 - η) * (1 - B.r)) (by positivity) (by positivity) i
       (fun a b n => On.indep (On.image (oY ξ a) _) (On.image (oY ξ b) _) (d (by simpa)))
-      (fun j m => by rw [Emb.rk_eq]; linarith [(trims ξ j m).rk_le, h.rk_eq (z j * Z.real ξ)]) l
+      (fun j m => by rw [Lin.Mor.rk_eq]; linarith [(trims ξ j m).rk_le, h.rk_eq (z j * Z.real ξ)]) l
     have c := card_range n ▸ card_sdiff_add_card_eq_card l
     generalize #(range n \ u) = v at this c
     refine le_of_mul_le_mul_left (this.trans ?_) (by positivity)

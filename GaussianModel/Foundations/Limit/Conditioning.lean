@@ -16,7 +16,7 @@ theorem exists_perm_on (u : ¬A.Countable) (x : On A X) (Y : L.Sub κ) : ∃ g, 
 theorem mem_closure_on (u : ¬A.Countable) (x : On A X) : X ∈ closure {Z | Bdl Z ∧ On A Z} := Metric.mem_closure_iff.2 fun ε e => by
   obtain ⟨Z, b, d⟩ := (Degrees.dense (L := L)).exists_dist_lt X e
   obtain ⟨g, f, o⟩ := exists_perm_on u x Z
-  exact ⟨_, ⟨Invariant.bdl_perm g b, o⟩, by rwa [← f, Emb.dist_eq]⟩
+  exact ⟨_, ⟨Invariant.bdl_perm g b, o⟩, by rwa [← f, Lin.Mor.dist_eq]⟩
 
 theorem rk_ind (l : B ≤ T) (X : L.Sub ι) : rk (X ⊓ T.pow ι) - rk (X ⊓ B.pow ι) = rk (ind B T X) - rk (B.pow ι) := by
   rw [ind, sup_comm, ← exc, excess_eq_rank_sub_rank_inf₂, inf_assoc, inf_eq_right.2 (pow_mono (κ := ι) l)]

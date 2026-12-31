@@ -22,7 +22,8 @@ def values (X : L.Sub ι) : (All L).Sub ι := ⟨⨅ (t) (ω), X.group.comap ((e
 
 def order (V : L.Div) : (All L).Sub Unit := ⟨(vanishing V).comap ((AddSubgroup.subtype _).comp (Pi.evalAddMonoidHom _ ())), trivial⟩
 
-theorem mem_values {X : L.Sub ι} {x} : x ∈ values X ↔ ∀ t ω, (fun i => eval t ω (x i)) ∈ X := by simp [values]; rfl
+theorem mem_values {X : L.Sub ι} {x} : x ∈ values X ↔ ∀ t ω, (fun i => eval t ω (x i)) ∈ X := by
+  change x ∈ ⨅ (t) (ω), X.group.comap ((eval t ω).compLeft ι) ↔ _; simp; rfl
 theorem mem_order {V : L.Div} {x} : x ∈ order V ↔ ∀ U ≤ V, ∀ t, (eval t · (x ())) ∈ t U := mem_vanishing
 
 theorem eq_zero_iff {x : (All L).M} : x = 0 ↔ ∀ t ω, eval t ω x = 0 := by simp only [Subtype.ext_iff, funext_iff]; rfl
@@ -125,7 +126,7 @@ theorem euler_formal (p : Pres L ι) : euler (formal p) = p.euler :=
 theorem euler_exact (f : Mat ι κ) (A : (presented L).lin.Sub ι) : euler (A ⊓ ker f) + euler (A.map f) = euler A := by
   obtain ⟨p, rfl⟩ := exists_formal A
   have : formal p ⊓ ker f = formal ⟨p.κ, p.V, (p.map f).K, p.f, p.nonneg, (p.map f).bundle_presentation_subspace⟩ := (presented L).incl_eq_iff.1 <| by
-    simp only [Hom.map_inf, incl_formal, image, Hom.map_comap, Lax.map_bot, Pres.K, values_inf, values_comap, values_bot]
+    simp only [Lin.Mor.map_inf, incl_formal, image, Lin.Mor.map_comap, Lin.Mor.map_bot, Pres.K, values_inf, values_comap, values_bot]
     rw [← map_inf_comap, comap_comap, inf_right_comm]
   have k : p.X ⊓ ker (f.comp p.f) ⊓ ker p.f = p.X ⊓ ker p.f := by ext; simp +contextual
   rw [this, ← formal_map]; simp only [euler_formal, Pres.euler, Pres.K, k]; ring

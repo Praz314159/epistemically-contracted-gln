@@ -115,7 +115,7 @@ theorem rk_sup_sections {X : β → L.Sub ι} (h : ∀ j ∈ J, Generator σ w�
   constructor
   · obtain ⟨κ, _, P, f, g, -, e, s⟩ := exists_sum h (fun _ _ => on_univ _) k w
     have a := σ.generation f g.dom w0 l hk
-    rw [← Hom.map_map, e, Hom.map_finsetSup, Finset.sup_congr rfl fun j hj => sat_sheaf (h j hj).bdl, H1_bot_sheaf g.bdl, g.h1_eq le_rfl,
+    rw [← Lin.Mor.map_map, e, Lin.Mor.map_finsetSup, Finset.sup_congr rfl fun j hj => sat_sheaf (h j hj).bdl, H1_bot_sheaf g.bdl, g.h1_eq le_rfl,
       sub_zero] at a
     exact a.trans ((excess_le_rk₂ ..).trans (rk_mono s))
   · have g : Generator σ w₀ (J.sup X) := ⟨Class.finsetSup _ fun j hj => (h j hj).regular, Class.finsetSup _ fun j hj => (h j hj).off,
@@ -137,7 +137,7 @@ theorem count {P P' : β → L.Sub Unit} (h : ∀ j ∈ J, Generator σ w₀ (P 
     have c j := C.perm g (const_sec σ k' w' (sheaf (P' j)))
     have o j hj : On σ.sitesᶜ (perm g (sec σ k' w' (sheaf (P' j)))) := on_perm.2 (On.mono (on_sec σ (lies_sheaf (e' j hj))) (Set.union_subset d le_rfl))
     have E : perm g K = J.sup fun j => perm g (sec σ k' w' (sheaf (P' j))) ⊓ (P j).pow _ := by
-      rw [Hom.map_finsetSup]; exact Finset.sup_congr rfl fun j hj => by simp [e j hj]
+      rw [Lin.Mor.map_finsetSup]; exact Finset.sup_congr rfl fun j hj => by simp [e j hj]
     rw [← (perm g).rk_eq K, ← ht_perm g (X := K) (Bdl.finsetSup fun j hj => Bdl.inf (C.bundle_of_constant (const_sec ..)) (Bdl.pow (h j hj).bdl)), E]
     refine Set.mem_of_eq_of_mem (congrArg rk (Finset.sup_congr rfl fun j hj => ?_)).symm
       (rk_sup_sections (σ := σ) (J := J) (X := fun j => perm g (sec σ k' w' (sheaf (P' j))) ⊓ (P j).pow _) (fun j hj => ?_) w0 l hk)
@@ -161,7 +161,7 @@ theorem count {P P' : β → L.Sub Unit} (h : ∀ j ∈ J, Generator σ w₀ (P 
   have b := (side k w g⁻¹ (fun s m n => d.notMem_of_mem_left m ⟨_, n, by simp⟩) (fun j m => On.fixed (o (.inr ⟨j, m⟩)) f')
     (fun j m => On.mono (o (.inl ⟨j, m⟩)) fun s m => by rw [Set.mem_preimage, f' s m]; exact off m) h' h (fun j m => (i j m).symm) w0' l' hk').2
   have := a.trans (b.trans_eq' (by
-    rw [← (perm g).rk_eq, ← rk_reindex (.prodComm ..), Hom.map_finsetSup, reindex_finsetSup]
+    rw [← (perm g).rk_eq, ← rk_reindex (.prodComm ..), Lin.Mor.map_finsetSup, reindex_finsetSup]
     congr 2; ext; simp [and_comm]))
   linarith
 

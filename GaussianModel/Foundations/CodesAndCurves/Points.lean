@@ -17,7 +17,7 @@ theorem Rich.exists_generic (h : Rich b C.toClass A) (hD : D ≤ Neutral) (cD : 
     (eventually_countable_ball (cD (Fin n × Unit))).2 fun K hK => eventually_generic h.1 sep hs (g ·) (hD hK)).exists
   refine ⟨p i, s i, fun z => hC i _, fun n g z K hg hK => ?_⟩
   have := hi n (fun k => ⟨g k, hg k⟩) K hK z
-  simp only [dist_eq_two_mul_excess, excess_eq_rank_sub_rank_inf₂, rk_pi, Emb.rk_eq, h.rk_eq, (p i).fits.rk_eq] at this
+  simp only [dist_eq_two_mul_excess, excess_eq_rank_sub_rank_inf₂, rk_pi, Lin.Mor.rk_eq, h.rk_eq, (p i).fits.rk_eq] at this
   linarith
 
 variable [Sheaves L] [Places L]

@@ -46,7 +46,7 @@ set_option maxHeartbeats 800000 in
 include W hS in
 theorem exists_initialGateStructure : ∃ (L : Lin) (_ : Ranked L) (_ : Complete L) (_ : Degrees L), Nonempty (FirstWorld L) := by
   obtain ⟨L, _, ⟨Λ⟩⟩ := UltraOn.exists 𝒰 (tame 𝒰 fun i => (W i).pre)
-  have cpl := Λ.complete closed_tame
+  have cpl : Complete L := Λ.complete closed_tame
   have hp E : ∀ᶠ i in 𝒰, (W i).pre.degree E = finsuppDivisors.degree E := by
     obtain ⟨E, rfl⟩ := divisor.surjective E; exact (hS.eventually_ge_atTop _).mono fun i => (W i).degree E
   let dg := degrees Λ hp

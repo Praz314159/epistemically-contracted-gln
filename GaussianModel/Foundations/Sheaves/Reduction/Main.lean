@@ -17,7 +17,7 @@ theorem on_induction {p : L.Sub ι → Prop} (c : T.Countable) (h : On Tᶜ X) (
   obtain ⟨A, cA, dis, hA⟩ := exists_on_union S Y
   obtain ⟨g, fix, new⟩ := exists_copy cS cA c dis
   refine ⟨perm g Y, H _ ((subbundle_perm_iff g).2 b) (On.mono (On.copy hA fix) (Set.union_subset s new.subset_compl_left)), ?_⟩
-  rwa [← On.fixed hS fix, Emb.dist_eq]
+  rwa [← On.fixed hS fix, Lin.Mor.dist_eq]
 
 variable [Sheaves L] [Ranked K]
 
@@ -36,7 +36,7 @@ theorem len_inf_comap {I : L.Sheaf Unit} (f : Mat ι κ) (F : L.Sheaf ι) {G : L
 theorem exists_images (p : PosDiv V) : ∃ (K : Lin) (_ : Ranked K), Complete K ∧ Nonempty (Images V K) := by
   let Q : Subquot (Core.lin L) Unit := ⟨ideal V, ⊤, lt_top_iff_ne_top.2 fun e => p.pos.ne' (by rw [← height_ideal p.nonneg, e, height_top])⟩
   obtain ⟨r, hr⟩ : ∃ _ : Ranked Q.lin, ∀ {ι : Type} [Finite ι] (Y : Q.lin.Sub ι), rk Y = len (Q.raise Y) (Q.bot.pow ι) / ddeg V := by
-    refine ⟨.of (fun {ι} _ Y => len (Q.raise Y) (Q.bot.pow ι) / ddeg V) ?_ ?_ ?_, fun Y => Ranked.rk_of ..⟩
+    refine ⟨⟨fun {ι} _ Y => len (Q.raise Y) (Q.bot.pow ι) / ddeg V, ?_, ?_, ?_⟩, fun _ => rfl⟩
     · simp [Q, height_ideal p.nonneg, p.pos.ne']
     · intro ι κ _ _ f Y
       rw [Q.raise_inf, Q.raise_comap, Q.raise_bot, Q.raise_map, len_sup_self, show Q.top = ⊤ from rfl, pow_top, inf_top_eq,
@@ -48,9 +48,9 @@ theorem exists_images (p : PosDiv V) : ∃ (K : Lin) (_ : Ranked K), Complete K 
   let d := Ultra.diag (ultra (Filter.hyperfilter ℕ) fun _ => Q.lin)
   refine ⟨_, _, ?_, ⟨p, d.toLax.comp Q.lax, fun f F => ?_, fun F => ?_⟩⟩
   · infer_instance
-  · rw [Lax.comp_apply, Lax.comp_apply, ← d.map_map, d.eq_iff, ← Q.raise_inj, Q.raise_map, e, e, Lin.Sub.map_sup, sup_assoc,
+  · rw [← d.map_map, d.eq_iff, ← Q.raise_inj, Q.raise_map, e, e, Lin.Sub.map_sup, sup_assoc,
       sup_eq_right.2 (map_le_iff.2 (pow_le_comap _ f))]
-  · rw [Lax.comp_apply, d.rk_eq, hr, e, len_sup_self]
+  · rw [d.rk_eq, hr, e, len_sup_self]
 
 namespace Images
 variable (ψ : Images V K) (f : Mat ι κ) (F F' : L.Sheaf ι) {G : L.Sheaf κ}
@@ -80,7 +80,7 @@ theorem exists_spec [Complete K] : ∃ φ : Spec L K, ∀ {ι : Type} [Finite ι
       fun X Y => add_le_add (e X.2 Y.2) (e Y.2 X.2)).uniformContinuous
     exact ⟨_, (Degrees.dense.uniformContinuous_extend u).continuous, fun X h => Degrees.dense.extend_of_ind u ⟨X, h⟩⟩
   choose g c e using H
-  refine ⟨⟨⟨g _, by simp [e], by simp [e], @fun ι κ _ _ f X Y l => ?_⟩, @fun ι _ => ?_⟩, e _ _⟩
+  refine ⟨⟨g _, by simp [e], by simp [e], @fun ι κ _ _ f X Y l => ?_, trivial, @fun ι _ => ?_⟩, e _ _⟩
   · suffices ∀ X Y, (g ι X).map f ≤ g κ (X.map f ⊔ Y) from map_le_iff.1 (by simpa only [sup_eq_right.2 (map_le_iff.2 l)] using this X Y)
     have := c ι; have := c κ
     refine fun X => isBundle_induction (isClosed_le (by fun_prop) (by fun_prop)) fun Y hY => ?_
@@ -109,7 +109,7 @@ theorem rk_tens_sheaf {Z : K.Sub ι} (h : ψ.lying Tᶜ Z) (b : Bdl Y) (o : On T
   have H {F : L.Sheaf ι} (h : Lies Tᶜ F) (l : (ideal V).pow ι ≤ F) : height ((sheaf Y).tens F) = Nat.card ι * ht Y + rk Y * height F := by
     rw [← sheaf_product ⟨T, o, h⟩, height_product ⟨T, o, h⟩, show sat F = ⊤ by simpa using sat.mono l]; simp [b]
   have l' := pow_right (ι := κ) (κ := ι) (ideal V) ▸ right_mono (κ := κ) l
-  rw [← tens_comm, rk_reindex, tens, ← Lax.map_left, ← Lax.map_right, ← ψ.im_inf _ l', ψ.rk_im, ψ.rk_im, len_of_ge l, len_eq, inf_assoc,
+  rw [← tens_comm, rk_reindex, tens, ← Lin.Mor.map_left, ← Lin.Mor.map_right, ← ψ.im_inf _ l', ψ.rk_im, ψ.rk_im, len_of_ge l, len_eq, inf_assoc,
     inf_eq_right.2 l', ← pow_right, ← tens, ← tens, H h l, H (by in_class) le_rfl]; ring
 
 variable {φ : Spec L K} (e : ∀ {ι : Type} [Finite ι] {X : L.Sub ι}, Bdl X → φ X = ψ.im (sheaf X))
@@ -146,7 +146,7 @@ theorem exists_reduction (V : L.Div) : ∃ (K : Lin) (_ : Ranked K) (φ : Spec L
   · obtain ⟨K, _, c, ⟨ψ⟩⟩ := exists_images p
     obtain ⟨φ, e⟩ := ψ.exists_spec
     exact ⟨K, _, φ, c, fun f X => ⟨fun _ => ψ.rk_map f e X, absurd p⟩, ψ.rk_tens e⟩
-  · exact ⟨L, inferInstance, (Emb.id L).toSpec, inferInstance, fun f X => ⟨fun h => absurd h p, fun _ => rfl⟩,
+  · exact ⟨L, inferInstance, Lin.Mor.id L, inferInstance, fun f X => ⟨fun h => absurd h p, fun _ => rfl⟩,
       fun h => Tensor.rk_tens (h _ ⟨On.closed _, fun _ _ _ h => h⟩)⟩
 
 instance : Reductions L := Classical.choice <| by

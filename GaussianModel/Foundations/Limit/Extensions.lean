@@ -16,7 +16,7 @@ variable (L) in
 protected def id : Ext L L := ⟨.id L, .rfl, fun _ => rfl, .id, fun _ _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 
 def comp (ψ : Ext L' L'') (φ : Ext L L') : Ext L L'' where
-  toEmb := ψ.toEmb.comp φ.toEmb
+  toMor := ψ.toMor.comp φ.toMor
   bdl_iff := ψ.bdl_iff.trans φ.bdl_iff
   ht_eq h := (ψ.ht_eq (φ.bdl_iff.2 h)).trans (φ.ht_eq h)
   div := ψ.div ∘ₗ φ.div
@@ -91,9 +91,8 @@ theorem EquivariantLimit.exists_ext {I : Type} {𝒰 : Ultrafilter I} (Λ : Equi
   have key {ι : Type} [Finite ι] {X : L.Sub ι} {C} : Bdl (φ _ X) ∧ ht (φ _ X) ≤ C ↔ Bdl X ∧ ht X ≤ C :=
     ⟨fun h => bdl_and_height_le_of_approximation (by simpa using (Λ.ht_le_iff (t _ X)).1 h), fun h => (t _ X).ht_le (by simp [h])⟩
   let ψ : Ext L L' :=
-    { toHom := .mk' (φ _) (fun X Y => (t ..).unique ((t _ X).inf (t _ Y))) (fun f X => (t ..).unique ((t _ X).map f))
-        fun f X => (t ..).unique ((t _ X).comap f)
-      rk_eq X := tendsto_nhds_unique (t _ X).tendsto_rk tendsto_const_nhds
+    { toMor := (Lin.Mor.mk' (φ _) (fun X Y => (t ..).unique ((t _ X).inf (t _ Y))) (fun f X => (t ..).unique ((t _ X).map f))
+        fun f X => (t ..).unique ((t _ X).comap f)).withRk fun X => tendsto_nhds_unique (t _ X).tendsto_rk tendsto_const_nhds
       bdl_iff := ⟨fun h => (key.1 ⟨h, le_rfl⟩).1, fun h => (key.2 ⟨h, le_rfl⟩).1⟩
       ht_eq h := have k := key.2 ⟨h, le_rfl⟩; k.2.antisymm (key.1 ⟨k.1, le_rfl⟩).2
       div := ⟨⟨d, fun _ _ => Λ.div_ext (by simp [e])⟩, fun _ _ => Λ.div_ext (by simp [e])⟩

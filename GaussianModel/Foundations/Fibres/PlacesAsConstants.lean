@@ -30,7 +30,7 @@ theorem generation_sup {Y : β → L.Sub ι} {N : L.Sub ι} {w : ℝ} (h : ∀ a
   have e := H1_pi (F' := fun _ : s => ⊥) (F := fun a => sheaf (Y a)) (by simp) w
   rw [pi_bot] at e
   grw [σ.Γw_self, map_Γ_pi_le fun a m => Off.dom (h a m), e, sum_nonpos fun (a : s) _ => H a a.2] at this
-  simpa only [Lax.map_pi, fun a : s => sat_sheaf (h a a.2).2.1, map_sumFst_finset, sub_zero] using this
+  simpa only [Lin.Mor.map_pi, fun a : s => sat_sheaf (h a a.2).2.1, map_sumFst_finset, sub_zero] using this
 
 theorem H1_inf_pow {Q : L.Sub κ} {a w : ℝ} (b : Bdl X) (n : Neutral Q) (i : Indep X Q) (H : SlopesGe 0 ⊥ X a) (l : -w ≤ a) :
     H1 ⊥ (sheaf (X.pow κ ⊓ Q)) w ≤ 0 := by

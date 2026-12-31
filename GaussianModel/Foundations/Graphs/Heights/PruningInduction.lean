@@ -112,7 +112,7 @@ theorem gap_flagCountCondition (o₀ : ∀ i, On (U i) (B₀ i)) (o : ∀ i, On 
     have s₁ := ok N₁ (le_sup_left : H ≤ Y₁)
     have b₁ := gap_mono l₁ (le_refl Y) (ok (_root_.sup_le ((smul_le_self ..).trans N₁) (le N₂)) lY)
     have b₂ := gap_mono (p := p) (le_refl (sheaf (B i) • X₁)) (sup_le_sup l₂ l₃) fun t => by
-      rw [Hom.map_sup, sat_smul (A (o i) oX₁), sat_smul (A (o i) oY₁)]; exact le_sup_of_le_right (inf_le_inf_right _ (s₁ t))
+      rw [Lin.Mor.map_sup, sat_smul (A (o i) oX₁), sat_smul (A (o i) oY₁)]; exact le_sup_of_le_right (inf_le_inf_right _ (s₁ t))
     rw [gap_sup] at b₁
     rw [gap_layer (o₀ i) (o i) (h₀ i) (h i) (l i) oX₁ oY₁ s₁] at b₂
     have r := sub_nonneg.2 (rk_mono (l i))

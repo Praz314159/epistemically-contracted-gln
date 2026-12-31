@@ -55,7 +55,7 @@ structure Ext (L L' : Lin) [Sited L] [Degrees L] [Sited L'] [Degrees L'] extends
   map_perm {ι : Type} [Finite ι] (g) (X : L.Sub ι) : toFun (perm g X) = perm g (toFun X)
 
 instance {L L' : Lin} [Sited L] [Degrees L] [Sited L'] [Degrees L'] :
-    CoeFun (Ext L L') fun _ => ∀ {ι : Type} [Finite ι], L.Sub ι → L'.Sub ι := ⟨fun φ => @Lax.toFun _ _ φ.toLax⟩
+    CoeFun (Ext L L') fun _ => ∀ {ι : Type} [Finite ι], L.Sub ι → L'.Sub ι := ⟨fun φ => @Lin.Mor.toFun _ _ _ _ φ.toMor⟩
 
 def Limit.Bound {L : Lin} [Ranked L] [Degrees L] (D : ι → L.Div) (w a : ℝ) (R' R : L.Sub ι) (m : ℝ) : Prop :=
   ∀ X, Bdl X → deg D X + w * rk X ≤ m + a * (exc X R + exc R' X)

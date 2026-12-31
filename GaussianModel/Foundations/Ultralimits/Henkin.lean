@@ -21,7 +21,7 @@ theorem Null.sup (N : Null L) {X X' Y Y' : L.Sub ι} (h : N.le X Y) (h' : N.le X
 
 theorem Mat.exists_finite {V : Type} (t : Mat V ι) : ∃ (n : ℕ) (e : Fin n → V) (g : Mat (Fin n) ι), e.Injective ∧
     ∀ (M : Type) [AddCommGroup M] (x : V → M), t.app x = g.app fun j => x (e j) := by
-  obtain ⟨n, e, inj, he⟩ := (Set.finite_iUnion fun i => (t.row i).support.finite_toSet).fin_param
+  obtain ⟨n, e, inj, he⟩ := (Set.finite_iUnion fun i => (t i).support.finite_toSet).fin_param
   refine ⟨n, e, t.comp (.extend e), inj, fun M _ x => funext fun i => ?_⟩
   rw [comp_app, extend_app]
   refine Finsupp.sum_congr fun v h => ?_
@@ -68,7 +68,7 @@ theorem Sat.mono {S T : Finset (Node L)} {ω} (h : Sat T ω) (s : S ⊆ T) : Sat
 theorem exists_type (S : Finset (Node L)) (t : ι → Term L) : ∃ X : L.Sub ι, ∀ x, x ∈ X ↔ ∃ ω, Sat S ω ∧ val ω t = x := by
   induction S using Finset.induction generalizing ι with
   | empty =>
-    obtain ⟨n, e, g, inj, h⟩ := (Mat.mk t).exists_finite
+    obtain ⟨n, e, g, inj, h⟩ := Mat.exists_finite (t : Mat (Var L) ι)
     refine ⟨map g ⊤, fun x => ⟨?_, ?_⟩⟩
     · rintro ⟨y, -, rfl⟩; exact ⟨Function.extend e y 0, by simp [Sat], (h _ _).trans (by simp [inj.extend_apply])⟩
     · rintro ⟨ω, -, rfl⟩; exact ⟨_, trivial, (h _ _).symm⟩
@@ -156,7 +156,7 @@ theorem proves_bot : Proves N t ⊥ ↔ ∀ i, Proves N (fun _ : Unit => t i) �
 
 theorem Proves.witness {f : Mat κ ι} {X : L.Sub κ} (h : Proves N t (X.map f)) : ∃ s, Proves N s X ∧ Proves N (f.app s - t) ⊥ := by
   obtain ⟨S, c, Z, l, h⟩ := h
-  obtain ⟨n, e, g, -, hg⟩ := (Mat.mk t).exists_finite
+  obtain ⟨n, e, g, -, hg⟩ := Mat.exists_finite (t : Mat (Var L) ι)
   replace hg (ω) : val ω t = _ := hg L.M ω
   obtain ⟨m, ⟨ε⟩⟩ := Finite.exists_equiv_fin κ
   obtain ⟨k, hS, he⟩ := ((S.eventually_all.2 fun w _ => Filter.eventually_gt_atTop w.level).and

@@ -60,8 +60,8 @@ private theorem exact (h : Apart F G) (h' : Apart F' G) : (F ⊓ F') ⊠ G = F �
   refine ⟨eq_of_le (le_inf (product_mono_left h inf_le_left) (product_mono_left h' inf_le_right)) ?_ ?_, s⟩
   · simp [sat_product, h, h', h.inf_left h', ← tens_inf]
   have := height_sup_add_inf (F ⊠ G) (F' ⊠ G)
-  rw [← s, height_product h, height_product h', height_product (h.sup_left h'), Hom.map_sup] at this
-  rw [height_product (h.inf_left h'), Hom.map_inf]
+  rw [← s, height_product h, height_product h', height_product (h.sup_left h'), Lin.Mor.map_sup] at this
+  rw [height_product (h.inf_left h'), Lin.Mor.map_inf]
   linear_combination rk (sat G) * height_sup_add_inf F F' + height G * rk_sup_add_inf (sat F) (sat F') - this
 
 theorem inf_product (h : Apart F G) (h' : Apart F' G) : (F ⊓ F') ⊠ G = F ⊠ G ⊓ F' ⊠ G := (exact h h').1
@@ -103,7 +103,7 @@ theorem product_comap (f : Mat μ κ) (h : Apart F G) : F ⊠ G.comap f = (F ⊠
   rw [product_comm, comap_product f h.symm, product_comm F G]; ext; simp
 
 theorem len_product_left (h : Apart F G) (h' : Apart F' G) (s : sat F ≤ sat F') : len (F ⊠ G) (F' ⊠ G) = rk (sat G) * len F F' := by
-  rw [len, len, ← sup_product h h', height_product h', height_product (h.sup_left h'), Hom.map_sup, sup_eq_right.2 s]; ring
+  rw [len, len, ← sup_product h h', height_product h', height_product (h.sup_left h'), Lin.Mor.map_sup, sup_eq_right.2 s]; ring
 
 theorem len_product_right (h : Apart F G) (h' : Apart F G') (s : sat G ≤ sat G') : len (F ⊠ G) (F ⊠ G') = rk (sat F) * len G G' := by
   rw [product_comm, product_comm F, len_reindex, len_product_left h.symm h'.symm s]
@@ -131,8 +131,8 @@ theorem inf_product_sup (h : Apart F G) (h' : Apart F' G) (k : Apart F (sheaf Y)
   · simpa [sat_product, h, h', h.inf_left h', sup_comm] using
       (layer_tens_inf h.indep (h.inf_right k).indep h'.indep (h'.inf_right k').indep (sat.mono inf_le_left)).ge
   have := height_sup_add_inf (F ⊠ G ⊔ (G ⊓ sheaf Y).right ι) (F' ⊠ G ⊔ (G ⊓ sheaf Y).right ι)
-  rw [← sup_sup_distrib_right, ← sup_product h h', e h k, e h' k', e (h.sup_left h') (k.sup_left k'), Hom.map_sup] at this
-  rw [e (h.inf_left h') (k.inf_left k'), Hom.map_inf sat F]
+  rw [← sup_sup_distrib_right, ← sup_product h h', e h k, e h' k', e (h.sup_left h') (k.sup_left k'), Lin.Mor.map_sup] at this
+  rw [e (h.inf_left h') (k.inf_left k'), Lin.Mor.map_inf (φ := sat) F]
   linear_combination (rk (sat G) - rk (sat (G ⊓ sheaf Y))) * height_sup_add_inf F F' +
     (height G - height (G ⊓ sheaf Y)) * rk_sup_add_inf (sat F) (sat F') - this
 
@@ -150,7 +150,7 @@ theorem sheaf_left_sup_right (h : Indep X Y) (hX : Bdl X) (hY : Bdl Y) :
   have r := Bdl.right (κ := ι) hY
   rw [← sheaf_left hX, ← sheaf_right hY, ← (sheaf_sat_eq_iff (F := sheaf (X.left κ) ⊔ sheaf (Y.right ι))).2]
   · simp [l, r]
-  · rw [height_sheaf_sup l r, Hom.map_sup, sat_sheaf l, sat_sheaf r, ← tens]; linarith
+  · rw [height_sheaf_sup l r, Lin.Mor.map_sup, sat_sheaf l, sat_sheaf r, ← tens]; linarith
 
 theorem product_inf_sheaf_sup (h : Apart F G) (hF : Apart F (sheaf Y)) (hG : Apart (sheaf X) G) (i : Indep X Y) (hX : Bdl X) (hY : Bdl Y) :
     F ⊠ G ⊓ sheaf (X.left κ ⊔ Y.right ι) = (F ⊓ sheaf X) ⊠ G ⊔ F ⊠ (G ⊓ sheaf Y) := by
@@ -168,7 +168,7 @@ theorem images_product {P : Class L} (hP : ∀ {ι : Type} [Finite ι] g (X : L.
   obtain ⟨_, _, X, f, h, b, rfl⟩ := hF
   obtain ⟨_, _, Y, f', h', b', rfl⟩ := hG
   obtain ⟨g, g', e, e', i⟩ := a.exists_indep X Y
-  rw [← e, ← e', Hom.map_map, Hom.map_map, move_sheaf, move_sheaf, map_product_map _ _ (apart_sheaf i), sheaf_product (apart_sheaf i)]
+  rw [← e, ← e', Lin.Mor.map_map, Lin.Mor.map_map, move_sheaf, move_sheaf, map_product_map _ _ (apart_sheaf i), sheaf_product (apart_sheaf i)]
   exact (images P).map ((images P).tens (images_sheaf (hP g X h)) (images_sheaf (hP g' Y h')))
 
 end GaussianFoundations.Sheaf

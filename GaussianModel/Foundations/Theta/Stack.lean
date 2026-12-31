@@ -25,7 +25,7 @@ variable [Reductions L]
 
 theorem dist_red_of_not (h : ¬PosDiv V) (X Y : L.Sub ι) : dist (red V X) (red V Y) = dist X Y := by
   have := rk_map_red_of_not h (.fst + .snd) (X.prod Y)
-  rw [Lax.map_prod, ← Lin.Sub.sup_eq_map, ← Lin.Sub.sup_eq_map] at this
+  rw [Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map, ← Lin.Sub.sup_eq_map] at this
   simp [dist_eq_two_mul_excess, exc, this]
 
 @[simp] theorem dist_red_zero (X Y : L.Sub ι) : dist (red 0 X) (red 0 Y) = dist X Y :=

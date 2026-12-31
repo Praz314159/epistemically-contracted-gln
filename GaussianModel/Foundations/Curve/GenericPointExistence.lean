@@ -9,12 +9,12 @@ variable {L : Lin} [World L] [Sheaves L] [Places L] {Z : Flow} {ι : Type} [Fini
 def PartialRankEmbedding.agree (φ ψ : PartialRankEmbedding P L) (v : L.Place) (n : ∀ {ι : Type} [Finite ι] {X : L.Sub ι}, P X → Neutral (ψ X)) : Class L :=
   P.sep (fun X => val v (φ X) = val v (ψ X)) (by simp)
     (fun X Y h h' e e' => eq_of_le_of_rk_le
-      (by rw [φ.map_inf h h', ψ.map_inf h h', val_inf v (n h) (n h'), ← e, ← e']; exact Lax.inf_le ..)
-      (by simp only [Spec.rk_eq, PartialRankEmbedding.rk_eq _ (P.inf h h'), le_rfl]))
-    (fun f X h e => .symm <| eq_of_le_of_rk_le (by rw [φ.map_map f h, ψ.map_map f h, val_map v f (n h), ← e]; exact Lax.map_le ..)
-      (by simp only [Spec.rk_eq, PartialRankEmbedding.rk_eq _ (P.map h), le_rfl]))
-    fun f X h e => eq_of_le_of_rk_le (by rw [φ.map_comap f h, ψ.map_comap f h, val_comap v f (n h), ← e]; exact Lax.comap_le ..)
-      (by simp only [Spec.rk_eq, PartialRankEmbedding.rk_eq _ (P.comap h), le_rfl])
+      (by rw [φ.map_inf h h', ψ.map_inf h h', val_inf v (n h) (n h'), ← e, ← e']; exact Lin.Mor.inf_le ..)
+      (by simp only [Lin.Mor.rk_eq, PartialRankEmbedding.rk_eq _ (P.inf h h'), le_rfl]))
+    (fun f X h e => .symm <| eq_of_le_of_rk_le (by rw [φ.map_map f h, ψ.map_map f h, val_map v f (n h), ← e]; exact Lin.Mor.map_le ..)
+      (by simp only [Lin.Mor.rk_eq, PartialRankEmbedding.rk_eq _ (P.map h), le_rfl]))
+    fun f X h e => eq_of_le_of_rk_le (by rw [φ.map_comap f h, ψ.map_comap f h, val_comap v f (n h), ← e]; exact Lin.Mor.comap_le ..)
+      (by simp only [Lin.Mor.rk_eq, PartialRankEmbedding.rk_eq _ (P.comap h), le_rfl])
 
 theorem PartialRankEmbedding.closed_agree (φ ψ : PartialRankEmbedding P L) (v : L.Place) (n) (h : P.Closed) : (φ.agree ψ v @n).Closed := fun ι _ =>
   (h ι).isClosed_eq ((val v).continuous.comp_continuousOn φ.continuousOn) ((val v).continuous.comp_continuousOn ψ.continuousOn)
@@ -24,7 +24,7 @@ variable (c : Curve L Z) {X K : L.Sub ι} {v : L.Place}
 
 theorem dist_val_const (v : L.Place) (h : c.C X) (h' : c.C K) : dist (val v X) (val v K) = dist X K := by
   rw [dist_eq_rk, dist_eq_rk, ← val_sup v (c.C.neutral h) (c.C.neutral h'), ← val_inf v (c.C.neutral h) (c.C.neutral h')]
-  simp only [Spec.rk_eq]
+  simp only [Lin.Mor.rk_eq]
 
 open Classical in
 def constAt (v : L.Place) (X : L.Sub ι) : L.Sub ι := if h : ∃ K, c.C K ∧ val v X = val v K then h.choose else ⊥
@@ -39,7 +39,7 @@ theorem constAt_perm (g) : c.constAt v (perm g X) = perm g (c.constAt v X) := by
   by_cases h : ∃ K, c.C K ∧ val v X = val v K
   · obtain ⟨K, k, e⟩ := h
     rw [c.constAt_eq k e, c.constAt_eq (c.const_perm.2 k)]; simp only [val_perm, e]
-  · rw [constAt, constAt, dite_eq_right h, dite_eq_right, Lax.map_bot]
+  · rw [constAt, constAt, dite_eq_right h, dite_eq_right, Lin.Mor.map_bot]
     exact fun ⟨K, k, e⟩ => h ⟨perm g⁻¹ K, by simpa, by rw [val_perm, ← e, val_perm, perm_inv_perm]⟩
 
 abbrev Over (D : Class L) (G : Set (Perm Site)) : Class L := D.span fun p : G × Z => perm p.1.1 (c.A p.2)

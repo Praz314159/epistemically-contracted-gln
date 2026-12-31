@@ -94,7 +94,7 @@ theorem of_layer (i : Indep X Q) (i' : Indep X Q') (l : Q' < Q) (m : P (Q'.pow �
       (by simpa only [sub_self, mul_zero, add_zero] using (lim'.const_mul (Nat.card ι : ℝ)).add (lim.const_mul (rk X)))))
     (.of_forall fun j => P.sorted fun a _ => h.perm _ m)
   filter_upwards [eventually_gt_atTop 0] with j hj
-  simp only [Hom.map_sup, Hom.map_inf, Lax.map_pow, On.fixed oX (c.fix _), dist_eq_excess_add_excess]
+  simp only [Lin.Mor.map_sup, Lin.Mor.map_inf, Lin.Mor.map_pow, On.fixed oX (c.fix _), dist_eq_excess_add_excess]
   rw [← c.rk_sorted oQ, ← c.rk_sorted oQ', ← rk_pow]
   gcongr
   · grw [sorted_mono (Y := fun a => X ⊔ (Sited.perm (g a) Q').pow ι) fun _ _ => by order,
@@ -143,7 +143,7 @@ theorem exists_scale (hA : A.Countable) : ∃ F : ℝ → L.Sub Unit, IsScale F 
     fun l k => by simp [e, l, k]⟩
   obtain ⟨T, c, o⟩ := exists_on_of_continuous s.continuous
   obtain ⟨g, d⟩ := Site.exists_disjoint c hA
-  exact ⟨fun t => Sited.perm g (F t), ⟨fun _ _ l => Lax.mono _ (s.mono l), fun l k => by simp [s.rk_eq l k]⟩, fun t => h.perm g (sub (m t)),
+  exact ⟨fun t => Sited.perm g (F t), ⟨fun _ _ l => Lin.Mor.mono _ (s.mono l), fun l k => by simp [s.rk_eq l k]⟩, fun t => h.perm g (sub (m t)),
     _, c.image g, d, fun t => On.image (o t) g⟩
 
 theorem exists_rk (hA : A.Countable) (h0 : 0 ≤ t) (h1 : t ≤ 1) : ∃ Q : L.Sub Unit, P Q ∧ On Aᶜ Q ∧ rk Q = t :=

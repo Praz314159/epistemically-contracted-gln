@@ -92,15 +92,15 @@ theorem regular_off {I : Type*} {C : Constants L} {A : I → L.Sub Unit} (s : S.
       top := by simp
       inf {_ _ X Y} h h' := by
         obtain ⟨g, o, o'⟩ := two X Y
-        apply key g <;> rw [Hom.map_inf]
+        apply key g <;> rw [Lin.Mor.map_inf]
         exacts [Class.inf _ o o', P.inf (h g o) (h' g o')]
       map {_ _ _ _ f X} h := by
         obtain ⟨g, o⟩ := exists_on_compl s X
-        apply key g <;> rw [Hom.map_map]
+        apply key g <;> rw [Lin.Mor.map_map]
         exacts [Class.map _ o, P.map (h g o)]
       comap {_ _ _ _ f X} h := by
         obtain ⟨g, o⟩ := exists_on_compl s X
-        apply key g <;> rw [Hom.map_comap]
+        apply key g <;> rw [Lin.Mor.map_comap]
         exacts [Class.comap _ o, P.comap (h g o)] }
   suffices C.regular A ≤ Q by simpa using this h 1 (by simpa using o)
   refine C.regular_le (fun ι _ => IsSeqClosed.isClosed fun X Y m t => ?_) (fun ι _ X Y q h h' a => ?_)

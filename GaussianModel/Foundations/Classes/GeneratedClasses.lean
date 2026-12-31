@@ -1,4 +1,5 @@
-import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
+import Mathlib.Topology.Sequences
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.Class
@@ -134,7 +135,7 @@ theorem Closed.of_tendsto (c : P.Closed) {T : Type*} {l : Filter T} [l.NeBot] {Y
 theorem Closed.of_dist (c : P.Closed) (h : ∀ ε > 0, ∃ Y, P Y ∧ dist X Y < ε) : P X := c.closure_eq ▸ closure_iff.2 h
 theorem Closed.preimage [Ranked L'] (c : P.Closed) (φ : Emb L' L) : (P.preimage φ.toHom).Closed := fun ι _ => (c ι).preimage φ.continuous
 theorem Closed.image [Ranked L'] [Complete L] (c : P.Closed) (φ : Emb L L') : (P.image φ.toHom).Closed := fun ι _ =>
-  φ.isometry.isClosedEmbedding.isClosedMap _ (c ι)
+  (Isometry.of_dist_eq φ.dist_eq).isClosedEmbedding.isClosedMap _ (c ι)
 theorem closed_equalizer [Ranked L'] (φ ψ : Emb L L') : (equalizer φ.toHom ψ.toHom).Closed := fun _ _ => isClosed_eq φ.continuous ψ.continuous
 
 theorem closure_induction {p : L.Sub ι → Prop} (h : P.closure X) (closed : IsClosed {X | p X}) (mem : ∀ X, P X → p X) : p X :=

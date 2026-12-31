@@ -22,20 +22,20 @@ theorem length_pos : 0 < N.length := by rw [length, len_of_ge N.lt.le]; exact su
 
 theorem sat_raise_le (Y Z : N.lin.Sub ι) : sat (N.raise Y) ≤ sat (N.raise Z) := by
   refine (sat.mono (N.raise_le Y)).trans (le_trans ?_ (sat.mono (N.le_raise Z)))
-  rw [Lax.map_pow, Lax.map_pow]; exact fun x h => mem_pow.2 fun i => N.sat_le (mem_pow.1 h i)
+  rw [Lin.Mor.map_pow, Lin.Mor.map_pow]; exact fun x h => mem_pow.2 fun i => N.sat_le (mem_pow.1 h i)
 
 instance : Ranked N.lin :=
-  .of (fun {ι} _ Y => len (N.raise Y) (N.bot.pow ι) / N.length) (by simpa [length] using div_self N.length_pos.ne')
-    (fun {ι κ} _ _ f Y => by
+  ⟨fun {ι} _ Y => len (N.raise Y) (N.bot.pow ι) / N.length, by simpa [length] using div_self N.length_pos.ne',
+    fun {ι κ} _ _ f Y => by
       rw [← add_div, N.raise_map, len_sup_self, len_map, N.raise_inf, N.raise_comap, N.raise_bot, inf_comm _ (N.top.pow ι), ← inf_assoc,
-        inf_eq_left.2 (N.raise_le Y), add_comm, ← len_inf_eq, inf_eq_right.2 (pow_le_comap ..)])
-    (by
+        inf_eq_left.2 (N.raise_le Y), add_comm, ← len_inf_eq, inf_eq_right.2 (pow_le_comap ..)],
+    by
       intro ι _ Y Z h
       refine div_lt_div_of_pos_right ?_ N.length_pos
       rw [len_of_ge (N.le_raise _), len_of_ge (N.le_raise _)]
-      exact sub_lt_sub_left (height_lt (by simpa only [lt_iff_le_not_ge, N.raise_le_iff] using h) (N.sat_raise_le ..)) _)
+      exact sub_lt_sub_left (height_lt (by simpa only [lt_iff_le_not_ge, N.raise_le_iff] using h) (N.sat_raise_le ..)) _⟩
 
-theorem rk_len (Y : N.lin.Sub ι) : rk Y = len (N.raise Y) (N.bot.pow ι) / N.length := dite_eq_left ‹Finite ι›
+theorem rk_len (Y : N.lin.Sub ι) : rk Y = len (N.raise Y) (N.bot.pow ι) / N.length := rfl
 
 theorem raise_lax_of_le (h : A ≤ N.top.pow κ) : N.raise (N.lax A) = A ⊔ N.bot.pow κ := by rw [N.raise_lax, inf_eq_left.2 h]
 
@@ -48,7 +48,7 @@ theorem lax_map (f : Mat κ μ) (h : A ≤ N.top.pow κ) : N.lax (A.map f) = (N.
     sup_assoc, sup_of_le_right (map_le_iff.2 (pow_le_comap N.bot f))]
 
 theorem raise_left (Z : N.lin.Sub κ) : N.raise (Z.left ι) = (N.raise Z).left ι := by
-  conv_lhs => rw [← N.lax_raise Z, ← Lax.map_left]
+  conv_lhs => rw [← N.lax_raise Z, ← Lin.Mor.map_left]
   rw [N.raise_lax_of_le, sup_eq_left] <;> rw [← pow_left] <;> gcongr <;> simp
 
 def image (F : L.Sheaf ι) : N.lin.Sub ι := N.lax (N.top • F)
@@ -95,7 +95,7 @@ theorem mul_lax (a : N.Avoids F) (h : A ≤ N.top.pow κ) (p : Sheaf.Apart A F) 
     sup_of_le_right ((product_le_left (N.bot.pow κ) F).trans (pow_left _).le)]
 
 theorem top_mul : N.mul (⊤ : N.lin.Sub κ) F = (N.image F).right κ := by
-  rw [mul, N.raise_top, ← Sheaf.smul_top, smul_product, top_product, Sheaf.smul_right, Lax.map_right, image]
+  rw [mul, N.raise_top, ← Sheaf.smul_top, smul_product, top_product, Sheaf.smul_right, Lin.Mor.map_right, image]
 
 theorem mul_mono (a : N.Avoids F) (y : N.Off F Y) (h : Z ≤ Y) : N.mul Z F ≤ N.mul Y F :=
   N.lax.mono (product_mono_left (y a) (N.raise_le_iff.2 h))

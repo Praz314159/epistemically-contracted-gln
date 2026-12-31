@@ -27,10 +27,10 @@ theorem val_sup_iff : val v (X ⊔ X') = val v X ⊔ val v X' ↔ val v (X ⊓ X
   have := rk_sup_add_inf (val v X) (val v X')
   have := rk_sup_add_inf X X'
   refine ⟨fun h => eq_of_le_of_rk_le ((val v).inf_le ..) ?_, fun h => (eq_of_le_of_rk_le ((val v).sup_le ..) ?_).symm⟩ <;>
-    simp only [← h, Spec.rk_eq] at * <;> linarith
+    simp only [← h, Lin.Mor.rk_eq] at * <;> linarith
 
 theorem val_sup_pow (h : Indep X Q) : val v (X ⊔ Q.pow ι) = val v X ⊔ (val v Q).pow ι := by
-  rw [(val_sup_iff v).2 (by simpa using val_inf_pow v h), Lax.map_pow]
+  rw [(val_sup_iff v).2 (by simpa using val_inf_pow v h), Lin.Mor.map_pow]
 
 theorem val_left_sup_right (h : Indep X Y) : val v (X.left κ ⊔ Y.right ι) = (val v X).left κ ⊔ (val v Y).right ι := by
   rw [(val_sup_iff v).2 (by simpa [tens] using val_tens v h)]; simp
@@ -45,7 +45,7 @@ theorem val_inf (h : Neutral X) (h' : Neutral X') : val v (X ⊓ X') = val v X �
 
 theorem val_comap (h : Neutral Y) : val v (Y.comap f) = (val v Y).comap f := by
   refine eq_of_le_of_rk_le ((val v).comap_le ..) ?_
-  rw [Spec.rk_eq, rk_comap, rk_comap, ← (val v).map_top, ← val_map v f Neutral.top, exc, exc, ← val_sup v (Neutral.map Neutral.top) h]; simp
+  rw [Lin.Mor.rk_eq, rk_comap, rk_comap, ← (val v).map_top, ← val_map v f Neutral.top, exc, exc, ← val_sup v (Neutral.map Neutral.top) h]; simp
 
 theorem share_nonneg (F : L.Sheaf ι) (v) : 0 ≤ share F v := sub_nonneg.2 (rk_le_card _)
 theorem share_le_card (F : L.Sheaf ι) (v) : share F v ≤ Nat.card ι := by simp [share]

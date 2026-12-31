@@ -50,7 +50,7 @@ private theorem factor_limit (Λ : EquivariantLimit (hyperfilter ℕ) (fun _ => 
   refine ⟨{
     down := ⟨θ _, (t _ ⊤ Λ.to_top).unique (by simpa using Λ.to_top), (t _ ⊥ Λ.to_bot).unique (by simpa using Λ.to_bot), fun {_ _ _ _ g X Y} h => by
       have x := (r _ X).inf ((r _ Y).comap g); rw [inf_eq_left.2 h] at x
-      exact (t _ _ x).le ((s Y).comap g) fun n => f.down.le_comap inf_le_right⟩
+      exact (t _ _ x).le ((s Y).comap g) fun n => f.down.le_comap inf_le_right, trivial, trivial⟩
     down_induced X := (t _ _ (((r _ X).inf (q T)).sup (q B))).unique (by simpa only [f.down_induced] using s X)
     down_sup {ι} _ {X} Y h := by
       have x := (r _ X).inf (q T); rw [inf_eq_left.2 h] at x
@@ -59,10 +59,10 @@ private theorem factor_limit (Λ : EquivariantLimit (hyperfilter ℕ) (fun _ => 
       have x := (r _ X).sup (q B); rw [sup_eq_left.2 h] at x
       exact (t _ _ (x.comap g)).unique (by simpa only [f.down_comap g le_sup_right] using (t _ _ x).comap g)
     rk_down X := tendsto_nhds_unique (s X).tendsto_rk (by
-      simpa only [Emb.rk_eq, ← f.rk_down] using (((r _ X).inf (q T)).tendsto_excess₂ (q B)).div_const (rk T - rk B))
+      simpa only [Lin.Mor.rk_eq, ← f.rk_down] using (((r _ X).inf (q T)).tendsto_excess₂ (q B)).div_const (rk T - rk B))
     ht_down b := by
       obtain ⟨X, x⟩ := Λ.exists_best b
-      simpa only [Emb.rk_eq] using (t _ _ x.lim).ht_le_of_tendsto (.of_forall fun n => by simpa using f.ht_down (x.bdl n)) (x.tendsto_ht.div_const _)
+      simpa only [Lin.Mor.rk_eq] using (t _ _ x.lim).ht_le_of_tendsto (.of_forall fun n => by simpa using f.ht_down (x.bdl n)) (x.tendsto_ht.div_const _)
     down_off {ι} _ {X} o := by
       obtain ⟨A, l, a, o⟩ := On.exists_countable o
       obtain ⟨U, -, i, u⟩ := exists_infinite (c.union a)

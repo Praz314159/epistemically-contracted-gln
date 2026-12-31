@@ -33,7 +33,7 @@ theorem abs_height_inf_le {I : L.Sheaf Unit} (s : Sheaf.Apart I F) (i : Integrab
         have u' := sub_nonneg.2 (corank_le_tail F v a)
         have w := sub_nonneg.2 (tail_le_one I v a)
         have w' := sub_nonneg.2 (corank_le_tail I v a)
-        simp only [tail_inf_pow s, sheafCorank, Hom.map_inf, Lax.map_pow, rk_inf_pow s.symm.indep, χ, indicator_apply, Real.norm_eq_abs, abs_le, tail_top,
+        simp only [tail_inf_pow s, sheafCorank, Lin.Mor.map_inf, Lin.Mor.map_pow, rk_inf_pow s.symm.indep, χ, indicator_apply, Real.norm_eq_abs, abs_le, tail_top,
           Nat.card_unique, Nat.cast_one] at u' w' ⊢
         split_ifs <;> constructor <;> linarith [mul_nonneg u w, mul_nonneg u w', mul_nonneg u' w, mul_nonneg u' w']
     rwa [integral_sub z ((Integrable.fun_add y (j F)).const_mul _), integral_const_mul, integral_const_mul, integral_add y (j F),

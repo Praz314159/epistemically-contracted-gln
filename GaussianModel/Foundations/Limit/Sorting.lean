@@ -27,12 +27,12 @@ theorem le_of_sorting {f : L.Sub ι → ℝ} {K : ℝ} (s : S.Countable) (k : 0 
       have i := On.indep_compl (On.inr p) b'; have j := On.indep_compl (On.inr q) t'
       replace b' : On Sᶜ _ := On.mono b' (by simp); replace t' : On Sᶜ _ := On.mono t' (by simp)
       have x' := Invariant.bdl_perm g x
-      have u' := (perm g).mono u; have v' := (perm g).mono v; rw [Lax.map_pow] at u' v'
+      have u' := (perm g).mono u; have v' := (perm g).mono v; rw [Lin.Mor.map_pow] at u' v'
       have p := ih ((On _).sup b b') ((On _).sup t t') (sup_le_sup l ((perm g).mono l)) (Bdl.sup x x')
         (by rw [Lin.Sub.pow_sup]; exact sup_le_sup u u') (by rw [Lin.Sub.pow_sup]; exact sup_le_sup v v')
       have q := ih ((On _).inf b b') ((On _).inf t t') (inf_le_inf l ((perm g).mono l)) (Bdl.inf x x')
         (by rw [Lin.Sub.pow_inf]; exact inf_le_inf u u') (by rw [Lin.Sub.pow_inf]; exact inf_le_inf v v')
-      simp only [i.rk_sup, j.rk_sup, i.rk_inf, j.rk_inf, Emb.rk_eq] at p q
+      simp only [i.rk_sup, j.rk_sup, i.rk_inf, j.rk_inf, Lin.Mor.rk_eq] at p q
       have : 0 ≤ K * Nat.card ι * (1 - 2 * δ) ^ n * ((rk B * (1 - rk B) - δ) ^ 2 + (rk T * (1 - rk T) - δ) ^ 2) := by positivity
       rw [pow_succ]; generalize (1 - 2 * δ) ^ n = r at *
       linear_combination (p + q + sup _ _ x x' - inv g X e x) / 2 + this

@@ -74,15 +74,15 @@ theorem exists_stage {L : Lin} [World L] {R I : L.Sub Unit} {η ε Q c s D u Λ 
       grw [← hull_mono Λ0.le (le_mul_of_one_le_left Λ0.le N1) le_rfl, low]; gcongr; linarith
     le_hull_I j := by grw [same (by positivity), ← lowestRankIdeal]; gcongr; linarith }, fun A Y f y iY l k (ok : On Uᶜ _) => ?_⟩
   have oY {S} (o : On S (perm k A)) := on_perm.2 (y.sites (on_perm.1 o))
-  have fix : perm (g 0) (R ⊔ I) = R ⊔ perm (g 0) I := by rw [Hom.map_sup, On.fixed oR (copies.fix 0)]
+  have fix : perm (g 0) (R ⊔ I) = R ⊔ perm (g 0) I := by rw [Lin.Mor.map_sup, On.fixed oR (copies.fix 0)]
   have move : perm (k * f⁻¹ * (g 0)⁻¹) (perm (g 0) (perm f Y)) = perm k Y := by simp [perm_mul]
-  rw [← hull_perm NP (g 0), Hom.map_sup, ← hull_sup_perm NP (iY.perm (g 0)) (g := k * f⁻¹ * (g 0)⁻¹) (by
+  rw [← hull_perm NP (g 0), Lin.Mor.map_sup, ← hull_sup_perm NP (iY.perm (g 0)) (g := k * f⁻¹ * (g 0)⁻¹) (by
     rw [fix, move]; exact ⟨U, (On _).sup (On.mono oR SU) (On.mono (On.image oI _) (TU 0)), oY ok⟩), fix, move] at l
   obtain ⟨X, n, r, e⟩ := exists_minimiser (H := (1 - rk A + 2 * η) * (u * D)) NP
     (l.trans_lt (by rw [← mul_assoc]; gcongr; nlinarith only [η0, rk_nonneg A]))
   rw [Nat.card_unique, Nat.cast_one] at r
   refine ⟨perm k Y, X, (subbundle_perm_iff _).2 y.bdl, fun _ => oY, ?_, (ht_perm k y.bdl).trans_le y.ht_le, n, ?_, small (le_trans (drop ?_) ?_)⟩
-  · rw [Emb.dist_eq, dist_comm, dist_of_le y.le]; linarith [y.rk_le]
+  · rw [Lin.Mor.dist_eq, dist_comm, dist_of_le y.le]; linarith [y.rk_le]
   · dsimp only; linear_combination r + u * D * (ηε' + 6 * η0.le)
   · exact e.trans (by gcongr; simp)
   · gcongr; norm_num

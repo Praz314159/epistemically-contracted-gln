@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.Classes.DirectSums
-import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations

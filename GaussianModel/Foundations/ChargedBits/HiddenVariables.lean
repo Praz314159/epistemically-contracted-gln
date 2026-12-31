@@ -57,7 +57,7 @@ theorem deg_eq_degree (D) {X : L.Sub ι} (h : Bd X) : letI := toDegrees @dense; 
 abbrev toTensorDegreeStructure [Symmetric L] [Pure L]
     (pack : ∀ (ι : Type) [Finite ι] [Nonempty ι], ∃ Φ : L.Sub (ι ⊕ Unit), IsPacking Φ ∧ Bd Φ ∧ -dg (fun _ => 0) Φ = 0) : World L where
   rk_tens := Pure.rk_tens 𝒟
-  complete := Complete.complete
+  complete := inferInstance
   toDegrees := toDegrees @dense
   bdl_perm := bd_perm
   ht_perm g _ h := congr(-$(degreePerm g _ h))

@@ -1,4 +1,4 @@
-import GaussianModel.Foundations.LinearAlgebra.Lattice
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 namespace GaussianFoundations
 variable {α β γ σ : Type*} [Lattice α] [BoundedOrder α] [RankLattice α] [Lattice β] [BoundedOrder β] [RankLattice β]

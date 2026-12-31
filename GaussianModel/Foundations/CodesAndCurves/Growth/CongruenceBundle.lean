@@ -44,7 +44,7 @@ theorem mul_excess_saturation_le {a : ℝ} (p : 0 ≤ V) (hA : Bdl A) (h : Above
     (a + ddeg V) * exc (sat P) A ≤ ht A + len P (sheaf A ⊔ ideal V) := by
   have h1 := h (P ⊓ sheaf A) trivial bot_le inf_le_left
   have h2 := le_height (F := (P ⊔ sheaf A) ⊓ ideal V) p inf_le_right
-  simp only [Hom.map_inf, Hom.map_sup, sat_sheaf hA, sat_ideal, inf_top_eq, ← excess_eq_rank_sub_rank_inf₂] at h1 h2
+  simp only [Lin.Mor.map_inf, Lin.Mor.map_sup, sat_sheaf hA, sat_ideal, inf_top_eq, ← excess_eq_rank_sub_rank_inf₂] at h1 h2
   rw [show rk (sat P ⊔ A) = exc (sat P) A + rk A by simp [exc]] at h2
   rw [len, ← sup_assoc]
   linarith [height_sup_add_inf P (sheaf A), height_sup_add_inf (P ⊔ sheaf A) (ideal V), height_sheaf hA, height_ideal p, height_sup_ideal p hA]

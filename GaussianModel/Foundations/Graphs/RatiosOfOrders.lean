@@ -62,7 +62,7 @@ theorem exists_product {G G' : L.Sheaf κ} : Twin τ F F' → Twin τ G G' →
       Sheaf.Apart ((sheaf X).map f) (Sheaf.move g ((sheaf Y).map f')) ∧
       (sheaf (X.tens (perm g Y))).map (f.tens f') = (sheaf X).map f ⊠ Sheaf.move g ((sheaf Y).map f') := by
     have a := Lies.apart (lies_sheaf o) (lies_sheaf (On.image p g)) d
-    rw [Hom.map_map, move_sheaf, map_product_map _ _ a, sheaf_product a, sheaf_tens b (Invariant.bdl_perm g b')]
+    rw [Lin.Mor.map_map, move_sheaf, map_product_map _ _ a, sheaf_product a, sheaf_tens b (Invariant.bdl_perm g b')]
     exact ⟨by apart, rfl⟩
   have e1 := e (s.bdl h) (s.bdl h') o p
   have e2 := e (s.isBundleCondition h) (s.isBundleCondition h') o' p'
@@ -77,7 +77,7 @@ theorem corank_tail_map {f : Mat ι κ} {N : L.Sub ι} (n : Neutral N) (i : N �
   have h := tail_map_of_neutral f n l (by rw [← sheaf_ker, ← sheaf_inf n.1 (by in_class), i]; simp) v a
   have i' : sat F ⊓ ker f = ⊥ := le_bot_iff.1 (i ▸ inf_le_inf_right _ ((le_sheaf_iff n.1).1 l))
   have := rk_exact f (sat F)
-  simp only [sheafCorank, Hom.map_map, i', rk_bot] at h this; linarith
+  simp only [sheafCorank, Lin.Mor.map_map, i', rk_bot] at h this; linarith
 
 theorem tail_packed {Φ : L.Sub (ι ⊕ Unit)} (p : IsPacking Φ) (n : Neutral Φ) {S} (o : On S Φ) (hF : Lies Sᶜ F) (v a) :
     tail F v a = Nat.card ι * tail ((sheaf Φ ⊓ F.comap .fst).map .snd) v a := by
@@ -94,7 +94,7 @@ theorem tail_packed {Φ : L.Sub (ι ⊕ Unit)} (p : IsPacking Φ) (n : Neutral �
   have h3 := tail_sup_inf (lies_sheaf (show On S Q by rw [e]; in_class)) (Class.bot _) hF bot_le v a
   have h4 := tail_sheaf (⊥ : L.Sub ι) v a
   rw [map_inf_comap, ← sheaf_map _ n, q, sheaf_pow b, inf_comm _ F] at h1
-  simp only [sheaf_bot, sheafCorank, Lax.map_bot, rk_bot, sub_zero] at h4
+  simp only [sheaf_bot, sheafCorank, Lin.Mor.map_bot, rk_bot, sub_zero] at h4
   simp only [bot_sup_eq, tail_sheaf, sheafCorank, sat_sheaf b, h4, Nat.card_unique, Nat.cast_one] at h3 h2
   linear_combination (Nat.card ι : ℝ) * (h2 - h1 - h3) + (Nat.card ι - tail F v a) * r
 

@@ -1,5 +1,6 @@
+import Mathlib.Order.Sublattice
 import GaussianModel.Foundations.Cube.RankSpaces.DefinableLattices
-import GaussianModel.Foundations.LinearAlgebra.Lattice
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.Cube.Space

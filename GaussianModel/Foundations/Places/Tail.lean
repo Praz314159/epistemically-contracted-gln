@@ -106,9 +106,9 @@ theorem tail_map_of_neutral (f : Mat ι κ) {N : L.Sub ι} (hN : Neutral N) (h :
   refine tail_eq_of_bijective f (le_antisymm ((inf_le_inf_right _ hs).trans e.le) (le_inf (le_sheaf_sat F) (map_le_iff.1 le_rfl)))
     (le_sup_of_le_left ?_) v a
   have e' : sheaf (sat F) = sheaf N ⊓ (sheaf (sat (F.map f))).comap f := by
-    conv_lhs => rw [← e, Hom.map_inf, Hom.map_comap, sat_sheaf hN.1, sheaf_inf hN.1 (Bdl.comap (isBundle_sat _)), sheaf_comap _ (isBundle_sat _)]
+    conv_lhs => rw [← e, Lin.Mor.map_inf, Lin.Mor.map_comap, sat_sheaf hN.1, sheaf_inf hN.1 (Bdl.comap (isBundle_sat _)), sheaf_comap _ (isBundle_sat _)]
   rw [e', map_inf_comap, ← sheaf_map f hN]
-  exact le_inf (sheaf_mono (Bdl.map hN.1) (by rw [Hom.map_map]; exact Lin.Sub.map_mono f ((le_sheaf_iff hN.1).1 h))) le_rfl
+  exact le_inf (sheaf_mono (Bdl.map hN.1) (by rw [Lin.Mor.map_map]; exact Lin.Sub.map_mono f ((le_sheaf_iff hN.1).1 h))) le_rfl
 
 @[simp] theorem tail_reindex (e : ι ≃ κ) (F : L.Sheaf ι) : tail (F.reindex e) = tail F := by
   ext v a

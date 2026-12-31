@@ -74,8 +74,8 @@ theorem Family.abs_sub_le (𝒴 : c.Family) (m : MeasurableSet Ω) (b : Bornolog
     refine sum_le_sum fun i _ => le_trans ?_ (((val v).excess_spec_le ..).trans (land j k i))
     rw [val_sup_pow v (On.indep_compl (c.on_K _ _) (c.on_tr _ (𝒴.off j)))]
   · have h := fill j v _ M (c.on_tr u (𝒴.off j)) ((On _).inter fun _ => on _)
-    rw [← excess_reindex _ _ (.prodPUnit (Fin k)), ← Lax.map_reindex, show (M.left Unit).reindex (.prodPUnit (Fin k)) = M by ext; simp, Fibres.corank_eq_excess_top, c.rk_tr] at h
-    simp only [part, Spec.rk_eq, c.rk_tr, ← sum_mul, ← mul_sum]
+    rw [← excess_reindex _ _ (.prodPUnit (Fin k)), ← Lin.Mor.map_reindex, show (M.left Unit).reindex (.prodPUnit (Fin k)) = M by ext; simp, Fibres.corank_eq_excess_top, c.rk_tr] at h
+    simp only [part, Lin.Mor.rk_eq, c.rk_tr, ← sum_mul, ← mul_sum]
     refine le_trans ?_ h
     nlinarith [mul_le_mul_of_nonneg_left onto.le (rk_nonneg (𝒴.Y j)), rk_le_one (𝒴.Y j), exc_nonneg M N]
 
@@ -116,11 +116,11 @@ theorem chain (τ₀ : 0 < τ) (I : Finset c.Periodic) (diff : ∀ v ∈ I, ∀ 
   have step := exc_top_sup_le_chain_step (val v.place E) ((val v.place (c.K k (bar τ (domain v.period)))).left κ)
     ((val v.place (𝒴.sections u k)).left κ) ((val v.place (𝒴'.sections u k)).left κ)
   have drop := (val v.place).excess_spec_le ((𝒴.sections u k).left κ) (E ⊔ (𝒴'.sections u k).left κ)
-  rw [val_sup _ n (Neutral.left (c.C.neutral (𝒴'.const_sections u k))), Lax.map_left, Lax.map_left] at drop
+  rw [val_sup _ n (Neutral.left (c.C.neutral (𝒴'.const_sections u k))), Lin.Mor.map_left, Lin.Mor.map_left] at drop
   have add : exc ((𝒴.sections u k).left κ) E = exc ((𝒴.sections u k).left κ) (E ⊔ (𝒴'.sections u k).left κ) + exc ((𝒴'.sections u k).left κ) E := by
     simp only [exc, sup_comm E, ← sup_assoc, sup_eq_left.2 (left_mono (κ := κ) (le u k))]; ring
   have whole : exc ⊤ (val v.place (c.K k (bar τ (domain v.period)))) ≤ τ * Z.pos v.period := by
-    rw [Orbits.excess_top₂, Spec.rk_eq, c.rk_K (φ := bar _ _) (.const measurableSet_domain isBounded_domain τ₀.le), integral_bar measurableSet_domain,
+    rw [Orbits.excess_top₂, Lin.Mor.rk_eq, c.rk_K (φ := bar _ _) (.const measurableSet_domain isBounded_domain τ₀.le), integral_bar measurableSet_domain,
       volume_domain v.pos, sub_le_comm, Nat.card_fin]
     exact le_max_left ..
   have top := excess_left₂ (κ := κ) ⊤ (val v.place (c.K k (bar τ (domain v.period))))

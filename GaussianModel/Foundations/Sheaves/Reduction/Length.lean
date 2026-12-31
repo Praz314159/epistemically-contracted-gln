@@ -181,9 +181,9 @@ theorem sum_distAt_liouville {s : Finset β} {V : β → L.Div} (p : ∀ a ∈ s
 section
 variable {L : Lin} [Sited L] [Degrees L] [Invariant L] (g : Equiv.Perm Site) (V : L.Div) (X Y : L.Sub ι)
 
-@[simp] theorem lenAt_perm (f : Mat ι κ) : lenAt V f (perm g X) = lenAt V f X := by rw [lenAt, ← Hom.map_map, vol_perm, lenAt]
+@[simp] theorem lenAt_perm (f : Mat ι κ) : lenAt V f (perm g X) = lenAt V f X := by rw [lenAt, ← Lin.Mor.map_map, vol_perm, lenAt]
 @[simp] theorem distAt_perm : distAt V (perm g X) (perm g Y) = distAt V X Y := by
-  rw [distAt, ← Lax.map_prod, lenAt_perm, distAt, Emb.rk_eq, Emb.rk_eq]
+  rw [distAt, ← Lin.Mor.map_prod, lenAt_perm, distAt, Lin.Mor.rk_eq, Lin.Mor.rk_eq]
 
 end
 end GaussianFoundations

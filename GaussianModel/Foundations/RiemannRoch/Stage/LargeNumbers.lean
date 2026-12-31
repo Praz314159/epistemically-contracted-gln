@@ -64,7 +64,7 @@ theorem h1_power_le (h : ∀ X, Bdl X → Y ≤ X → m * (1 - rk Y) ≤ ht X + 
     | empty => simp [slopes_bot_top]
     | cons k d n ih =>
       rw [sup_cons, laplace_adds (adds_quot_quot (bg k) (q d).1 (Indep.finsetSup fun j m => i (ne_of_mem_of_not_mem m n)).symm), ih,
-        card_cons, pow_succ', ← slopes_perm (g k) y, Lax.map_top]
+        card_cons, pow_succ', ← slopes_perm (g k) y, Lin.Mor.map_top]
   · have := h1_le y (w := -τ) (C := (τ - m) * (1 - rk Y)) fun X x l _ => by simp; linarith [h X x l]
     simpa [h1_eq_integral y, slopes_univ y, neg_add_eq_sub] using this
 
@@ -81,7 +81,7 @@ theorem h0_power_le (h : ∀ X, Bdl X → X ≤ Y → m * rk Y ≤ ht X + τ * (
     | empty => simp [slopes_bot_top]
     | cons k d n ih =>
       rw [inf_cons, laplace_adds (adds_sub_sub (bg k) (q d).2 (Indep.finsetInf fun j m => i (ne_of_mem_of_not_mem m n)).symm), ih,
-        card_cons, pow_succ', ← slopes_perm (g k) y, Lax.map_bot]
+        card_cons, pow_succ', ← slopes_perm (g k) y, Lin.Mor.map_bot]
   · have := h0_le y (w := τ) (C := (τ - m) * rk Y) fun X x _ l => by simp; linarith [h X x l]
     simpa [h0_eq_integral y, slopes_univ y, add_comm] using this
 

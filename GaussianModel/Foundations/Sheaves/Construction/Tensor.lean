@@ -70,7 +70,7 @@ theorem val_tens_le (h : Indep p.X q.X) (h' : Indep p'.X q.X) : (p.tens q).val �
   have n' := sat_eq_bot.not.2 n
   rw [or_iff_left n, le_iff_len, le_iff_len (F := p.val), sat_val_tens h, sat_val_tens h', tens_le_iff_left (apart h).indep (apart h').indep n']
   refine and_congr_right fun s => ?_
-  rw [len, len, ← val_sup_tens, height_val_tens h', height_val_tens (p := p.sup p') ((GaussianFoundations.Apart _).prod h h'), val_sup, Hom.map_sup,
+  rw [len, len, ← val_sup_tens, height_val_tens h', height_val_tens (p := p.sup p') ((GaussianFoundations.Apart _).prod h h'), val_sup, Lin.Mor.map_sup,
     sup_eq_right.2 s, add_sub_add_right_eq_sub, ← mul_sub, mul_eq_zero, rk_eq_zero, or_iff_right n']
 
 theorem val_sheaf_tens {X : L.Sub ι} (b : Bdl X) (h : Indep X q.X) : (tens ⟨ι, fun _ => 0, X, 1, fun _ => le_rfl, b⟩ q).val = (sheaf X).tens q.val := by

@@ -9,7 +9,7 @@ variable {Γ : Rules} {ω : Approx Γ} {ι κ α : Type} [Finite ι] [Finite κ]
 def Tilt.moved (t : Tilt Γ.𝒟 ω.L α) (e : Site ↪ Site) : Tilt Γ.𝒟 ω.L α := { t with Z b := move e (t.Z b) }
 
 theorem Tilt.val_moved (e) {X : ω.L.Sub α} (h : Bd X) : (t.moved e).val (move e X) = t.val X := by
-  simp only [val, moved, subDegree_move _ _ h, ← Hom.map_inf, Emb.rk_eq]
+  simp only [val, moved, subDegree_move _ _ h, ← Lin.Mor.map_inf, Lin.Mor.rk_eq]
 
 theorem Tilt.Max.moved {s X} (h : t.Max s X) (e) : (t.moved e).Max s (move e X) := by
   obtain ⟨S, c, o⟩ := exists_on_family t.Z
@@ -17,12 +17,12 @@ theorem Tilt.Max.moved {s X} (h : t.Max s X) (e) : (t.moved e).Max s (move e X) 
   refine ⟨bd_move _ h.1, fun Y y => ?_⟩
   obtain ⟨Y, b, rfl⟩ : ∃ Z, Bd Z ∧ perm g Z = Y := ⟨_, bd_perm g⁻¹ y, by simp⟩
   rw [val_moved _ h.1]
-  simpa only [val, Tilt.moved, move_eq (o _) k, degreePerm _ _ b, ← Hom.map_inf, Emb.rk_eq] using h.2 Y b
+  simpa only [val, Tilt.moved, move_eq (o _) k, degreePerm _ _ b, ← Lin.Mor.map_inf, Lin.Mor.rk_eq] using h.2 Y b
 
 namespace Cut.J
 variable {c : Cut t} (j : c.J)
 
-def sub : Subquot ω.L α := ⟨move odd j.bot, move odd j.top, by simpa only [lt_iff_le_not_ge, Emb.le_iff, top, bot] using j.2⟩
+def sub : Subquot ω.L α := ⟨move odd j.bot, move odd j.top, by simpa only [lt_iff_le_not_ge, Lin.Mor.le_iff, top, bot] using j.2⟩
 
 @[simp] theorem size_sub : j.sub.size = j.wt := by simp [Subquot.size, sub, wt]
 theorem bd_top : Bd j.sub.top := bd_move _ j.max_top.1
@@ -33,11 +33,11 @@ theorem bd_bot : Bd j.sub.bot := bd_move _ j.max_bot.1
 theorem exists_perm (g) : ∃ π : Emb j.sub.lin j.sub.lin,
     ∀ {ι : Type} [Finite ι] (Y : j.sub.lin.Sub ι), j.sub.lift (π Y) = perm (spare g) (j.sub.lift Y) := by
   have {ι : Type} [Finite ι] (Y : j.sub.lin.Sub ι) : ∃ Z, j.sub.lift Z = perm (spare g) (j.sub.lift Y) :=
-    ⟨_, j.sub.lift_induce_of_le (by simpa only [Lax.map_right, perm_bot] using (perm (spare g)).mono (j.sub.le_lift Y))
-      (by simpa only [Lax.map_right, perm_top] using (perm (spare g)).mono (j.sub.lift_le Y))⟩
+    ⟨_, j.sub.lift_induce_of_le (by simpa only [Lin.Mor.map_right, perm_bot] using (perm (spare g)).mono (j.sub.le_lift Y))
+      (by simpa only [Lin.Mor.map_right, perm_top] using (perm (spare g)).mono (j.sub.lift_le Y))⟩
   choose F h using @this
-  refine ⟨⟨.mk' F (fun X Y => j.sub.lift_inj.1 ?_) (fun f X => j.sub.lift_inj.1 ?_) fun f X => j.sub.lift_inj.1 ?_,
-    fun X => (?_ : rk (F X) = _)⟩, h⟩
+  refine ⟨(Lin.Mor.mk' F (fun X Y => j.sub.lift_inj.1 ?_) (fun f X => j.sub.lift_inj.1 ?_) fun f X => j.sub.lift_inj.1 ?_).withRk
+    fun X => (?_ : rk (F X) = _), h⟩
   all_goals simp [h, Subquot.lift_map, Subquot.lift_comap, Subquot.rk_eq]
 
 instance : Sited j.sub.lin where
@@ -93,7 +93,7 @@ instance : Symmetric j.sub.lin where
   degreePerm g E Y h := by
     have e b : perm (spare g) (j.sub.lift Y) ⊓ ((t.moved odd).right E).Z b = perm (spare g) (j.sub.lift Y ⊓ ((t.moved odd).right E).Z b) := by
       simp [Tilt.right, Tilt.moved]
-    simp only [degree_eq_tilted_sub_div, lift_perm, Tilt.val, degreePerm _ _ (j.bd_iff.1 h), e, Emb.rk_eq]
+    simp only [degree_eq_tilted_sub_div, lift_perm, Tilt.val, degreePerm _ _ (j.bd_iff.1 h), e, Lin.Mor.rk_eq]
 
 theorem bd_induce {U : ω.L.Sub (ι × α)} (h : Bd U) : Bd (j.sub.induce U) := by
   have := j.bd_top; have := j.bd_bot
@@ -158,7 +158,7 @@ theorem sum_rk_down (X : ω.L.Sub ι) : ∑ j : c.J, j.wt * rk (j.down X) = Nat.
 theorem le_sum_induce (E : ι → Γ.𝒟.group) {U : ω.L.Sub (ι × α)} (h : Bd U) :
     ((t.moved odd).right E).val U ≤ ∑ j : c.J, j.wt * (dg E (j.sub.induce U) + j.μ * rk (j.sub.induce U)) := by
   have e := c.telescope fun P => ((t.moved odd).right E).val (U ⊓ (move odd P).right ι)
-  simp only [Lax.map_top, Lax.map_bot, right_top, right_bot, inf_top_eq, inf_bot_eq, Tilt.val_bot, sub_zero] at e
+  simp only [Lin.Mor.map_top, Lin.Mor.map_bot, right_top, right_bot, inf_top_eq, inf_bot_eq, Tilt.val_bot, sub_zero] at e
   refine e.ge.trans (Finset.sum_le_sum fun j _ => ?_)
   have := ((t.moved odd).right E).val_super (Bd.inf h (Bd.right j.bd_top)) (Bd.right j.bd_bot)
   rw [inf_assoc U, inf_eq_right.2 (j.sub.bot_le_top (ι := ι))] at this
@@ -171,7 +171,7 @@ theorem le_sum_down (E : ι → Γ.𝒟.group) {X : ω.L.Sub ι} (h : Bd X) : Na
   have a := c.le_sum_induce E (Bd.left (bd_move even h))
   have b : (t.moved odd).val ⊤ = t.val ⊤ := by simpa using t.val_moved odd Bd.top
   rw [Tilt.val_left _ _ (bd_move _ h), subDegree_move _ _ h, b] at a
-  simp only [Tilt.moved, Emb.rk_eq, ← J.down_apply] at a
+  simp only [Tilt.moved, Lin.Mor.rk_eq, ← J.down_apply] at a
   simp only [mul_sub, ← add_sub_assoc, ← mul_assoc _ _ (rk X), Finset.sum_sub_distrib, ← Finset.sum_mul, c.sum_μ]
   simp only [cov]; linarith
 

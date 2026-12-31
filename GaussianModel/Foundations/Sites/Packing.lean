@@ -31,10 +31,10 @@ protected theorem Class.unpack (P : Class L) (h : P Ψ) (hY : P Y) : P (unpack �
 protected theorem Class.packBase (P : Class L) (h : P Ψ) : P (packBase Ψ) := P.comap (P.map h)
 protected theorem Class.packAlong (P : Class L) (h : P Φ) : P (packAlong κ Φ) := P.inter fun _ => P.comap h
 
-@[simp] theorem Hom.map_pack (φ : Hom L L') : φ (pack Ψ X) = pack (φ Ψ) (φ X) := by simp [pack]
-@[simp] theorem Hom.map_unpack (φ : Hom L L') : φ (unpack Ψ Y) = unpack (φ Ψ) (φ Y) := by simp [unpack]
-@[simp] theorem Hom.map_packBase (φ : Hom L L') : φ (packBase Ψ) = packBase (φ Ψ) := by simp [packBase]
-@[simp] theorem Hom.map_packAlong (φ : Hom L L') : φ (packAlong κ Φ) = packAlong κ (φ Φ) := by simp [packAlong]
+@[simp] theorem Lin.Mor.map_pack {Q} (φ : Lin.Mor L L' Lin.IsHom Q) : φ (pack Ψ X) = pack (φ Ψ) (φ X) := by simp [pack]
+@[simp] theorem Lin.Mor.map_unpack {Q} (φ : Lin.Mor L L' Lin.IsHom Q) : φ (unpack Ψ Y) = unpack (φ Ψ) (φ Y) := by simp [unpack]
+@[simp] theorem Lin.Mor.map_packBase {Q} (φ : Lin.Mor L L' Lin.IsHom Q) : φ (packBase Ψ) = packBase (φ Ψ) := by simp [packBase]
+@[simp] theorem Lin.Mor.map_packAlong {Q} (φ : Lin.Mor L L' Lin.IsHom Q) : φ (packAlong κ Φ) = packAlong κ (φ Φ) := by simp [packAlong]
 
 @[fun_prop] theorem continuous_pack [Ranked L] : Continuous (pack Ψ) := (continuous_map _).comp (continuous_const.inf (continuous_comap _))
 @[fun_prop] theorem continuous_unpack [Ranked L] : Continuous (unpack Ψ) := (continuous_map _).comp (continuous_const.inf (continuous_comap _))

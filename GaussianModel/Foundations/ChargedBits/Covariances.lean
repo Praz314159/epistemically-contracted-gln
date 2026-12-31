@@ -10,7 +10,7 @@ theorem exists_emb [Ranked L] {I : Type} {l : Filter I} [l.NeBot] (π : I → Em
     (h : ∀ {ι : Type} [Finite ι] (X : L.Sub ι), ∃ Y, ∀ᶠ i in l, π i X = Y) :
     ∃ ψ : Emb L L, ∀ {ι : Type} [Finite ι] (X : L.Sub ι), ∀ᶠ i in l, π i X = ψ X := by
   choose F h using @h
-  refine ⟨⟨.mk' F (fun X Y => ?_) (fun f X => ?_) fun f X => ?_, fun X => ?_⟩, h⟩
+  refine ⟨(Lin.Mor.mk' F (fun X Y => ?_) (fun f X => ?_) fun f X => ?_).withRk fun X => ?_, h⟩
   · obtain ⟨i, a, b, c⟩ := ((h X).and ((h Y).and (h (X ⊓ Y)))).exists; simp [← a, ← b, ← c]
   · obtain ⟨i, a, b⟩ := ((h X).and (h (X.map f))).exists; simp [← a, ← b]
   · obtain ⟨i, a, b⟩ := ((h X).and (h (X.comap f))).exists; simp [← a, ← b]
@@ -72,7 +72,7 @@ def cov (X : L.Sub ι) (Z : L.Sub α) : ℝ := rk ((move even X).tens (move odd 
 
 theorem cov_eq_perm (o : On S (perm g X)) (o' : On Sᶜ (perm h Z)) : cov X Z = rk ((perm g X).tens (perm h Z)) - rk X * rk Z := by
   obtain ⟨e, H⟩ := exists_apart (L := L) S g h
-  rw [← (move e).rk_eq (tens _ _), cov, ← H.1 o, ← H.2 o']; simp only [tens, Hom.map_inf, Lax.map_left, Lax.map_right]
+  rw [← (move e).rk_eq (tens _ _), cov, ← H.1 o, ← H.2 o']; simp only [tens, Lin.Mor.map_inf, Lin.Mor.map_left, Lin.Mor.map_right]
 
 theorem cov_eq (o : On S X) (o' : On Sᶜ Z) : cov X Z = rk (X.tens Z) - rk X * rk Z := by
   simpa using cov_eq_perm (g := 1) (h := 1) (X := X) (Z := Z) (S := S) (by simpa) (by simpa)
@@ -80,7 +80,7 @@ theorem cov_eq (o : On S X) (o' : On Sᶜ Z) : cov X Z = rk (X.tens Z) - rk X * 
 @[simp] theorem cov_perm (g) (X : L.Sub ι) (Z : L.Sub α) : cov X (perm g Z) = cov X Z := by
   obtain ⟨S, c, o⟩ := exists_on (perm 1 X)
   obtain ⟨h, o'⟩ := exists_on_compl c (perm g Z)
-  rw [cov_eq_perm o o', cov_eq_perm o (perm_mul h g Z ▸ o'), perm_mul, Emb.rk_eq]
+  rw [cov_eq_perm o o', cov_eq_perm o (perm_mul h g Z ▸ o'), perm_mul, Lin.Mor.rk_eq]
 
 theorem cov_comm (X : L.Sub ι) (Z : L.Sub α) : cov X Z = cov Z X := by
   obtain ⟨S, c, o⟩ := exists_on (perm 1 X)
@@ -93,7 +93,7 @@ theorem cov_comm (X : L.Sub ι) (Z : L.Sub α) : cov X Z = cov Z X := by
 theorem cov_fibre (X : L.Sub ι) (f : Mat α κ) (Z Z') : cov X Z + cov X Z' ≤ cov X (Z ⊓ comap f Z') + cov X (Z.map f ⊔ Z') := by
   have a := tilt_fibre (left_le_comap (move even X) f) ((move odd Z).right ι) ((move odd Z').right ι)
   simp only [← right_comap, ← right_map, ← right_inf, ← right_sup, inf_comm (right ι _) (left _ _)] at a
-  simp only [cov, tens, Hom.map_inf, Hom.map_sup, Hom.map_map, Hom.map_comap]
+  simp only [cov, tens, Lin.Mor.map_inf, Lin.Mor.map_sup, Lin.Mor.map_map, Lin.Mor.map_comap]
   linear_combination a + rk X * rank_fibre f Z Z'
 
 theorem continuous_cov (X : L.Sub ι) : Continuous fun Z : L.Sub α => cov X Z := by unfold cov; fun_prop

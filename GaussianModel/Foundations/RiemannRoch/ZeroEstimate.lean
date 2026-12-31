@@ -142,21 +142,21 @@ theorem zero_estimate (q : IsSubbundlePair B Y) (oB : On Ω.Sᶜ B) (oY : On Ω.
     (v := k - x - (-x - a) / 2) (a := -k - (-x - a) / 4) b r' rB rY q (o 0) (o 1) (o 2) (fun n => (subbundle_perm_iff _).2 (Ω.isBundle_finset_inf ..))
     (fun n => On.compl (On.image (pI ..) _) ((new n).mono_left Set.subset_union_right))
     (fun n => On.compl (On.image (pI ..) _) ((new n).mono_left Set.subset_union_left))
-    (fun n => by simpa only [Lax.map_top] using (Ω.slopes_inf n _).perm (isSubbundlePair_top (Ω.isBundle_finset_inf ..)) (g n))
+    (fun n => by simpa only [Lin.Mor.map_top] using (Ω.slopes_inf n _).perm (isSubbundlePair_top (Ω.isBundle_finset_inf ..)) (g n))
     ((deg.eventually_le_const (lt_add_one _)).mono fun n e => by
       rw [ht_perm _ (Ω.isBundle_finset_inf ..), div_le_iff₀ (Ω.c_pos n)]
       grw [ht_finsetInf_le fun i _ => (Ω.P n).isBundle_I i, Finset.sum_le_card_nsmul _ _ _ fun i _ => (Ω.P n).ht_I i, nsmul_eq_mul]
       nlinarith [Ω.c_pos n])
     ((tendsto_h0_inf (v := k - x - (-x - a) / 2) deg (by linarith)).congr fun n => by
-      rw [← h0_perm (g n) (isSubbundlePair_bot (Ω.isBundle_finset_inf ..)), Lax.map_bot])
+      rw [← h0_perm (g n) (isSubbundlePair_bot (Ω.isBundle_finset_inf ..)), Lin.Mor.map_bot])
     (s.h0_eq q (by linarith)).le (by linarith)
   simp only [forall_and] at p
   obtain ⟨qG, oG, lG, sG, sG'⟩ := p
   have cX := (c₁.inf c₂).inf (Ω.const_cuts (Ω.seg k) ι)
   have vG := (((v₁.inf v₂).anti cX.neutral fun _ => inf_le_left).perm fB).mono (fun n => Ω.off_base (oG n)) fun n => by
-    rw [Hom.map_inf, Hom.map_sup, Lax.map_pow]; erw [fT 2 n, fT 1 n]; exact lG n
+    rw [Lin.Mor.map_inf, Lin.Mor.map_sup, Lin.Mor.map_pow]; erw [fT 2 n, fT 1 n]; exact lG n
   have vT := (((val_cuts (Ω.wide_seg k).le).pow ι).anti cX.neutral fun _ => inf_le_right).perm fB
-  simp only [Lax.map_pow, fI] at vT
+  simp only [Lin.Mor.map_pow, fI] at vT
   obtain ⟨X', v, near⟩ := vG.exists_near vT qG r.off oG sG sG' (by linarith)
   obtain ⟨X'', c', h', ge⟩ := (has_all.2 ⟨_, r, v⟩).const
   have max := c'.tendsto c k

@@ -2,7 +2,7 @@ import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Measure.Stieltjes
 import Mathlib.Topology.Algebra.Order.Field
 import GaussianModel.Foundations.Slopes.RankDegreeLattice
-import GaussianModel.Foundations.LinearAlgebra.Lattice
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.HarderNarasimhanLattice

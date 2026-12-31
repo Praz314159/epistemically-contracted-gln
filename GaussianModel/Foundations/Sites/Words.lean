@@ -12,10 +12,10 @@ protected theorem Class.sorted (P : Class L) {X : ℕ → L.Sub ι} (h : ∀ i <
 protected theorem Class.atLeast (P : Class L) {X : σ → L.Sub ι} (h : ∀ i ∈ s, P (X i)) : P (atLeast s X k) :=
   P.finsetSup fun _ m => P.finsetInf fun i l => h i ((mem_powersetCard.1 m).1 l)
 
-@[simp] protected theorem Hom.map_sorted (φ : Hom L L') (X : ℕ → L.Sub ι) : φ (sorted X j k) = sorted (fun i => φ (X i)) j k :=
+@[simp] protected theorem Lin.Mor.map_sorted {Q} (φ : Lin.Mor L L' Lin.IsHom Q) (X : ℕ → L.Sub ι) : φ (sorted X j k) = sorted (fun i => φ (X i)) j k :=
   map_sorted (φ ·) φ.map_top φ.map_bot φ.map_sup φ.map_inf ..
 
-@[simp] theorem Hom.map_atLeast (φ : Hom L L') (X : σ → L.Sub ι) : φ (atLeast s X k) = atLeast s (fun i => φ (X i)) k := by simp [atLeast]
+@[simp] theorem Lin.Mor.map_atLeast {Q} (φ : Lin.Mor L L' Lin.IsHom Q) (X : σ → L.Sub ι) : φ (atLeast s X k) = atLeast s (fun i => φ (X i)) k := by simp [atLeast]
 
 theorem pow_sorted (B : ℕ → L.Sub Unit) : (sorted B j k).pow ι = sorted (fun i => (B i).pow ι) j k :=
   map_sorted _ pow_top pow_bot Lin.Sub.pow_sup Lin.Sub.pow_inf ..

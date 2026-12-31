@@ -140,7 +140,7 @@ theorem bound (p : 0 ≤ a) (k : Bound D w a X' X (E.mass F * m + deg D ((E.lo F
 theorem slopesNear_iff (q : IsSubbundlePair X' X) : SlopesNear (L := E.Direct) D Y' Y a m ↔ SlopesNear D X' X a (E.mass F * m) := by
   refine ⟨fun s Z z l l' => ?_, fun s Z z l l' => le_of_forall_pos_le_add fun ε e => ?_⟩
   · obtain ⟨g, f, o⟩ := exists_perm_on (uncountable_dom F) ((On _).prod h'.mem h.mem) Z
-    rw [Lax.map_prod, Lin.Sub.prod_inj] at f
+    rw [Lin.Mor.map_prod, Lin.Sub.prod_inj] at f
     replace l := f.1.ge.trans ((perm g).mono l); replace l' := ((perm g).mono l').trans f.2.le
     have k : E.At F _ _ := ⟨o, h'.ge.trans l, l'.trans h.le, rfl⟩
     have := mul_le_mul_of_nonneg_left (s _ (k.bundle_iff_bundle.2 (by simpa)) ((h'.le_iff k).1 l) ((k.le_iff h).1 l')) (E.mass_pos F).le

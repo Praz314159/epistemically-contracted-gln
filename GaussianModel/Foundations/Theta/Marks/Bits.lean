@@ -106,9 +106,9 @@ theorem exists_bits (H : HasCharges L C) (s : Site) :
     by simp, ?_, fun {f g} A m => ?_, fun f g u => ?_, fun {κ} _ f g u => ?_⟩
   · refine (rk_strictMono (lt_top_iff_ne_top.2 fun h => ?_)).trans_eq (by simp)
     simp [h] at far; linarith
-  · rw [← add_sub_cancel g f, add, Emb.dist_eq]; exact (carry t (f - g) A m).trans (by gcongr; linarith)
+  · rw [← add_sub_cancel g f, add, Lin.Mor.dist_eq]; exact (carry t (f - g) A m).trans (by gcongr; linarith)
   · obtain ⟨σ, h⟩ := (u.comp res).exists_perm ((uniform_equiv (e.trans (.neg _))).comp (uniform_restrict Sum.inl_injective))
-    rw [add, Emb.dist_eq]; refine le_trans ?_ (cost_functional_comp_eq e _ σ 𝒞 a t).le
+    rw [add, Lin.Mor.dist_eq]; refine le_trans ?_ (cost_functional_comp_eq e _ σ 𝒞 a t).le
     simp only [h]; exact le_trans (by linarith) far
   obtain ⟨σ, η, hη, h⟩ := exists_split e 𝒞 inj n t (u.comp res)
   let q ξ := move 𝒞 (γ f * side σ) (𝒞.q ξ)

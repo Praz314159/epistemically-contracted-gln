@@ -78,7 +78,7 @@ protected theorem perm (h : Ω.Val X G) {g : ℕ → Equiv.Perm Site} (e : ∀ n
     Ω.Val (fun n => perm (g n) (X n)) fun n => perm (g n) (G n) :=
   h.value_of_excess_le (by simpa using h.neutral) (fun n => by
     simpa only [Set.image_compl_eq (g n).bijective, Site.image_of_fix (e n)] using On.image (h.off n) (g n)) fun n => by
-    rw [← (perm (g n)).excess_hom_eq (X n), Hom.map_sup, Lax.map_pow, On.fixed (Ω.P n).on_R (e n)]
+    rw [← (perm (g n)).excess_hom_eq (X n), Lin.Mor.map_sup, Lin.Mor.map_pow, On.fixed (Ω.P n).on_R (e n)]
 
 theorem finsetInf {X G : ∀ n, ℕ → (Ω.L n).Sub ι} {d : ℕ → Finset ℕ} (h : ∀ i : ℕ → ℕ, Ω.Val (fun n => X n (i n)) fun n => G n (i n))
     (l : ∀ᶠ n in 𝓤ₙ, (d n).card * Ω.D n ≤ 2 * Ω.s n) : Ω.Val (fun n => (d n).inf (X n)) fun n => (d n).inf (G n) := by

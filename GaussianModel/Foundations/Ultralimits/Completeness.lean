@@ -44,7 +44,8 @@ variable (Λ : UltraOn 𝒰 P K) {X : ∀ i, (L i).Sub ι}
 
 include Λ in
 theorem complete [Unbounded (𝒰 : Filter I)] (c : P.Closed 𝒰) : Complete K := by
-  refine ⟨Metric.complete_of_convergent_controlled_sequences (fun n => 1 / (n + 1)) (fun _ => by positivity) fun Y h => ?_⟩
+  intro ι _
+  refine Metric.complete_of_convergent_controlled_sequences (fun n => 1 / (n + 1)) (fun _ => by positivity) fun Y h => ?_
   choose X m e using fun n => Λ.surjective (Y n)
   obtain ⟨k, t, hk⟩ := exists_slow (l := 𝒰) (p := fun k i => ∀ n ≤ k, dist (X k i) (X n i) ≤ 1 / (n + 1)) fun k =>
     (Set.finite_Iic k).eventually_all.2 fun n l => (Λ.tendsto_dist (m k) (m n)).eventually_le_const (by rw [e, e]; exact h n k n l le_rfl)
@@ -83,7 +84,8 @@ def limSpec {J : Lin} [Ranked J] (φ : ∀ i, Spec J (L i)) (h : ∀ {ι : Type}
   map_top := by simp
   map_bot := by simp
   le_comap {_ _ _ _ f X Y} l := Λ.lim_comap f (h Y) ▸ Λ.lim_mono (h X) (P.comap (h Y)) (.of_forall fun i => (φ i).le_comap l)
-  rk_eq X := tendsto_nhds_unique (Λ.tendsto_rk (h X)) (by simp)
+  homProp := trivial
+  rkProp X := tendsto_nhds_unique (Λ.tendsto_rk (h X)) (by simp)
 
 @[simp] theorem limSpec_apply {J : Lin} [Ranked J] (φ : ∀ i, Spec J (L i)) (h) (X : J.Sub ι) : Λ.limSpec φ @h X = Λ.lim fun i => φ i X := rfl
 
@@ -96,7 +98,7 @@ theorem exists_spec (Λ' : UltraOn 𝒰 P' K') (φ : ∀ i, Spec (L i) (L' i))
       squeeze_zero (fun _ => dist_nonneg) (fun i => (φ i).dist_le ..) ((Λ.lim_eq_iff q p).1 e.symm)⟩
   choose F e using this
   replace e {ι : Type} [Finite ι] {X} (p : P X) := e ι _ X p rfl
-  refine ⟨⟨⟨F _, fun {ι} _ => by simpa using e (ι := ι) P.top, fun {ι} _ => by simpa using e (ι := ι) P.bot, ?_⟩, fun X => ?_⟩, e⟩
+  refine ⟨⟨F _, fun {ι} _ => by simpa using e (ι := ι) P.top, fun {ι} _ => by simpa using e (ι := ι) P.bot, ?_, trivial, fun X => ?_⟩, e⟩
   · intro ι κ _ _ f X Y l
     obtain ⟨X, p, rfl⟩ := Λ.surjective X; obtain ⟨Y, q, rfl⟩ := Λ.surjective Y
     have r := P.inf p (P.comap (f := f) q)
@@ -109,9 +111,9 @@ theorem exists_emb (Λ' : UltraOn 𝒰 P' K') (φ : ∀ i, Emb (L i) (L' i))
     (h : ∀ {ι : Type} [Finite ι] {X : ∀ i, (L i).Sub ι}, P X → P' fun i => φ i (X i)) :
     ∃ ψ : Emb K K', ∀ {ι : Type} [Finite ι] {X : ∀ i, (L i).Sub ι}, P X → ψ (Λ.lim X) = Λ'.lim fun i => φ i (X i) := by
   obtain ⟨ψ, e⟩ := Λ.exists_spec Λ' (fun i => (φ i).toSpec) h
-  refine ⟨⟨⟨ψ.toLax, fun f X => ?_, fun f X => ?_⟩, ψ.rk_eq⟩, e⟩ <;> obtain ⟨X, p, rfl⟩ := Λ.surjective X
-  · rw [← Λ.lim_map f p, e p, e (P.map p)]; simp [h p]
-  · rw [← Λ.lim_comap f p, e p, e (P.comap p)]; simp [h p]
+  refine ⟨⟨ψ.toFun, ψ.map_top, ψ.map_bot, ψ.le_comap, ⟨fun f X => ?_, fun f X => ?_⟩, ψ.rkProp⟩, e⟩ <;> obtain ⟨X, p, rfl⟩ := Λ.surjective X
+  · dsimp only; rw [← Λ.lim_map f p, e p, e (P.map p)]; simp [h p]
+  · dsimp only; rw [← Λ.lim_comap f p, e p, e (P.comap p)]; simp [h p]
 
 end UltraOn
 

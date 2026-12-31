@@ -113,7 +113,7 @@ theorem exists_lift {α : Sort*} (F : L.Sheaf ι) (f : L.Sheaf Unit → L.Sheaf 
   obtain ⟨g', r, s⟩ := exists_move_both (prod_apart.2 (a (lat Y' X'))) (g := g) (g' := 1) (by simp [prod_apart, p, q, b, c])
   have u := congrArg (comap .inl) r
   have v := congrArg (comap .inr) r
-  simp only [Lax.map_prod, prod_fst, prod_snd, p, q] at u v
+  simp only [Lin.Mor.map_prod, prod_fst, prod_snd, p, q] at u v
   exact (e g' _ _ (by simpa using s)).symm.trans (by rw [u, v])
 
 theorem move_prod_eq {g} (h : move g (F.prod G) = F.prod G) : move g F = F ∧ move g G = G :=

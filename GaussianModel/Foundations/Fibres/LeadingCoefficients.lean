@@ -19,7 +19,7 @@ theorem Letter.isBundle_subspace : Bdl X := by obtain ⟨z, rfl | ⟨y, rfl⟩�
 
 theorem Letter.far {x : c.Point} {v} (d : x.Dom X) (n : ¬x.Near v) : rk (c.A 1) + c.gap / 4 ≤ rk (val v (x (c.A 1)) ⊔ val v X) := by
   suffices rk X = rk (c.A 1) ∧ c.gap / 2 ≤ dist (val v X) (val v (x (c.A 1))) by
-    rw [rk_sup_eq_dist, Spec.rk_eq, Spec.rk_eq, x.emb.rk_eq (x.dom_code 1), dist_comm]; linarith
+    rw [rk_sup_eq_dist, Lin.Mor.rk_eq, Lin.Mor.rk_eq, x.emb.rk_eq (x.dom_code 1), dist_comm]; linarith
   obtain ⟨z, rfl | ⟨y, rfl⟩⟩ := h
   · exact ⟨c.rk_code z, not_lt.1 fun h => n ⟨_, _, h⟩⟩
   · rw [c.dist_val_const v (y.const _) (x.const _), ← x.map_const (y.const _), x.emb.dist_eq d (x.dom_code 1), x.emb.rk_eq d, dist_comm]
@@ -65,7 +65,7 @@ theorem words_full {τ : Sections c.C c.A} (d : ∀ p, Disjoint τ.sites (g p ''
       (near.mono fun v z n => ?_)).trans_eq' (by simp)
     refine (corank_wordSpan_le (k := K) cp.pairwise (fun p => on_val v (oa p)) (fun p => on_val v (ob p)) hB hj
       (add_nonneg (rk_nonneg _) (by linarith [c.gap_pos])) fun p => ?_).trans_eq' ?_
-    · simpa only [a, b, val_perm, ← Hom.map_sup, Emb.rk_eq] using (hX p).far (dX p) (mt z n)
+    · simpa only [a, b, val_perm, ← Lin.Mor.map_sup, Lin.Mor.rk_eq] using (hX p).far (dX p) (mt z n)
     rw [share, image_finsetSup v _ fun w => (f w).2.1, corank, wordSpan]
     congr 2; refine sup_congr rfl fun w m => ?_
     have i : Indep (w.1.inf a) (w.2.inf b) := .finsetInf fun p hp => .symm <| .finsetInf fun q hq =>

@@ -19,13 +19,13 @@ private theorem exact_aux (f : Mat ι κ) : rk (S.lift (Y ⊓ ker f)) + rk (S.li
   linarith [rk_exact (mat α f) (S.lift Y), rk_sup_add_inf ((S.lift Y).map (mat α f)) (S.bot.right κ)]
 
 instance : Ranked S.lin :=
-  .of (fun {ι} _ Y => (rk (S.lift Y) - Nat.card ι * rk S.bot) / S.size) (by simpa [size] using div_self S.size_pos.ne')
-    (fun f Y => by linear_combination S.exact_aux Y f / S.size)
-    (by
+  ⟨fun {ι} _ Y => (rk (S.lift Y) - Nat.card ι * rk S.bot) / S.size, by simpa [size] using div_self S.size_pos.ne',
+    fun f Y => by have := S.exact_aux Y f; rw [← add_div]; congr 1; linarith,
+    by
       intro ι _ Y Z h
-      exact div_lt_div_of_pos_right (sub_lt_sub_right (rk_strictMono (Subtype.coe_lt_coe.2 ((S.orderIso ι).strictMono h))) _) S.size_pos)
+      exact div_lt_div_of_pos_right (sub_lt_sub_right (rk_strictMono (Subtype.coe_lt_coe.2 ((S.orderIso ι).strictMono h))) _) S.size_pos⟩
 
-theorem rk_eq : rk Y = (rk (S.lift Y) - Nat.card ι * rk S.bot) / S.size := dite_eq_left ‹Finite ι›
+theorem rk_eq : rk Y = (rk (S.lift Y) - Nat.card ι * rk S.bot) / S.size := rfl
 
 theorem rk_lift : rk (S.lift Y) = S.size * rk Y + Nat.card ι * rk S.bot := by rw [S.rk_eq, mul_div_cancel₀ _ S.size_pos.ne']; ring
 theorem excess_subquotient_lift : exc (S.lift Y) (S.lift Z) = S.size * exc Y Z := by simp only [exc, ← lift_sup, rk_lift]; ring
@@ -49,9 +49,9 @@ theorem lipschitz_induce : LipschitzWith S.size⁻¹.toNNReal (S.induce (ι := �
 @[fun_prop] theorem continuous_lift : Continuous (S.lift (ι := ι)) := S.lipschitz_lift.continuous
 @[fun_prop] theorem continuous_induce : Continuous (S.induce (ι := ι)) := S.lipschitz_induce.continuous
 
-instance [Complete L] : Complete S.lin := ⟨Metric.complete_of_cauchySeq_tendsto fun Y h =>
+instance [Complete L] : Complete S.lin := fun {ι} _ => Metric.complete_of_cauchySeq_tendsto fun Y h =>
   let ⟨X, t⟩ := cauchySeq_tendsto_of_complete (S.lipschitz_lift.uniformContinuous.comp_cauchySeq h)
-  ⟨S.induce X, by simpa [Function.comp_def] using (S.continuous_induce.tendsto X).comp t⟩⟩
+  ⟨S.induce X, by simpa [Function.comp_def] using (S.continuous_induce.tendsto X).comp t⟩
 
 end
 

@@ -62,7 +62,7 @@ theorem mul_rk_map_red (p : 0 ≤ V) (f : Mat ι κ) (X : L.Sub ι) : ddeg V * r
   · rw [rk_map_red ⟨p, q⟩, mul_div_cancel₀ _ q.ne']
 
 theorem mul_distAt_eq (p : 0 ≤ V) (X X' : L.Sub ι) : ddeg V * distAt V X X' = ddeg V * dist (red V X) (red V X') := by
-  rw [mul_distAt _ _ p, ← mul_rk_map_red p, Lax.map_prod, ← Lin.Sub.sup_eq_map, rk_sup_eq_dist]; simp; ring
+  rw [mul_distAt _ _ p, ← mul_rk_map_red p, Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map, rk_sup_eq_dist]; simp; ring
 
 theorem mul_distAt_nonneg (p : 0 ≤ V) (X X' : L.Sub ι) : 0 ≤ ddeg V * distAt V X X' :=
   mul_distAt_eq p X X' ▸ mul_nonneg (divisor_degree_nonneg p) dist_nonneg
@@ -88,7 +88,7 @@ theorem red_sup (h : Neutral X) (h' : Neutral X') : red V (X ⊔ X') = red V X �
 
 theorem red_inf_comap (f : Mat ι κ) (h : Neutral X) (h' : Neutral Y) : red V (X ⊓ Y.comap f) = red V X ⊓ (red V Y).comap f := by
   refine eq_of_le_of_rk_le (inf_comap_le _) ?_
-  rw [Spec.rk_eq, Reduction.rk_inf_comap, Reduction.rk_inf_comap, ← red_map f h, exc, exc, ← red_sup (Neutral.map h) h']; simp
+  rw [Lin.Mor.rk_eq, Reduction.rk_inf_comap, Reduction.rk_inf_comap, ← red_map f h, exc, exc, ← red_sup (Neutral.map h) h']; simp
 
 theorem red_inf (h : Neutral X) (h' : Neutral X') : red V (X ⊓ X') = red V X ⊓ red V X' := by simpa using red_inf_comap 1 h h'
 theorem red_comap (f : Mat ι κ) (h : Neutral Y) : red V (Y.comap f) = (red V Y).comap f := by simpa using red_inf_comap f Neutral.top h
@@ -127,16 +127,16 @@ theorem rk_inf_pow_red {Z : (Red V).Sub ι} (h : RedOn V S Z) (h' : On Sᶜ Q) :
 theorem red_tens (h : Indep X Y) : red V (X.tens Y) = (red V X).tens (red V Y) := by
   refine eq_of_le_of_rk_le (by simpa [tens] using (red V).inf_le (X.left κ) (Y.right ι)) ?_
   have ⟨_, a, b⟩ := h
-  rw [rk_tens_red (On.redOn a) b, Spec.rk_eq, Spec.rk_eq, rk_tens h]
+  rw [rk_tens_red (On.redOn a) b, Lin.Mor.rk_eq, Lin.Mor.rk_eq, rk_tens h]
 
 theorem red_inf_pow (h : Indep X Q) : red V (X ⊓ Q.pow ι) = red V X ⊓ (red V Q).pow ι := by
-  rw [← tens_unit, ← tens_unit, Lax.map_reindex, red_tens h]
+  rw [← tens_unit, ← tens_unit, Lin.Mor.map_reindex, red_tens h]
 
 theorem distAt_tens_left (p : PosDiv V) (h : Indep X Y) (h' : Indep X' Y) : distAt V (X.tens Y) (X'.tens Y) = distAt V X X' * rk Y := by
   have ⟨S, a, b⟩ : Indep (X.prod X') Y := by indep
   have := rk_tens_red ((RedOn V S).inf (On.redOn ((On S).map (f := .fst) a)) (On.redOn ((On S).map (f := .snd) a))) b
   rw [map_fst_prod, map_snd_prod, ← inf_idem (red V Y), tens_inf, ← red_tens h, ← red_tens h', rk_inf_eq_dist, rk_inf_eq_dist] at this
-  simp only [Spec.rk_eq, rk_tens h, rk_tens h', ← distAt_eq p] at this; linarith
+  simp only [Lin.Mor.rk_eq, rk_tens h, rk_tens h', ← distAt_eq p] at this; linarith
 
 theorem distAt_tens_right (p : PosDiv V) (h : Indep X Y) (h' : Indep X Y') : distAt V (X.tens Y) (X.tens Y') = rk X * distAt V Y Y' := by
   rw [← tens_comm Y, ← tens_comm Y', distAt_reindex p, distAt_tens_left p h.symm h'.symm, mul_comm]

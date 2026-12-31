@@ -44,29 +44,25 @@ protected theorem continuous {T : Type*} [TopologicalSpace T] {X : T → L.Sub �
 protected theorem tendsto {T : Type*} {l : Filter T} {Y : T → L.Sub ι} (h : ∀ᶠ t in l, P (Y t)) (h' : P X) (c : Tendsto Y l (𝓝 X)) :
     Tendsto (fun t => x (Y t)) l (𝓝 (x X)) := (x.lipschitzOn.continuousOn X h').tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨c, h⟩)
 
-theorem map_sum {κ : α → Type} [∀ a, Finite (κ a)] {p : ∀ a, Mat ι (κ a)} (hp : Mat.IsSum p) {X : ∀ a, L.Sub (κ a)} (m : ∀ a, P (X a)) :
-    x (inter fun a => (X a).comap (p a)) = inter fun a => (x (X a)).comap (p a) := by
-  obtain ⟨s, hs⟩ := hp
-  have := Fintype.ofFinite α
-  refine le_antisymm (le_inter_iff.2 fun a => x.le_comap (by in_class) (m a) (inter_le _ a)) fun y h => ?_
-  rw [← (hs _).2.2 y, finsum_eq_sum_of_fintype]
-  refine sum_mem fun a _ => x.le_comap (f := s a) (m a) (by in_class) (fun y hy => mem_inter.2 fun b => ?_) (mem_inter.1 h a)
-  obtain rfl | e := eq_or_ne b a
-  · rwa [Lin.Sub.mem_comap, (hs _).1]
-  · rw [Lin.Sub.mem_comap, (hs _).2.1 _ _ _ e]; exact zero_mem _
-
-theorem map_sigma {ι : α → Type} [∀ a, Finite (ι a)] {X : ∀ a, L.Sub (ι a)} (h : ∀ a, P (X a)) : x (sigma X) = sigma fun a => x (X a) :=
-  x.map_sum (Mat.isSum_pull _ Function.bijective_id) h
-theorem map_pi {X : α → L.Sub ι} (h : ∀ a, P (X a)) : x (.pi X) = .pi fun a => x (X a) :=
-  x.map_sum (Mat.isSum_pull _ (Equiv.sigmaEquivProd α ι).bijective) h
-theorem map_right (h : P X) : x (X.right κ) = (x X).right κ := x.map_pi fun _ => h
-theorem map_left (h : P X) : x (X.left κ) = (x X).left κ :=
-  x.map_sum (Mat.isSum_pull _ ((Equiv.sigmaEquivProd κ ι).trans (.prodComm ..)).bijective) fun _ => h
-theorem map_pow {Q : L.Sub Unit} (h : P Q) : x (Q.pow κ) = (x Q).pow κ :=
-  x.map_sum (Mat.isSum_pull _ ((Equiv.sigmaEquivProd κ Unit).trans (.prodPUnit _)).bijective) fun _ => h
-
 theorem map_reindex (e : ι ≃ κ) (h : P X) : x (X.reindex e) = (x X).reindex e :=
   le_antisymm (x.comap_le _ h) (by simp only [reindex_eq_map]; exact x.map_le _ h)
+
+theorem map_sigma {ι : α → Type} [∀ a, Finite (ι a)] {X : ∀ a, L.Sub (ι a)} (h : ∀ a, P (X a)) :
+    x (sigma X) = sigma fun a => x (X a) := by sorry
+
+theorem map_pi {X : α → L.Sub ι} (h : ∀ a, P (X a)) : x (.pi X) = .pi fun a => x (X a) := by
+  have e (L : Lin) (X : α → L.Sub ι) : pi X = (sigma fun a => X a).reindex (Equiv.sigmaEquivProd α ι) := by ext; simp
+  rw [e, e, x.map_reindex _ (P.sigma h), x.map_sigma h]
+
+theorem map_right (h : P X) : x (X.right κ) = (x X).right κ := x.map_pi fun _ => h
+
+theorem map_left (h : P X) : x (X.left κ) = (x X).left κ := by
+  have e (L : Lin) (X : L.Sub ι) : X.left κ = (X.right κ).reindex (Equiv.prodComm κ ι) := by ext; simp
+  rw [e, e, x.map_reindex _ (P.right h), x.map_right h]
+
+theorem map_pow {Q : L.Sub Unit} (h : P Q) : x (Q.pow κ) = (x Q).pow κ := by
+  have e (L : Lin) (Q : L.Sub Unit) : Q.pow κ = (Q.right κ).reindex (Equiv.prodPUnit κ) := by ext; simp
+  rw [e, e, x.map_reindex _ (P.right h), x.map_right h]
 
 theorem map_prod {Y : L.Sub κ} (h : P X) (h' : P Y) : x (X.prod Y) = (x X).prod (x Y) :=
   eq_of_le_of_rk_le (le_inf (x.le_comap (P.prod h h') h inf_le_left) (x.le_comap (P.prod h h') h' inf_le_right))

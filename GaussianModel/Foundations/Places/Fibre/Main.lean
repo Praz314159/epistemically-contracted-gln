@@ -32,7 +32,7 @@ theorem nonempty_fresh (T : Thin L) : Nonempty T.Fresh := by
   · filter_upwards [t.snd.fst.eventually (c.and (eventually_lies F))] with n ⟨c, l⟩
     exact ⟨.symm ⟨_, l, (h n c).1⟩, .symm ⟨_, l, (h n c).2⟩⟩
   · filter_upwards [t.fst.eventually (T.uniform F p)] with n u X Y
-    rw [← move_move_inv (g n) X, ← move_move_inv (g n) Y, ← mul_inv_cancel_left (g n) k, move_mul (g n), ← move_smul, ← Lax.map_pow]
+    rw [← move_move_inv (g n) X, ← move_move_inv (g n) Y, ← mul_inv_cancel_left (g n) k, move_mul (g n), ← move_smul, ← Lin.Mor.map_pow]
     simpa only [Slice.length, move_le_move, apart_move, len_move, id] using u ((g n)⁻¹ * k) (move (g n)⁻¹ X) (move (g n)⁻¹ Y)
 
 namespace Fresh
@@ -52,6 +52,8 @@ def image : Lax (Core.lin L) R.lin where
   le_comap l := by
     rw [← map_le_iff] at l ⊢
     rw [← lim_image_map]; exact R.Λ.lim_mono ((R.avoids _).mono fun _ a => Slice.image_mono a l)
+  homProp := trivial
+  rkProp := trivial
 
 theorem image_apply (F : L.Sheaf ι) : R.image F = R.Λ.lim fun n => (R.N n).image F := rfl
 

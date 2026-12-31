@@ -28,7 +28,7 @@ theorem move_mul (g h : Perm Site) (F : L.Sheaf ι) : move (g * h) F = move g (m
   simp only [deg, Invariant.vol_perm, Invariant.ht_perm, p.bdl, p.bundle_presentation_subspace]
 
 @[simp] theorem len_move (g : Perm Site) (F F' : L.Sheaf ι) : len (move g F) (move g F') = len F F' := by
-  simp only [len, ← Hom.map_sup, height_move]
+  simp only [len, ← Lin.Mor.map_sup, height_move]
 
 namespace Lies
 

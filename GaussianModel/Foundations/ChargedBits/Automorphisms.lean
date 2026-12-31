@@ -37,9 +37,9 @@ theorem exists_emb : ∃ π : Emb L L, ∀ {ι : Type} [Finite ι] (X : L.Sub ι
   have sur {ι : Type} : Function.Surjective fun (x : ι → L.M) i => u.equiv (x i) := u.equiv.surjective.comp_left
   have nat {ι κ : Type} (f : Mat ι κ) (x : ι → L.M) : f.app (fun i => u.equiv (x i)) = fun k => u.equiv (f.app x k) :=
     funext (f.app_natural u.equiv.toAddMonoidHom x)
-  refine ⟨⟨.mk' (act G) (fun X Y => Lin.Sub.ext (sur.forall.2 (by simp [mem])))
+  refine ⟨(Lin.Mor.mk' (act G) (fun X Y => Lin.Sub.ext (sur.forall.2 (by simp [mem])))
     (fun f X => Lin.Sub.ext (sur.forall.2 fun y => by rw [mem, mem_map (X := act G X), sur.exists]; simp [mem, nat, funext_iff]))
-    fun f X => Lin.Sub.ext (sur.forall.2 (by simp [mem, nat])), fun X => ?_⟩, fun {ι} _ X => ⟨mem X, fun C c h => ?_, fun D h => ?_⟩⟩
+    fun f X => Lin.Sub.ext (sur.forall.2 (by simp [mem, nat]))).withRk fun X => ?_, fun {ι} _ X => ⟨mem X, fun C c h => ?_, fun D h => ?_⟩⟩
   · refine (rk_map_eq (g.inj_left u.equiv.injective _)).trans ?_
     rw [← rk_map_eq (g.inj_left u.equiv.injective (.inl ())), map_inf_comap, g.map_left, top_inf_eq]
   · exact C.map (C.inf (C.left (g.of_ends c)) (C.comap h))

@@ -39,7 +39,7 @@ variable (C : Copies S T g) (o : On S V)
 include C o
 
 theorem le_copies (l : k ≤ m) (X : L.Sub ι) : sheaf V ⊔ (copies g I m k).pow ι ≤ copies g (sheaf V ⊔ I.pow ι ⊔ sheaf X) m k := by
-  simp only [copies, pow_sorted, Hom.map_sup, move_sheaf, On.fixed o (C.fix _), Lax.map_pow]
+  simp only [copies, pow_sorted, Lin.Mor.map_sup, move_sheaf, On.fixed o (C.fix _), Lin.Mor.map_pow]
   exact sup_le (le_sorted (fun _ _ => le_sup_of_le_left le_sup_left) l) (sorted_mono (fun _ _ => le_sup_of_le_left le_sup_right) k)
 
 theorem slack_nonneg (hJ : Integrable J) (l : k ≤ m) (X) : 0 ≤ slack J g I V X m k := sub_nonneg.2 (lenMod_mono hJ (le_copies C o l X))
@@ -57,7 +57,7 @@ theorem sum_slack_le (h0 : 0 ≤ᵐ[volume] J) {X N : L.Sub ι} (bX : Bdl X) (bN
     ∑ k ∈ range m, slack J g I V X m (k + 1) ≤ m * (exc X N * ∫ v, J v) := by
   have one := lenMod_sup_sub_le hJ l (sheaf X)
   have e := lenMod_sup_pow hJ h0 b (apart_copies C o lies 1 1)
-  rw [show copies g I 1 1 = move (g 0) I by simp [sorted_succ], ← On.fixed o (C.fix 0), ← move_sheaf, ← Lax.map_pow, ← Hom.map_sup,
+  rw [show copies g I 1 1 = move (g 0) I by simp [sorted_succ], ← On.fixed o (C.fix 0), ← move_sheaf, ← Lin.Mor.map_pow, ← Lin.Mor.map_sup,
     lenMod_move, lenMod_move, On.fixed o (C.fix 0)] at e
   simp only [slack, sum_sub_distrib, lenMod_sup_pow hJ h0 b (apart_copies C o lies ..), sum_add_distrib, ← mul_sum _ _ (exc ⊤ V),
     sum_lenMod_copies hJ (separate_copies C lies m), copies]
@@ -76,7 +76,7 @@ theorem le_slack (hJ' : Integrable J') (h0 : 0 ≤ᵐ[volume] J') (l : J' ≤ J)
     rw [sub_le_sub_iff, add_comm, ← sub_le_sub_iff, lenTo_sub _ v p (l v), lenTo_sub _ v p (l v)]
     exact integral_mono (integrableOn_sub_tail ..) (integrableOn_sub_tail ..) fun a => sub_le_sub_left (tail_anti le v a) _
   rw [slack, lenMod_sup_pow hJ' h0 b (apart_copies C o lies ..)] at this
-  have mono : copies g (sheaf X ⊔ I.pow ι) m k ≤ copies g (sheaf V ⊔ I.pow ι ⊔ sheaf X) m k := sorted_mono (fun _ _ => Lax.mono _ (by order)) k
+  have mono : copies g (sheaf X ⊔ I.pow ι) m k ≤ copies g (sheaf V ⊔ I.pow ι ⊔ sheaf X) m k := sorted_mono (fun _ _ => Lin.Mor.mono _ (by order)) k
   linarith [lenMod_mono hJ' (sup_le mono (le_sup_left.trans le))]
 
 end GaussianFoundations.Boxes

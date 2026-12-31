@@ -63,9 +63,9 @@ theorem map (f : Mat ι κ) {r} (e : ∀ z, rk ((B z).map f) = r) : Lipschitz d 
   refine l.step (fun z => Bdl.map (l.bdl z)) (fun z => ht_map_le f (l.bdl z)) fun {V} v z' z ε s => ?_
   have b := l.bdl z
   have : exc (red V ((B z).map f)) ((red V (B z)).map f) ≤ ε := by
-    rw [excess_of_ge₂ ((red V).map_le ..), Spec.rk_eq, ← mul_le_mul_iff_right₀ v.pos, mul_sub, mul_rk_map_red v.nonneg]
+    rw [excess_of_ge₂ ((red V).map_le ..), Lin.Mor.rk_eq, ← mul_le_mul_iff_right₀ v.pos, mul_sub, mul_rk_map_red v.nonneg]
     linarith [lenAt_liouville f V b, ht_nonneg (X := B z ⊓ ker f) (by in_class), ht_nonneg (Bdl.map (f := f) b)]
-  rw [dist_comm, dist_comm (red V (B z')), dist_eq_two_mul_excess, Spec.rk_eq, Spec.rk_eq, e, e]
+  rw [dist_comm, dist_comm (red V (B z')), dist_eq_two_mul_excess, Lin.Mor.rk_eq, Lin.Mor.rk_eq, e, e]
   linarith [excess_triangle₄ (red V ((B z).map f)) ((red V (B z)).map f) (red V ((B z').map f)),
     (excess_mono₃ le_rfl ((red V).map_le (B z') f)).trans ((excess_map_le₃ f (red V (B z)) _).trans (excess_le_dist₂ ..))]
 
@@ -73,10 +73,10 @@ theorem comap (f : Mat κ ι) {r} (e : ∀ z, rk ((B z).comap f) = r) : Lipschit
   refine l.step (fun z => Bdl.comap (l.bdl z)) (fun z => ht_comap_le f (l.bdl z)) fun {V} v z' z ε s => ?_
   have n : Neutral (Lin.Sub.map f ⊤ : L.Sub ι) := by in_class
   have : exc ((red V (B z)).comap f) (red V ((B z).comap f)) ≤ ε := by
-    rw [excess_of_ge₂ ((red V).comap_le ..), Spec.rk_eq, rk_comap, rk_comap, ← (red V).map_top, ← red_map f Neutral.top, excess_eq_rank_sub_rank_inf₂, excess_eq_rank_sub_rank_inf₂,
-      rk_inf_red v, Spec.rk_eq, ← mul_le_mul_iff_right₀ v.pos]
+    rw [excess_of_ge₂ ((red V).comap_le ..), Lin.Mor.rk_eq, rk_comap, rk_comap, ← (red V).map_top, ← red_map f Neutral.top, excess_eq_rank_sub_rank_inf₂, excess_eq_rank_sub_rank_inf₂,
+      rk_inf_red v, Lin.Mor.rk_eq, ← mul_le_mul_iff_right₀ v.pos]
     linarith [distAt_liouville v.nonneg n.1 (l.bdl z), n.2]
-  rw [dist_eq_two_mul_excess, Spec.rk_eq, Spec.rk_eq, e, e]
+  rw [dist_eq_two_mul_excess, Lin.Mor.rk_eq, Lin.Mor.rk_eq, e, e]
   linarith [excess_triangle₄ (red V ((B z').comap f)) ((red V (B z)).comap f) (red V ((B z).comap f)),
     (excess_mono₃ ((red V).comap_le (B z') f) le_rfl).trans ((excess_comap_le₄ f _ (red V (B z))).trans (excess_le_dist₂ ..))]
 

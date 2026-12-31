@@ -59,15 +59,15 @@ theorem Point.Pure.rk_map_near {c : Curve L Z} [MovingDivisors c] {y : c.Point} 
     exact ⟨sub_le_iff_le_add.2 h', h⟩
   have d {D} (m : D ∈ 𝒟) : y.Dom (D.K k) := (good 1 D m).dom k
   have ex {ι : Type} [Finite ι] {X Y : L.Sub ι} (h : Neutral X) (h' : Neutral Y) : exc (val v X) (val v Y) = exc X Y := by
-    simp only [exc, ← val_sup v h h', Spec.rk_eq]
+    simp only [exc, ← val_sup v h h', Lin.Mor.rk_eq]
   have le : V D (u * s) ≤ V D' (u * s) := y.emb.mono (y.dom_tr _ (d m)) (y.dom_tr _ (d m')) ((c.tr _).mono (D.alg_K k) (D'.alg_K k) (Div.K_anti l k))
   have r : rk (val v (V D' (u * s))) - rk (val v (V D (u * s))) = D.mass - D'.mass := by
     simp [V, d m, d m', Div.rk_K, hk, (Div.mass_mono l).trans hk]
   have := nV D (u * s); have := nV D' (u * s); have := D.alg_K k; have := D'.alg_K k
   have := excess_map_layer (M := val v (N ⊓ (V D' (u * s)).left ι)) (δ := 2 * δ)
     (on_val v (y.on (c.on_tr (u * s) (D.on_K k)))) (on_val v (y.on (c.on_tr (u * s) (D'.on_K k)))) (on_val v (c.on_tr u o))
-    ((val v).mono le) (by rw [← Lax.map_left]; exact (val v).mono inf_le_right) δ0.le ?_ ?_ f
-  · rw [r, ← val_map v _ (X := N ⊓ _) (by in_class), ← Lax.map_left, ex (by in_class) (Neutral.left (nV ..))] at this; linarith
+    ((val v).mono le) (by rw [← Lin.Mor.map_left]; exact (val v).mono inf_le_right) δ0.le ?_ ?_ f
+  · rw [r, ← val_map v _ (X := N ⊓ _) (by in_class), ← Lin.Mor.map_left, ex (by in_class) (Neutral.left (nV ..))] at this; linarith
   ·
     have h3 : exc (N ⊓ (c.tr u (D'.K k)).left ι) ((c.tr u (D.K k)).left ι ⊔ (c.tr u Y).right _) ≤ δ := by
       refine le_of_eq_of_le (.trans ?_ ((c.tr u).exc_apply_apply (X := N ⊓ (D'.K k).left ι) (Y := (D.K k).left ι ⊔ Y.right _) (by in_class) (by in_class))) thin
@@ -75,17 +75,17 @@ theorem Point.Pure.rk_map_near {c : Curve L Z} [MovingDivisors c] {y : c.Point} 
     have h4 := ((val v).excess_spec_le _ _).trans h3
     rw [val_left_sup_right v ⟨_, c.on_tr u (D.on_K k), c.on_tr u o⟩, p.val_tr u (d m)] at h4
     have h5 : val v (N ⊓ (c.tr u (D'.K k)).left ι) ≤ val v (N ⊓ (V D' (u * s)).left ι) := by
-      rw [val_inf v nN (Neutral.left (nV ..)), Lax.map_left, ← p.val_tr u (d m'), ← Lax.map_left]; exact Lax.inf_le ..
+      rw [val_inf v nN (Neutral.left (nV ..)), Lin.Mor.map_left, ← p.val_tr u (d m'), ← Lin.Mor.map_left]; exact Lin.Mor.inf_le ..
     have h6 := ((D'.tr u).exc_sections_mem_Icc₂ (c.reg_of_alg a) b o k).2
     have h7 := (rr m' (u * s)).1
     rw [Div.K_tr, Div.mass_tr] at h6; rw [excess_eq_rank_sub_rank_inf₂] at h6 h7
     refine (excess_triangle₄ _ (val v (N ⊓ (c.tr u (D'.K k)).left ι)) _).trans ?_
-    rw [excess_of_ge₂ h5, Spec.rk_eq, Spec.rk_eq]; linarith
+    rw [excess_of_ge₂ h5, Lin.Mor.rk_eq, Lin.Mor.rk_eq]; linarith
   · have h3 := (rr m (u * s)).1
     have h4 := (rr m' (u * s)).2
     rw [excess_eq_rank_sub_rank_inf₂] at h3 h4
-    rw [r, ← Lax.map_left, ex (by in_class) (Neutral.left (nV ..)), excess_eq_rank_sub_rank_inf₂, inf_assoc, inf_eq_right.2 (left_mono (κ := ι) le),
-      Spec.rk_eq, rk_tr]; linarith
+    rw [r, ← Lin.Mor.map_left, ex (by in_class) (Neutral.left (nV ..)), excess_eq_rank_sub_rank_inf₂, inf_assoc, inf_eq_right.2 (left_mono (κ := ι) le),
+      Lin.Mor.rk_eq, rk_tr]; linarith
 
 theorem one_sheet : ∀ᶠ y : c.Point in c.generic, ∀ {v v' s u}, y.Pure v (u * s) → y.Pure v' s →
     ∀ {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) {Y : L.Sub ι}, c.Expr Y → rk ((val v Y).map f) = rk ((val v' (c.tr u Y)).map f) := by
@@ -93,7 +93,7 @@ theorem one_sheet : ∀ᶠ y : c.Point in c.generic, ∀ {v v' s u}, y.Pure v (u
   filter_upwards [c.eventually_smul ((eventually_countable_ball n).2 fun D _ => D.good)] with y good v v' s u p p' ι κ _ _ f Y e
   wlog o : On c.σ.sitesᶜ Y generalizing Y
   · obtain ⟨g, o⟩ := exists_on_compl c.σ.countable Y
-    simpa only [tr_perm, val_perm, ← Hom.map_map, Emb.rk_eq] using this (Constants.expr_perm g e) o
+    simpa only [tr_perm, val_perm, ← Lin.Mor.map_map, Lin.Mor.rk_eq] using this (Constants.expr_perm g e) o
   have a := c.alg_of_expr e
   have b := c.isBundle_of_expr e
   refine eq_of_forall_dist_le fun ε hε => ?_

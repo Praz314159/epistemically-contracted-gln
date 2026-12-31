@@ -41,7 +41,7 @@ theorem nonempty_core (L : Lin) [World L] : Nonempty (Core L) := by
     fun l => Prod.Lex.toLex_le_toLex'.2 ⟨rk_mono (σ.mono l), fun e => neg_le_neg (anti l (eq_of_le_of_rk_le (σ.mono l) e.ge).ge)⟩
   obtain ⟨Q, π, onto, hπ⟩ := N.exists_quotient
   have le {ι : Type} [Finite ι] (A B : (presented L).lin.Sub ι) : π A ≤ π B ↔ σ A ≤ σ B ∧ euler (A ⊓ B) = euler A := by
-    rw [hπ, hN, toLex_inj, Prod.mk.injEq, neg_inj, ← excess_eq_zero₂, excess_eq_rank_sub_rank_inf₂, sub_eq_zero, Hom.map_inf, eq_comm]
+    rw [hπ, hN, toLex_inj, Prod.mk.injEq, neg_inj, ← excess_eq_zero₂, excess_eq_rank_sub_rank_inf₂, sub_eq_zero, Lin.Mor.map_inf, eq_comm]
   obtain ⟨s, hs⟩ := π.exists_hom onto σ fun A B h => ((le A B).1 h).1
   obtain ⟨H, hH⟩ : ∃ H : ∀ {ι : Type} [Finite ι], Q.Sub ι → ℝ, ∀ {ι : Type} [Finite ι] (A : (presented L).lin.Sub ι), H (π A) = euler A :=
     ⟨fun F => euler (onto F).choose, fun A => by

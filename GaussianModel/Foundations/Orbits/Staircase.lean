@@ -67,7 +67,7 @@ theorem staircase (x : c.Valued F) (per : π ∈ c.periods x) (hg : Disjoint c.�
     rw [c.exc_top_K_eq_integral (isProfile_bar (a₀ j) cΘ) (e ▸ (mul_le_mul_of_nonneg_right (aτ j) measureReal_nonneg).trans w'), e]; rfl
   · have e : ∫ σ, (∑ j ∈ s, bar (b j) (S j)) σ = ∑ j ∈ s, b j * volume.real (S j) := by
       simp only [Finset.sum_apply, integral_finsetSum s fun j _ => (p j).integrable, integral_bar (cS _).measurableSet]
-    rw [← Hom.map_finsetInf, sum, ← (perm g).map_top, Emb.excess_hom_eq, c.exc_top_K_eq_integral (.sum fun j _ => p j), e]
+    rw [← Lin.Mor.map_finsetInf, sum, ← (perm g).map_top, Lin.Mor.excess_hom_eq, c.exc_top_K_eq_integral (.sum fun j _ => p j), e]
     exact e ▸ (Finset.sum_le_univ_sum_of_nonneg fun j => mul_nonneg (b₀ j) measureReal_nonneg).trans w
   · rw [← c.mem_periods.1 per (s.inf fun j => perm g (c.K k (bar (b j) (S j)))) (c.Alg.finsetInf (by simp)), PHom.map_finsetInf _ (by simp)]
     simp only [bar_slide, c.K_shift (p _), c.tr_perm]
@@ -84,7 +84,7 @@ theorem area_le [IsMulCommutative Z] [GraphBoxes c] (lip : c.Lipschitz) : ∃ C 
     rw [← dist_mul_right _ _ θ]; simpa using mem_ball'.1 (sub m))
   have e ψ φ' φ : exc (c.multiples g k' k ψ) (c.boxKernel g k' k φ' φ) =
       exc ((c.σ.copy g⁻¹).Γ k' (sheaf (c.K k ψ))) ((perm g⁻¹ (c.K k' φ')).left (Fin k) ⊔ (c.K k φ).right (Fin k')) := by
-    rw [← (perm g⁻¹).excess_hom_eq, c.σ.copy_Γ, inv_inv, move_sheaf, boxKernel, Hom.map_sup, Lax.map_left, Lax.map_right, perm_inv_perm]; rfl
+    rw [← (perm g⁻¹).excess_hom_eq, c.σ.copy_Γ, inv_inv, move_sheaf, boxKernel, Lin.Mor.map_sup, Lin.Mor.map_left, Lin.Mor.map_right, perm_inv_perm]; rfl
   have hg' : Disjoint (⇑g⁻¹ '' c.σ.sites) c.σ.sites := by simpa [image_image] using disjoint_image_of_injective g⁻¹.injective hg
   refine le_trans ?_ (c.staircase x per hg cΘ cS (fun i j n => (P.disjoint n).preimage _) ((mul_nonneg (Z.exp_pos 1).le (p.nonneg 1)).trans (hτ 1))
     P.a_nonneg (fun j => (here j).1.trans (hτ _)) P.b_nonneg w' (le_trans ?_ w) (c.σ.const_Γ ..) (c.σ.const_Γ ..))

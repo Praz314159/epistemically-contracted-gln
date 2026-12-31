@@ -87,7 +87,7 @@ theorem cost_carry_le_card_mul_eight_mul_dist (p : P) {f : (P → Bool) → G} (
   set d := dist (𝒞.q (vec a 0) t) (𝒞.q (vec a (Pi.single p a)) t)
   have bit (ι : Perm G) : cost e (fun x => if x p then ι else 1) 𝒞 a t ≤ d + d := by
     refine (dist_triangle_right ..).trans (add_le_add (le_of_eq ?_) le_rfl)
-    rw [← gate_act_eq_self_of_dependsOn e 𝒞 t (π := fun x => if x p then ι else 1) (η := Pi.single p a) (J := {p}) (by simp +contextual [DependsOn]) (by simp), Emb.dist_eq]
+    rw [← gate_act_eq_self_of_dependsOn e 𝒞 t (π := fun x => if x p then ι else 1) (η := Pi.single p a) (J := {p}) (by simp +contextual [DependsOn]) (by simp), Lin.Mor.dist_eq]
   have inv (b g : G) : cost e (fun x => if f x = g then .subLeft b else 1) 𝒞 a t ≤ (d + d) + (d + d) := by
     have i : Involutive fun x => update x p (x p ^^ f x = g) := fun x => by simp [h]
     convert (cost_subadditive_mul ..).trans (add_le_add (bit (.subLeft b)) ((cost_functional_comp_eq e _ i.toPerm ..).trans_le (bit (.subLeft b)))) using 2

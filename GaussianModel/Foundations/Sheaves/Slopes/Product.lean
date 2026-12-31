@@ -39,7 +39,7 @@ theorem quotProduct_le (l : F' ≤ F) (l' : G' ≤ G) : F' ⊠ G ⊔ F ⊠ G' �
   sup_le (product_mono_left ⟨S, hF, hG⟩ l) (product_mono_right ⟨S, hF, hG⟩ l')
 
 theorem sat_quotProduct : sat (F' ⊠ G ⊔ F ⊠ G') = (sat F').tens (sat G) ⊔ (sat F).tens (sat G') := by
-  rw [Hom.map_sup, sat_product ⟨S, hF', hG⟩, sat_product ⟨S, hF, hG'⟩]
+  rw [Lin.Mor.map_sup, sat_product ⟨S, hF', hG⟩, sat_product ⟨S, hF, hG'⟩]
 
 theorem rk_quotProduct (l : F' ≤ F) (l' : G' ≤ G) :
     rk (sat (F ⊠ G)) - rk (sat (F' ⊠ G ⊔ F ⊠ G')) = (rk (sat F) - rk (sat F')) * (rk (sat G) - rk (sat G')) := by
@@ -48,7 +48,7 @@ theorem rk_quotProduct (l : F' ≤ F) (l' : G' ≤ G) :
     exact ⟨fun h => ⟨h.1.1, h.2.2⟩, fun h => ⟨⟨h.1, fun _ => sat.mono l' (h.2 _)⟩, fun _ => sat.mono l (h.1 _), h.2⟩⟩
   have r := rk_sup_add_inf (sat (F' ⊠ G)) (sat (F ⊠ G'))
   rw [e, rk_product ⟨S, hF', hG⟩, rk_product ⟨S, hF, hG'⟩, rk_product ⟨S, hF', hG'⟩] at r
-  rw [Hom.map_sup, rk_product ⟨S, hF, hG⟩]; linarith
+  rw [Lin.Mor.map_sup, rk_product ⟨S, hF, hG⟩]; linarith
 
 variable (s : F ⊓ sheaf (sat F') = F') (t : G ⊓ sheaf (sat G') = G')
 include s t
@@ -74,7 +74,7 @@ theorem H0_quotProduct_le (v w : ℝ) : H0 (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (v 
     obtain ⟨p, q, e, e', i⟩ := Apart.exists_pres ⟨S, Class.prod _ hF' hF, Class.prod _ hG' hG⟩
     have parts {ι : Type} [Finite ι] {p : Pres L (ι ⊕ ι)} {F' F : L.Sheaf ι} (e : p.val = F'.prod F) :
         sat F' = (p.X.map p.f).map .fst ∧ (p.map .snd).val = F := by
-      rw [← p.sat_val, ← Hom.map_map, p.val_map, e, map_fst_prod, map_snd_prod]; simp
+      rw [← p.sat_val, ← Lin.Mor.map_map, p.val_map, e, map_fst_prod, map_snd_prod]; simp
     refine ⟨p.map .snd, q.map .snd, (parts e).2, (parts e').2, ?_⟩
     simp only [Pres.lift, (parts e).1, (parts e').1]
     refine ⟨?_, i, ?_, ?_⟩ <;> indep
@@ -91,7 +91,7 @@ theorem H0_quotProduct_le (v w : ℝ) : H0 (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (v 
       have e₂ := congrArg (fun H => sat H) (push_both p q p.bdl (q.bundle_lift G') i₂)
       rw [p.push_lift, s, (both p q).sat_push (Bdl.tens (p.bundle_lift F') q.bdl)] at e₁
       rw [q.push_lift, t, (both p q).sat_push (Bdl.tens p.bdl (q.bundle_lift G'))] at e₂
-      rw [Lin.Sub.map_sup, Hom.map_sup]; exact sup_le_sup e₁.ge e₂.ge
+      rw [Lin.Sub.map_sup, Lin.Mor.map_sup]; exact sup_le_sup e₁.ge e₂.ge
     · have r := rk_quotProduct hF' hF hG' hG (s.ge.trans inf_le_left) (t.ge.trans inf_le_left)
       rw [rp, rq, ← A.rk_eq, k.rank_eq] at r; linarith
   rw [← z] at k
@@ -151,7 +151,7 @@ theorem le_H0_product (h : Apart F G) (m : height G ≤ -a * rk (sat G)) (w : �
   refine le_trans ?_ (lattice.le_h0 (.of_true bot_le) trivial bot_le (product_mono_left h (lattice.step_le (.of_true bot_le) (-(w + a)))) w)
   have e := lattice.h0_step (.of_true (bot_le (a := F))) (-(w + a))
   rw [neg_neg] at e
-  simp only [e, height_product k, rk_product k, height_bot, Lax.map_bot, rk_bot]
+  simp only [e, height_product k, rk_product k, height_bot, Lin.Mor.map_bot, rk_bot]
   linarith [mul_le_mul_of_nonneg_left m (rk_nonneg (sat (Step ⊥ F (-(w + a)))))]
 
 theorem Below.product (H : Below ⊥ F a) (H' : Below ⊥ G b) : Below ⊥ (F ⊠ G) (a + b) :=
@@ -202,7 +202,7 @@ include hV
 theorem below_ideal : Below ⊥ (ideal V) (-ddeg V) := fun G _ _ l => by
   have := height_anti (le_inf (le_sheaf_sat G) (fun x h => mem_pow.2 fun _ => l h : G ≤ (ideal V).pow Unit)) (by simp)
   rw [height_inf_ideal hV (isBundle_sat G)] at this
-  simp only [height_bot, Lax.map_bot, rk_bot]; linarith [ht_nonneg (isBundle_sat G)]
+  simp only [height_bot, Lin.Mor.map_bot, rk_bot]; linarith [ht_nonneg (isBundle_sat G)]
 
 theorem H0_ideal_smul (F : L.Sheaf ι) (w : ℝ) : H0 ⊥ (ideal V • F) w = H0 ⊥ F (w - ddeg V) := by
   rw [smul_eq_reindex, ← Lin.Sub.map_bot (.pull (Equiv.prodPUnit ι).symm), ← reindex_eq_map, H0_reindex _ bot_le]
@@ -213,6 +213,6 @@ theorem H1_ideal_smul (F : L.Sheaf ι) (w : ℝ) : H1 ⊥ (ideal V • F) w = H1
   dsimp only [H1, HarderNarasimhanLattice.h1]
   have e := H0_ideal_smul hV F w
   dsimp only [H0] at e
-  rw [e, height_ideal_smul hV, sat_ideal_smul, height_bot, Lax.map_bot, rk_bot]; ring
+  rw [e, height_ideal_smul hV, sat_ideal_smul, height_bot, Lin.Mor.map_bot, rk_bot]; ring
 
 end GaussianFoundations.Sheaf

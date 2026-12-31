@@ -1,3 +1,4 @@
+import Mathlib.Topology.Sequences
 import GaussianModel.Foundations.Slopes.Height
 
 noncomputable section

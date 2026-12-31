@@ -49,7 +49,7 @@ theorem dg_sum_elim_eq_map_sup_map [DecidableEq ι] [DecidableEq κ] (a : ι →
 
 theorem rows_ofMat_le (f : Mat ι κ) : RowsInSpan O (rows (ofMat R f)) 1 := by
   simpa using dg_map_lin_le_of_single_mem (O := O) (a := 0) (a' := 0) (f := ofMat R f) fun k i => by
-    simpa [ofMat, AddMonoidAlgebra.intCast_def] using intCast_mem O (f.row k i)
+    simpa [ofMat, AddMonoidAlgebra.intCast_def] using intCast_mem O (f k i)
 
 theorem map_fst_graph [DecidableEq ι] (f : Matrix κ ι R) (B) (m : Rows R ι) :
     (m.map (lin (fromCols 1 0))).map (graphMap f B) = m := by

@@ -25,13 +25,12 @@ def Lin.product : Lin where
 
 namespace Lin.Sub
 
-def family {ι : Type} (X : ∀ i, (L i).Sub ι) : (Lin.product L).Sub ι where
-  group :=
-    { carrier := {x | ∀ i, (fun k => x k i) ∈ X i}
-      zero_mem' i := zero_mem (X i)
-      add_mem' h h' i := add_mem (h i) (h' i)
-      neg_mem' h i := neg_mem (h i) }
-  isSub := ⟨X, fun _ => .rfl⟩
+def family {ι : Type} (X : ∀ i, (L i).Sub ι) : (Lin.product L).Sub ι :=
+  ⟨{ carrier := {x | ∀ i, (fun k => x k i) ∈ X i}
+     zero_mem' i := zero_mem (X i)
+     add_mem' h h' i := add_mem (h i) (h' i)
+     neg_mem' h i := neg_mem (h i) },
+   ⟨X, fun _ => .rfl⟩⟩
 
 theorem mem_family {X : ∀ i, (L i).Sub ι} {x} : x ∈ family X ↔ ∀ i, (fun k => x k i) ∈ X i := .rfl
 
@@ -66,11 +65,6 @@ def term (i : I) : Hom (.product L) (L i) := .mk' (fun X => (family_surjective X
 @[simp] theorem family_term (X : (Lin.product L).Sub ι) : (family fun i => term i X) = X := (family_surjective X).choose_spec
 
 end Lin.Sub
-
-def Hom.toProduct {K : Lin} (φ : ∀ i, Hom K (L i)) : Hom K (.product L) :=
-  .mk' (fun X => family fun i => φ i X) (by simp [inf_family]) (by simp [map_family]) (by simp [comap_family])
-
-@[simp] theorem Hom.toProduct_apply {K : Lin} (φ : ∀ i, Hom K (L i)) (X : K.Sub ι) : toProduct φ X = family fun i => φ i X := rfl
 
 structure Families (L : I → Lin) where
   Mem : ∀ {ι : Type} [Finite ι], (∀ i, (L i).Sub ι) → Prop

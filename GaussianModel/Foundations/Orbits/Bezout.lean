@@ -19,12 +19,12 @@ theorem exc_top_multiples_sup_le {g : Equiv.Perm Site} (hg : Disjoint c.σ.sites
   have dom φ : c.σ.Dom (sheaf (perm g (c.K k φ))) := c.σ.dom_sheaf (c.reg_of_alg (by simp)) (On.compl (On.image (c.on_K k φ) g) hg)
   have riemann {φ} (b : Bdl (c.K k φ)) : k' * rk (c.K k φ) - ht (c.K k φ) ≤ rk (c.multiples g k' k φ) := by
     have := c.σ.le_rk_Γ (k := k') (dom φ)
-    rwa [sat_sheaf (Invariant.bdl_perm g b), height_sheaf (Invariant.bdl_perm g b), Emb.rk_eq, Invariant.ht_perm g b] at this
+    rwa [sat_sheaf (Invariant.bdl_perm g b), height_sheaf (Invariant.bdl_perm g b), Lin.Mor.rk_eq, Invariant.ht_perm g b] at this
   have sup : ψ ⊔ ψ' = ψ + ψ' := funext fun σ => by obtain e | e := dis σ <;> simp [e, p.nonneg, p'.nonneg]
   have inf : c.K k ψ ⊓ c.K k ψ' = ⊥ := by
     rw [← rk_eq_zero, ← c.K_sup p p', sup, c.rk_K (p.add p'), integral_add' p.integrable p'.integrable, w]; simp
   replace inf : c.multiples g k' k ψ ⊓ c.multiples g k' k ψ' = ⊥ := by
-    rw [multiples, multiples, ← c.σ.Γ_inf _ (dom _) (dom _), ← sheaf_inf (Invariant.bdl_perm g b) (Invariant.bdl_perm g b'), ← Hom.map_inf, inf]; simp
+    rw [multiples, multiples, ← c.σ.Γ_inf _ (dom _) (dom _), ← sheaf_inf (Invariant.bdl_perm g b) (Invariant.bdl_perm g b'), ← Lin.Mor.map_inf, inf]; simp
   have sum : rk (c.K k ψ) + rk (c.K k ψ') = k := by simp [c.rk_K p, c.rk_K p', ← w, p.integral_nonneg, p'.integral_nonneg, add_comm]
   have := rk_sup_add_inf (c.multiples g k' k ψ) (c.multiples g k' k ψ')
   rw [inf, rk_bot] at this

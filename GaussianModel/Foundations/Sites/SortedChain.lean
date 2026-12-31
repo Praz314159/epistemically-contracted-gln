@@ -1,4 +1,4 @@
-import GaussianModel.Foundations.LinearAlgebra.Lattice
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 namespace GaussianFoundations
 open Finset

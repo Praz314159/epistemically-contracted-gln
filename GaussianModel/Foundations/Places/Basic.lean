@@ -16,7 +16,7 @@ theorem sheafCorank_sup_pow (h : Sheaf.Apart I F) : sheafCorank (F ⊔ I.pow ι)
   simp [sheafCorank, rk_sup_pow h.symm.indep]; ring
 
 theorem cork_sup_add_cork_inf (F G : L.Sheaf ι) : sheafCorank (F ⊔ G) + sheafCorank (F ⊓ G) = sheafCorank F + sheafCorank G := by
-  simp only [sheafCorank, Hom.map_sup, Hom.map_inf]; linarith [rk_sup_add_inf (sat F) (sat G)]
+  simp only [sheafCorank, Lin.Mor.map_sup, Lin.Mor.map_inf]; linarith [rk_sup_add_inf (sat F) (sat G)]
 
 section
 variable [Smith L]

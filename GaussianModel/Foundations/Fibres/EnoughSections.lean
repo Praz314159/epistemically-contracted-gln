@@ -18,7 +18,7 @@ theorem rank_mul_corank_sub_height_le_excess (x : PPoint C.toClass P F) {N : F.S
   have fix i s (m : s ∈ σ.sites) := cp.fix i s (.inl m)
   have h' i := Off.copy h (fix i)
   have same i : rk (x (sec σ k (perm (g i) B)) ⊓ N) = rk (x (sec σ k B) ⊓ N) := by
-    rw [← (perm (g i)).rk_eq (x (sec σ k B) ⊓ N), Hom.map_inf, sec_perm σ (fix i), x.map_perm _ (x.le (const_sec ..)),
+    rw [← (perm (g i)).rk_eq (x (sec σ k B) ⊓ N), Lin.Mor.map_inf, sec_perm σ (fix i), x.map_perm _ (x.le (const_sec ..)),
       On.fixed n fun s m => cp.fix i s (.inr m)]
   refine ge_of_tendsto (x := 𝓝[>] 0) (f := fun ε => (rk B + ε) * rk N + ε * k)
     ((Continuous.tendsto' (by fun_prop) 0 _ (by simp)).mono_left inf_le_left) (eventually_nhdsWithin_of_forall fun ε hε => ?_)
@@ -45,7 +45,7 @@ theorem sharp (h : Off σ B) (hε : 0 < ε) : ∃ T : Set Site, T.Countable ∧ 
   filter_upwards [(tendsto_sorted_sec h' (cp.indep o o) (m + 1) r).eventually_le_const hε] with k hk F _ P x N n
   have a := rank_mul_corank_sub_height_le_excess x (Class.sorted _ (j := m + 1) (k := r) fun i _ => h' i)
     (Class.sorted _ fun i _ => On.mono (On.image o _) (by rw [compl_compl]; exact (Set.subset_iUnion (g · '' T) i).trans (by simp))) n
-  have b := (ht_sorted_le (fun i => (h' i).2.1) (cp.indep o o) (fun _ => Emb.rk_eq ..) (fun _ => ht_perm _ h.2.1) m r).trans hh
+  have b := (ht_sorted_le (fun i => (h' i).2.1) (cp.indep o o) (fun _ => Lin.Mor.rk_eq ..) (fun _ => ht_perm _ h.2.1) m r).trans hh
   replace hk := (x.exc_point_le₂ (x.le (const_sec ..)) (x.le (Class.sorted _ fun _ _ => const_sec ..))).trans hk
   rw [x.map_sorted fun _ => const_sec ..] at hk
   set G := fun i => x (sec σ k (perm (g i) B))

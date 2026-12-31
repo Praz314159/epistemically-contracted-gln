@@ -41,7 +41,7 @@ theorem IsKernel.tendsto (H : IsKernel c B B' t K μ) {U} {g : ℕ → Equiv.Per
   let I n b := mixed (half b fun i => perm (g i) (B (m n))) (half b fun i => y (perm (g i) (B' (m n)))) (m n)
   have lim b {j : ℕ → ℕ} (hj : Tendsto (fun n => (j n : ℝ) / m n) atTop (𝓝 (1 - t))) : TendsTo (fun n => I n b (j n)) J := by
     have := cut m j (fun _ => half b g) hm hj
-    simp only [Hom.map_sup, move_sheaf, ← y.map_perm] at this
+    simp only [Lin.Mor.map_sup, move_sheaf, ← y.map_perm] at this
     exact this fun n => ⟨half b U, fun i _ => (Lies _).sup (lies_sheaf ((h _).on _)) (lies_sheaf ((hY n).on _)),
       fun _ _ _ l => ((h 0).half b).disjoint l.ne⟩
   have lim' b := lim b (j := fun n => j n + d n + d n) (by simpa [add_div] using (hj.add hd).add hd)

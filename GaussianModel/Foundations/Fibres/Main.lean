@@ -76,7 +76,7 @@ theorem exists_separates (r0 : 0 < r) : ∃ (K : L.Sub Unit) (δ : ℝ), c.Expr 
   have e' := c.Expr.pack (c.C.expr_const cΦ) e
   refine ⟨_, D.mass / 4 / w, c.C.expr_perm g e', off, by positivity, s.mono ?_⟩
   filter_upwards [c.eventually_dom (D.alg_K w), c.eventually_dom a, c.eventually_dom (c.alg_of_const cΦ)] with y d dK dΦ v x x' ag h
-  rw [x.map_perm g (c.alg_of_expr e'), x'.map_perm g (y.Dom.pack dΦ dK), Emb.dist_eq, x.map_pack cΦ pk a i, x'.map_pack ⟨dΦ, cΦ⟩ pk dK i,
+  rw [x.map_perm g (c.alg_of_expr e'), x'.map_perm g (y.Dom.pack dΦ dK), Lin.Mor.dist_eq, x.map_pack cΦ pk a i, x'.map_pack ⟨dΦ, cΦ⟩ pk dK i,
     ← ag _ cΦ, (x.isPacking cΦ pk).dist_pack (x.indep a (x.le cΦ) i) (ag _ cΦ ▸ x'.indep dK dΦ i), Nat.card_fin,
     div_le_div_iff_of_pos_right (by positivity)] at h
   linarith [dist_triangle4_right (x (D.K w)) (x' (D.K w)) (x K) (x' K), x.dist_le (D.alg_K w) a, x'.dist_le d dK]

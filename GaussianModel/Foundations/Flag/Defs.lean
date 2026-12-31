@@ -3,7 +3,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-import GaussianModel.Foundations.LinearAlgebra.Lattice
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations

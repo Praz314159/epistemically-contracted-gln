@@ -1,5 +1,6 @@
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.ColumnRowPartitioned
-import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.Cube
@@ -28,7 +29,7 @@ theorem act_apply [Fintype κ] (f : Matrix ι κ R) (x : κ → M) (i) : act f x
   ext; simp [act_apply]
 
 variable (R) in
-def ofMat (f : Mat κ ι) : Matrix ι κ R := .of fun i k => f.row i k
+def ofMat (f : Mat κ ι) : Matrix ι κ R := .of fun i k => f i k
 
 @[simp] theorem act_ofMat [Fintype κ] (f : Mat κ ι) (x : κ → M) : act (ofMat R f) x = f.app x := by
   ext; simp [act_apply, ofMat, Mat.app, Finsupp.linearCombination_apply, Finsupp.sum_fintype,

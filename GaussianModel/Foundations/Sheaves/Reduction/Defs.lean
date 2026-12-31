@@ -49,7 +49,7 @@ variable (h : PosDiv V) (X Y Z : L.Sub ι)
 include h
 
 theorem distAt_eq : distAt V X Y = dist (red V X) (red V Y) := by
-  rw [distAt, mul_div_assoc, ← rk_map_red h, Lax.map_prod, ← Lin.Sub.sup_eq_map, rk_sup_eq_dist]; simp; ring
+  rw [distAt, mul_div_assoc, ← rk_map_red h, Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map, rk_sup_eq_dist]; simp; ring
 
 theorem distAt_nonneg : 0 ≤ distAt V X Y := by simp [distAt_eq h]
 theorem distAt_self : distAt V X X = 0 := by simp [distAt_eq h]

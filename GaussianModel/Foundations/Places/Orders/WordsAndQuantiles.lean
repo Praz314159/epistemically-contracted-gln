@@ -246,7 +246,7 @@ theorem hiddenLength_sorted_le (h : Separate I m) {r d} (hr : ∀ i < m, rk (sat
     have ih := ih h.init hr.1 hd.1
     have a := apart_sorted h.last
     have l := sorted_antitone I m k.le_succ
-    rw [sorted_succ, ← pow_unit (I m), (sup_inf_laws (a _).symm (a _).symm l).2, Hom.map_sup, Hom.map_inf, Lax.map_pow,
+    rw [sorted_succ, ← pow_unit (I m), (sup_inf_laws (a _).symm (a _).symm l).2, Lin.Mor.map_sup, Lin.Mor.map_inf, Lin.Mor.map_pow,
       rk_sup_inf_pow (a _).indep (a _).indep (sat.mono l), (ih _).1, (ih _).1]
     refine ⟨by rw [hr.2, binTail_succ]; ring, ?_⟩
     have x := mul_le_mul_of_nonneg_left (ih (k + 1)).2 (sheafCorank_nonneg (I m))

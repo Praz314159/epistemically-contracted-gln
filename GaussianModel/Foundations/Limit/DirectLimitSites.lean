@@ -57,12 +57,12 @@ instance : Invariant E.Direct where
   vol_perm g D Y := by
     obtain ⟨F, X, h⟩ := E.exists_at Y
     refine ((h.perm g).volume_eq D).trans (.trans ?_ (h.volume_eq D).symm)
-    rw [E.mass_image (u := lift g) (by simp), ← E.along_lo (u := lift g) (by simp), ← Lax.map_pow, vol_along, vol_along]
+    rw [E.mass_image (u := lift g) (by simp), ← E.along_lo (u := lift g) (by simp), ← Lin.Mor.map_pow, vol_along, vol_along]
 
 def ext : Ext L E.Direct where
-  toHom := .mk' (fun X => E.π (along plain X)) (fun X Y => by simpa using (E.induces ∅).inf (on_plain _ X) (on_plain _ Y))
-    (fun f X => by simpa using (E.induces ∅).map f (on_plain _ X)) fun f X => by simpa using (E.induces ∅).comap f (on_plain _ X)
-  rk_eq X := by simpa [Hom.mk'] using (E.at_empty (on_plain _ X)).rk_eq
+  toMor := (Lin.Mor.mk' (fun X => E.π (along plain X)) (fun X Y => by simpa using (E.induces ∅).inf (on_plain _ X) (on_plain _ Y))
+    (fun f X => by simpa using (E.induces ∅).map f (on_plain _ X)) fun f X => by simpa using (E.induces ∅).comap f (on_plain _ X)).withRk
+    fun X => by simpa [Lin.Mor.mk'] using (E.at_empty (on_plain _ X)).rk_eq
   bdl_iff := (E.at_empty (on_plain ..)).bundle_iff_bundle.trans bundle_along
   ht_eq b := ((E.at_empty (on_plain ..)).ht_eq (bundle_along.2 b)).trans (by simp [ht_along b])
   div := .id
@@ -75,7 +75,7 @@ def ext : Ext L E.Direct where
 
 theorem keeps_ext : E.ext.Keeps := fun _ _ D _ _ _ R' R p h => (E.at_empty (on_plain _ R')).bound (D := D) (E.at_empty (on_plain _ R)) p fun X b => by
   obtain ⟨g, e⟩ := exists_perm_eq plain (R'.prod R)
-  simp only [Lax.map_prod, Lin.Sub.prod_inj] at e
+  simp only [Lin.Mor.map_prod, Lin.Sub.prod_inj] at e
   obtain ⟨X, rfl⟩ : ∃ Y, perm g Y = X := ⟨_, perm_perm_inv g X⟩
   rw [subbundle_perm_iff] at b; simpa [e, deg_perm, b] using h X b
 

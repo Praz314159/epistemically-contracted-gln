@@ -1,32 +1,33 @@
-import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations
 open Lin.Sub
 variable {L L' L'' : Lin} {ι κ : Type} [Finite ι] [Finite κ]
 
-def Lax.Surjective (φ : Lax L L') : Prop := ∀ {ι : Type} [Finite ι] (Y : L'.Sub ι), ∃ X, φ X = Y
+def Lin.Mor.Surjective {P Q} (φ : Lin.Mor L L' P Q) : Prop := ∀ {ι : Type} [Finite ι] (Y : L'.Sub ι), ∃ X, φ X = Y
 
-theorem Lax.Surjective.comp {ψ : Lax L' L''} {φ : Lax L L'} (hψ : ψ.Surjective) (hφ : φ.Surjective) : (ψ.comp φ).Surjective := by
+theorem Lin.Mor.Surjective.comp {P₁ Q₁ P₂ Q₂ P Q} {ψ : Lin.Mor L' L'' P₂ Q₂} {φ : Lin.Mor L L' P₁ Q₁}
+    (hp) (hq) (hψ : ψ.Surjective) (hφ : φ.Surjective) : (ψ.comp (P := P) (Q := Q) φ hp hq).Surjective := by
   intro ι _ Z; obtain ⟨Y, rfl⟩ := hψ Z; obtain ⟨X, rfl⟩ := hφ Y; exact ⟨X, rfl⟩
 
-theorem Hom.exists_lax (φ : Hom L L') (hφ : φ.Surjective) (ψ : Lax L L'')
+theorem Lin.Mor.exists_lax (φ : Hom L L') (hφ : φ.Surjective) (ψ : Lax L L'')
     (h : ∀ {ι : Type} [Finite ι] (X Y : L.Sub ι), φ X ≤ φ Y → ψ X ≤ ψ Y) :
     ∃ χ : Lax L' L'', ∀ {ι : Type} [Finite ι] (X : L.Sub ι), χ (φ X) = ψ X := by
   obtain ⟨F, e⟩ : ∃ F : ∀ {ι : Type} [Finite ι], L'.Sub ι → L''.Sub ι, ∀ {ι : Type} [Finite ι] (X : L.Sub ι), F (φ X) = ψ X :=
     ⟨fun Y => ψ (hφ Y).choose, fun X => (h _ _ (hφ _).choose_spec.le).antisymm (h _ _ (hφ _).choose_spec.ge)⟩
-  refine ⟨⟨F, by simpa using fun {ι} [Finite ι] => e (ι := ι) ⊤, by simpa using fun {ι} [Finite ι] => e (ι := ι) ⊥, ?_⟩, e⟩
+  refine ⟨⟨F, by simpa using fun {ι} [Finite ι] => e (ι := ι) ⊤, by simpa using fun {ι} [Finite ι] => e (ι := ι) ⊥, ?_, trivial, trivial⟩, e⟩
   intro ι κ _ _ f X Y l
   obtain ⟨X, rfl⟩ := hφ X; obtain ⟨Y, rfl⟩ := hφ Y
   rw [e, e]; exact (h _ _ (by simpa using l)).trans (ψ.comap_le Y f)
 
-theorem Hom.exists_hom (φ : Hom L L') (hφ : φ.Surjective) (ψ : Hom L L'')
+theorem Lin.Mor.exists_hom (φ : Hom L L') (hφ : φ.Surjective) (ψ : Hom L L'')
     (h : ∀ {ι : Type} [Finite ι] (X Y : L.Sub ι), φ X ≤ φ Y → ψ X ≤ ψ Y) :
     ∃ χ : Hom L' L'', ∀ {ι : Type} [Finite ι] (X : L.Sub ι), χ (φ X) = ψ X := by
   obtain ⟨χ, e⟩ := φ.exists_lax hφ ψ.toLax h
-  refine ⟨⟨χ, fun f X => ?_, fun f X => ?_⟩, e⟩ <;> obtain ⟨X, rfl⟩ := hφ X
-  · rw [← φ.map_map, e, e, ψ.map_map]
-  · rw [← φ.map_comap, e, e, ψ.map_comap]
+  refine ⟨⟨χ.toFun, χ.map_top, χ.map_bot, χ.le_comap, ⟨fun f X => ?_, fun f X => ?_⟩, trivial⟩, e⟩ <;> obtain ⟨X, rfl⟩ := hφ X
+  · dsimp only; rw [← φ.map_map, e, e]; exact ψ.map_map f X
+  · dsimp only; rw [← φ.map_comap, e, e]; exact ψ.map_comap f X
 
 theorem Lin.exists_image {M : Type} [AddCommGroup M] (F : ∀ {ι : Type} [Finite ι], L.Sub ι → AddSubgroup (ι → M))
     (inf : ∀ {ι : Type} [Finite ι] (X Y : L.Sub ι), F (X ⊓ Y) = F X ⊓ F Y)
@@ -42,17 +43,6 @@ theorem Lin.exists_image {M : Type} [AddCommGroup M] (F : ∀ {ι : Type} [Finit
   refine ⟨L', .mk' (fun X => ⟨F X, _, X, rfl⟩) (fun X Y => ext (AddSubgroup.ext_iff.1 (inf X Y)))
     (fun f X => ext (AddSubgroup.ext_iff.1 (map f X))) (fun f X => ext (AddSubgroup.ext_iff.1 (comap f X))), ?_, fun _ _ => .rfl⟩
   rintro ι _ ⟨_, _, X, rfl⟩; exact ⟨X, rfl⟩
-
-abbrev Ranked.of (r : ∀ {ι : Type} [Finite ι], L.Sub ι → ℝ) (top : r (⊤ : L.Sub Unit) = 1)
-    (exact : ∀ {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) (X : L.Sub ι), r (X ⊓ ker f) + r (X.map f) = r X)
-    (mono : ∀ {ι : Type} [Finite ι], StrictMono (r (ι := ι))) : Ranked L where
-  rank {ι} X := by classical exact if _ : Finite ι then r X else 0
-  rank_top := (dite_eq_left (c := Finite Unit) inferInstance).trans top
-  rank_exact f X := by rw [dite_eq_left ‹_›, dite_eq_left ‹_›, dite_eq_left ‹_›, exact]
-  rank_strictMono := by intro ι _ X Y h; dsimp only; rw [dite_eq_left ‹_›, dite_eq_left ‹_›]; exact mono h
-
-theorem Ranked.rk_of (r : ∀ {ι : Type} [Finite ι], L.Sub ι → ℝ) (top exact mono) (X : L.Sub ι) :
-    letI := Ranked.of @r top @exact @mono; rk X = r X := dite_eq_left ‹Finite ι›
 
 section Module
 variable (R : Type*) [Ring R] {M : Type} [AddCommGroup M] [Module R M]
@@ -114,12 +104,12 @@ theorem range_incl : Set.range (fun X : P.lin.Sub ι => P.incl X) = {X | P X} :=
 variable [Ranked L]
 
 instance : Ranked P.lin where
-  rank X := Ranked.rank (L := L) ⟨X.group, X.isSub.2.1⟩
+  rank X := rk (P.incl X)
   rank_top := Ranked.rank_top (L := L)
   rank_exact f X := rk_exact f (P.incl X)
   rank_strictMono := by intro ι _ X Y h; exact rk_strictMono (a := P.incl X) (b := P.incl Y) h
 
-def emb : Emb P.lin L := ⟨P.incl, fun _ => rfl⟩
+def emb : Emb P.lin L := P.incl.withRk fun _ => rfl
 
 @[simp] theorem emb_apply (X : P.lin.Sub ι) : P.emb X = P.incl X := rfl
 @[simp] theorem rk_incl (X : P.lin.Sub ι) : rk (P.incl X) = rk X := rfl
@@ -128,7 +118,7 @@ def emb : Emb P.lin L := ⟨P.incl, fun _ => rfl⟩
 @[simp] theorem dist_incl (X Y : P.lin.Sub ι) : dist (P.incl X) (P.incl Y) = dist X Y := rfl
 
 theorem complete_lin [Complete L] (h : P.Closed) : Complete P.lin :=
-  ⟨fun {ι} _ => (P.emb.isometry (ι := ι)).isUniformInducing.completeSpace (P.range_incl (ι := ι) ▸ h ι).isComplete⟩
+  fun {ι} _ => (Isometry.of_dist_eq (P.emb.dist_eq (ι := ι))).isUniformInducing.completeSpace (P.range_incl (ι := ι) ▸ h ι).isComplete
 
 end Class
 end GaussianFoundations

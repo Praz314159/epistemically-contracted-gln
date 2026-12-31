@@ -21,7 +21,7 @@ theorem exists_ht_tr_le {X : L.Sub ι} (h : c.Expr X) : ∃ C, ∀ z, ht (c.tr z
   · rw [PHom.map_comap _ f (c.alg_of_expr h)]; exact (ht_comap_le f (b h z)).trans (l z)
 
 theorem excessAtDepth_perm (g) {X Y : L.Sub ι} (h : Bdl X) (h' : Bdl Y) (v a) : excessAtDepth (perm g X) (perm g Y) v a = excessAtDepth X Y v a := by
-  rw [excAt_eq h h', excAt_eq (Invariant.bdl_perm g h) (Invariant.bdl_perm g h'), ← move_sheaf, ← move_sheaf, ← Hom.map_sup, tail_move, Emb.rk_eq]
+  rw [excAt_eq h h', excAt_eq (Invariant.bdl_perm g h) (Invariant.bdl_perm g h'), ← move_sheaf, ← move_sheaf, ← Lin.Mor.map_sup, tail_move, Lin.Mor.rk_eq]
 
 section
 variable {S : Set Site} {X Y X' Y' : L.Sub Unit}
@@ -58,7 +58,7 @@ theorem exists_product (U : Finset Z) : ∃ B : L.Sub Unit, c.Expr B ∧ On c.σ
     have o' : On Sᶜ (perm g (c.A u)) := On.mono s' (by simp)
     have a := c.alg_of_expr e
     have a' := c.alg_of_expr e'
-    refine ⟨B ⊓ perm g (c.A u), c.Expr.inf e e', (On _).inf o (On.mono s' (by simp)), by rw [Indep.rk_inf ⟨S, s, o'⟩, Emb.rk_eq]; positivity,
+    refine ⟨B ⊓ perm g (c.A u), c.Expr.inf e e', (On _).inf o (On.mono s' (by simp)), by rw [Indep.rk_inf ⟨S, s, o'⟩, Lin.Mor.rk_eq]; positivity,
       min (rk B) (k * rk (c.A u)), by positivity, ?_⟩
     filter_upwards [h, c.eventually_dom a, c.eventually_dom a'] with y h d d'
     simp only [(c.tr _).map_inf a a', y.emb.map_inf (y.dom_tr _ d) (y.dom_tr _ d'), Finset.forall_mem_cons, Finset.sum_cons]
@@ -71,11 +71,11 @@ theorem exists_product (U : Finset Z) : ∃ B : L.Sub Unit, c.Expr B ∧ On c.σ
       rw [i (c.on_tr z s) (c.on_tr z o'), i (y.on (c.on_tr z' s)) (y.on (c.on_tr z' o'))]
     · rw [inf_comm (val v _), inf_comm (val v (y _))]
       refine le_trans ?_ (excess_mul_rk_le_excess_inf (on_val v (c.on_tr z o')) (on_val v (y.on (c.on_tr z' o'))) (by rw [compl_compl]; exact on_val v (c.on_tr z s)))
-      simp only [tr_perm, y.map_perm, val_perm, Emb.excess_hom_eq, tr_code, Spec.rk_eq, rk_tr]
+      simp only [tr_perm, y.map_perm, val_perm, Lin.Mor.excess_hom_eq, tr_code, Lin.Mor.rk_eq, rk_tr]
       rw [mul_comm]; exact mul_le_mul_of_nonneg_left (min_le_left ..) (by simp)
     · refine le_trans ?_ (excess_mul_rk_le_excess_inf (on_val v (c.on_tr z s)) (on_val v (y.on (c.on_tr z' s))) (on_val v (c.on_tr z o')))
       refine (mul_le_mul_of_nonneg_right (min_le_right ..) (by simp)).trans ?_
-      rw [mul_right_comm, Spec.rk_eq, rk_tr, Emb.rk_eq]; exact mul_le_mul_of_nonneg_right (h.1 v z z' w m) r0.le
+      rw [mul_right_comm, Lin.Mor.rk_eq, rk_tr, Lin.Mor.rk_eq]; exact mul_le_mul_of_nonneg_right (h.1 v z z' w m) r0.le
 
 structure Isolated (c : Curve L Z) where
   B : L.Sub Unit
@@ -100,7 +100,7 @@ instance [MovingDivisors c] [Fibres c] : Nonempty (Isolated c) := by
   have key : ∀ᶠ y : c.Point in c.generic, ∀ v z z', ∀ u ∈ U,
       k * dist (val v (c.A (u * z))) (val v (y (c.A (u * z')))) ≤ dist (val v (c.tr z B)) (val v (y (c.tr z' B))) := by
     filter_upwards [h, c.eventually_dom a] with y h d v z z' u m
-    simp only [dist_eq_two_mul_excess, Spec.rk_eq, y.emb.rk_eq (y.dom_code _), y.emb.rk_eq (y.dom_tr _ d), rk_tr, c.rk_code (u * _)]
+    simp only [dist_eq_two_mul_excess, Lin.Mor.rk_eq, y.emb.rk_eq (y.dom_code _), y.emb.rk_eq (y.dom_tr _ d), rk_tr, c.rk_code (u * _)]
     linarith [h.1 v z z' u m]
   have faithful {σ} (f : c.tr σ B = B) : σ = 1 := by
     obtain ⟨y, n, key, d⟩ := (c.frequently_pure.and_eventually (key.and (c.eventually_dom a))).exists
@@ -118,7 +118,7 @@ instance [MovingDivisors c] [Fibres c] : Nonempty (Isolated c) := by
     U, h.mono fun _ h => h.2⟩
   · have := dist_triangle_right (c.tr (Z.real 1) B) B Q
     rw [c.dist_tr_const _ _ q, ← c.dist_tr_const z _ q, dist_eq_two_mul_excess _ Q, exc, rk_tr] at this
-    rw [sheafCorank_unit, Hom.map_sup, sat_sheaf (b z), sat_sheaf (c.finiteHeight_of_const q)]; linarith
+    rw [sheafCorank_unit, Lin.Mor.map_sup, sat_sheaf (b z), sat_sheaf (c.finiteHeight_of_const q)]; linarith
   · filter_upwards [iso, key, c.eventually_dom a] with y iso key d v z z' s
     rw [share_sup v (b z) (y.isBundle_point_apply _), y.emb.rk_eq (y.dom_tr _ d), rk_tr, rk_tr, Nat.card_unique, Nat.cast_one] at s
     exact iso v z z' fun u m => le_of_mul_le_mul_left (by linarith [key v z z' u m]) k0

@@ -37,7 +37,7 @@ theorem exists_val [Complete K] : ∃ v : Spec L K, ∀ {ι : Type} [Finite ι] 
       (LipschitzWith.mk_one fun X Y => add_le_add (l X.2 Y.2) (l Y.2 X.2)).uniformContinuous
     exact ⟨_, (Degrees.dense.uniformContinuous_extend u).continuous, fun X h => Degrees.dense.extend_of_ind u ⟨X, h⟩⟩
   choose v c e using this
-  refine ⟨⟨⟨v _, by simp [e], by simp [e], fun {ι κ _ _ f X Y} l => ?_⟩, fun {ι _} X => ?_⟩, e _ _⟩
+  refine ⟨⟨v _, by simp [e], by simp [e], fun {ι κ _ _ f X Y} l => ?_, trivial, fun {ι _} X => ?_⟩, e _ _⟩
   · rw [← inf_eq_left.2 l]
     have := c ι; have := c κ
     refine (Degrees.dense.prod Degrees.dense).induction (P := fun p => v ι (p.1 ⊓ comap f p.2) ≤ (v κ p.2).comap f) (fun p ⟨x, y⟩ => ?_)
@@ -51,7 +51,7 @@ theorem exists_val [Complete K] : ∃ v : Spec L K, ∀ {ι : Type} [Finite ι] 
 theorem exists_form (f : Mat ι κ) (f' : Mat ι μ) {F : L.Sheaf μ} (h : P F) : ∃ G : L.Sheaf (κ ⊕ μ), P G ∧
     ∀ g, (V.image (move g G)).comap .inl = ((V.image (move g F)).comap f').map f :=
   ⟨((⊤ : L.Sheaf ι).prod F).map (.pair (f.comp .fst) (f'.comp .fst - .snd)), by in_class, fun g => by
-    rw [map_comap_eq, Hom.map_map, V.image_map]; simp only [Lax.map_prod, Lax.map_top]⟩
+    rw [map_comap_eq, Lin.Mor.map_map, V.image_map]; simp only [Lin.Mor.map_prod, Lin.Mor.map_top]⟩
 
 variable (P) in
 def matching (g : Perm Site) : Matching K K :=
@@ -70,7 +70,7 @@ def matching (g : Perm Site) : Matching K K :=
     rk_eq := by
       rintro _ _ _ _ ⟨_, _, F, -, rfl, rfl⟩
       have := V.rk_move g (F.map .snd)
-      simp only [Hom.map_map, V.image_map] at this
+      simp only [Lin.Mor.map_map, V.image_map] at this
       linarith [rk_map_snd_add (V.image F), rk_map_snd_add (V.image (move g F)), V.rk_move g F] }
 
 variable (P) in
@@ -91,15 +91,15 @@ theorem exists_generate [Complete K] : ∃ (K' : Lin) (_ : Ranked K') (_ : Compl
   obtain ⟨φ, e⟩ : ∃ φ : ∀ {ι : Type} [Finite ι], L.Sheaf ι → C.lin.Sub ι, ∀ {ι : Type} [Finite ι] (F : L.Sheaf ι), C.incl (φ F) = V.image F :=
     ⟨fun F => C.toLin (V.image F) (V.made_image (P := ⊤) trivial), fun _ => rfl⟩
   let V' : Values L C.lin :=
-    { image := ⟨φ, C.incl_eq_iff.1 (by simp [e]), C.incl_eq_iff.1 (by simp [e]), fun l => C.incl_le_iff.1 (by simpa [e] using V.image.le_comap l)⟩
+    { image := ⟨φ, C.incl_eq_iff.1 (by simp [e]), C.incl_eq_iff.1 (by simp [e]), fun l => C.incl_le_iff.1 (by simpa [e] using V.image.le_comap l), trivial, trivial⟩
       image_map f F := C.incl_eq_iff.1 (by simp [e, V.image_map])
       rk_move g F := by simp only [← C.rk_incl, e, V.rk_move]
       rk_sheaf h := by simp only [← C.rk_incl, e, V.rk_sheaf h]
-      rk_tens h := by simpa only [← C.rk_incl, tens, Hom.map_inf, Lax.map_left, Lax.map_right, Hom.map_comap, e] using V.rk_tens h }
+      rk_tens h := by simpa only [← C.rk_incl, tens, Lin.Mor.map_inf, Lin.Mor.map_left, Lin.Mor.map_right, Lin.Mor.map_comap, e] using V.rk_tens h }
   refine ⟨_, _, C.complete_lin (Class.closed_closure _), V', fun X => ?_, fun F => by rw [← e, C.rk_incl]⟩
   refine Class.closure_iff.2 fun ε p => ?_
   obtain ⟨_, ⟨_, _, _, F, -, rfl, -⟩, d⟩ := Class.closure_iff.1 (C.incl_mem X) ε p
-  exact ⟨_, ⟨_, _, ‹_›, F, trivial, rfl, rfl⟩, by rwa [← e, ← Hom.map_comap, C.dist_incl] at d⟩
+  exact ⟨_, ⟨_, _, ‹_›, F, trivial, rfl, rfl⟩, by rwa [← e, ← Lin.Mor.map_comap, C.dist_incl] at d⟩
 
 variable {V}
 
@@ -133,7 +133,7 @@ theorem Generate.exists_fibre (h : V.Generate) :
       exists_fixed X := (exists_support (h X)).imp fun S m => ⟨m.1, fun g f => emb_ext m.2 _ (.id K) fun F l => by simp [e, Lies.fixed l f]⟩ }
   let _ : Tensor K := .ofRepresentatives (fun S X => V.made (Lies S) X) (fun X => exists_support (h X))
     (fun g m => made_induction m ((Class.closed_closure _ _).preimage (φ g).continuous) fun _ _ F l => by
-      rw [Hom.map_comap]; exact Class.comap _ (e g F ▸ V.made_image (Lies.image l g)))
+      rw [Lin.Mor.map_comap]; exact Class.comap _ (e g F ▸ V.made_image (Lies.image l g)))
     fun _ _ d x y => made_induction x (isClosed_eq (by fun_prop) (by fun_prop)) fun _ _ F l =>
       made_induction y (isClosed_eq (by fun_prop) (by fun_prop)) fun _ _ G l' => V.rk_tens (Lies.apart l l' d)
   refine ⟨⟨K, v, V.image, fun g => ?_, fun x => (b x).symm, V.image_map⟩, fun _ => rfl⟩

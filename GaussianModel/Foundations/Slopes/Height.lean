@@ -74,7 +74,7 @@ theorem ht_map_le (f : Mat ι κ) (h : Bdl X) : ht (X.map f) ≤ ht X := by
 
 @[simp] theorem ht_bot : ht (⊥ : L.Sub ι) = 0 := by
   refine le_antisymm ?_ (ht_nonneg Bdl.bot)
-  rw [show (⊥ : L.Sub ι) = map (0 : Mat ι ι) ⊤ by ext; simp [eq_comm]]
+  rw [show (⊥ : L.Sub ι) = (⊤ : L.Sub ι).map (0 : Mat ι ι) by ext; simp [eq_comm]]
   exact (ht_map_le _ Bdl.top).trans ht_top.le
 
 theorem ht_map_eq {f : Mat ι κ} (g : Mat κ ι) (h : Bdl X) (e : ∀ x ∈ X, g.app (f.app x) = x) : ht (X.map f) = ht X := by
@@ -107,9 +107,9 @@ theorem ht_inf_le (h : Bdl X) (h' : Bdl Y) : ht (X ⊓ Y) ≤ ht X + ht Y := by 
 
 theorem ht_comap_le (f : Mat κ ι) (h : Bdl X) : ht (X.comap f) ≤ ht X := by
   have := ht_fibre f Bdl.top h
-  rw [top_inf_eq, ht_top] at this; linarith [ht_nonneg (X := map f ⊤ ⊔ X) (by in_class)]
+  rw [top_inf_eq, ht_top] at this; linarith [ht_nonneg (X := (⊤ : L.Sub κ).map f ⊔ X) (by in_class)]
 
-theorem ht_comap_eq {f : Mat κ ι} (h : Bdl X) (e : X ≤ map f ⊤) : ht (X.comap f) = ht X := by
+theorem ht_comap_eq {f : Mat κ ι} (h : Bdl X) (e : X ≤ (⊤ : L.Sub κ).map f) : ht (X.comap f) = ht X := by
   refine le_antisymm (ht_comap_le f h) (le_of_eq_of_le ?_ (ht_map_le f (Bdl.comap h)))
   rw [← top_inf_eq (X.comap f), map_inf_comap, inf_eq_right.2 e]
 

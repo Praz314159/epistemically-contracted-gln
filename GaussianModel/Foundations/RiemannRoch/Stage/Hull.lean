@@ -46,8 +46,8 @@ theorem hull_sup_pow {R : L.Sub ι} {Y : L.Sub Unit} (p : 0 ≤ a) (i : Indep R 
     specialize large (rk Y) (hull a R) (a * Nat.card ι) (rk_nonneg _) (rk_le_one _) (hull_nonneg p _) (by positivity)
     have ranks := sum_rk_sorted (fun i => perm (g i) X) j
     have errors := sum_excess_sorted_le₂ (fun i => perm (g i) X) (fun i => perm (g i) (R ⊔ Y.pow ι)) j
-    simp only [Emb.excess_hom_eq, Emb.rk_eq] at ranks errors
-    simp only [Hom.map_sup, Lax.map_pow, On.fixed oR (c.fix _)] at errors
+    simp only [Lin.Mor.excess_hom_eq, Lin.Mor.rk_eq] at ranks errors
+    simp only [Lin.Mor.map_sup, Lin.Mor.map_pow, On.fixed oR (c.fix _)] at errors
     set K := sorted (fun i => perm (g i) X) j
     set B := sorted (fun i => R ⊔ (perm (g i) Y).pow ι) j with hB
     have := sum_le_sum fun r (m : r ∈ range j) => show hull a R - min (hull a R) (a * Nat.card ι * binTail (rk Y) j (r + 1)) ≤
@@ -102,6 +102,6 @@ theorem hull_sup_perm {R Y : L.Sub Unit} {g} (p : 0 ≤ a) (i : Indep R Y) (i' :
   obtain ⟨k, fix, move⟩ := Site.exists_glue₂ (S := S ∩ U) (T := T ∩ g ⁻¹' Uᶜ) (hS.mono Set.inter_subset_left)
     (hT.mono Set.inter_subset_left) 1 g (d.mono Set.inter_subset_left Set.inter_subset_left)
     (by rw [Set.image_inter_preimage]; exact disjoint_compl_right.mono (by simp) Set.inter_subset_right)
-  rw [← hull_perm p k (R ⊔ Y), Hom.map_sup, On.fixed (On.inter oR oR') fix, On.congr (On.inter oY (on_perm.1 oY')) move]
+  rw [← hull_perm p k (R ⊔ Y), Lin.Mor.map_sup, On.fixed (On.inter oR oR') fix, On.congr (On.inter oY (on_perm.1 oY')) move]
 
 end GaussianFoundations.RiemannRochFamily

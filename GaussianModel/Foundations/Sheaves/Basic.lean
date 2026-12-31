@@ -8,7 +8,8 @@ open Lin.Sub
 variable {L L' : Lin} {ι κ α : Type} {β : Type*} [Finite ι] [Finite κ]
 
 @[simp] theorem box_const (Q : L.Sub Unit) : (box fun _ : ι => Q) = Q.pow ι := rfl
-@[simp] theorem _root_.GaussianFoundations.Hom.map_box (φ : Hom L L') (Q : ι → L.Sub Unit) : φ (box Q) = box fun i => φ (Q i) := by simp [box]
+@[simp] theorem _root_.GaussianFoundations.Lin.Mor.map_box {Q} (φ : Lin.Mor L L' Lin.IsHom Q) (Q' : ι → L.Sub Unit) :
+    φ (box Q') = box fun i => φ (Q' i) := by simp [box]
 @[gcongr] theorem box_mono {Q Q' : ι → L.Sub Unit} (h : ∀ i, Q i ≤ Q' i) : box Q ≤ box Q' := inter_mono fun i => comap_mono _ (h i)
 theorem box_eq_pi (Q : ι → L.Sub Unit) : box Q = (pi Q).reindex (.prodPUnit ι) := by ext; simp
 
@@ -25,7 +26,7 @@ theorem sheaf_mono (h : Bdl Y) (l : X ≤ Y) : sheaf X ≤ sheaf Y := le_sheaf h
 theorem sheaf_inf (h : Bdl X) (h' : Bdl Y) : sheaf (X ⊓ Y) = sheaf X ⊓ sheaf Y :=
   eq_of_forall_le_iff fun F => by simp only [le_inf_iff, le_sheaf_iff, h, h', Bdl.inf h h']
 theorem sheaf_comap (f : Mat κ ι) (h : Bdl X) : sheaf (X.comap f) = (sheaf X).comap f :=
-  eq_of_forall_le_iff fun F => by simp only [← map_le_iff, le_sheaf_iff, h, Bdl.comap h, Hom.map_map]
+  eq_of_forall_le_iff fun F => by simp only [← map_le_iff, le_sheaf_iff, h, Bdl.comap h, Lin.Mor.map_map]
 
 theorem sheaf_finsetInf {s : Finset β} {X : β → L.Sub ι} (h : ∀ a ∈ s, Bdl (X a)) : sheaf (s.inf X) = s.inf fun a => sheaf (X a) :=
   eq_of_forall_le_iff fun F => by simp +contextual only [Finset.le_inf_iff, le_sheaf_iff, h, Bdl.finsetInf h]
@@ -187,11 +188,11 @@ theorem len_inf_right (s : sat F ≤ sat G) (H : L.Sheaf ι) : len (F ⊓ H) (G 
   rw [len_eq, len_eq]; congr 2; order
 
 theorem len_sup_sup (s : sat F ≤ sat G) (s' : sat F' ≤ sat G') : len (F ⊔ F') (G ⊔ G') ≤ len F G + len F' G' :=
-  (len_triangle (G := G ⊔ F') (by simp only [Hom.map_sup]; gcongr) (by simp only [Hom.map_sup]; gcongr)).trans
+  (len_triangle (G := G ⊔ F') (by simp only [Lin.Mor.map_sup]; gcongr) (by simp only [Lin.Mor.map_sup]; gcongr)).trans
     (add_le_add (len_sup_right s _) (by simpa only [sup_comm G] using len_sup_right s' G))
 
 theorem len_inf_inf (s : sat F ≤ sat G) (s' : sat F' ≤ sat G') : len (F ⊓ F') (G ⊓ G') ≤ len F G + len F' G' :=
-  (len_triangle (G := G ⊓ F') (by simp only [Hom.map_inf]; gcongr) (by simp only [Hom.map_inf]; gcongr)).trans
+  (len_triangle (G := G ⊓ F') (by simp only [Lin.Mor.map_inf]; gcongr) (by simp only [Lin.Mor.map_inf]; gcongr)).trans
     (add_le_add (len_inf_right s _) (by simpa only [inf_comm G] using len_inf_right s' G))
 
 theorem len_sup_le (s : sat F ≤ sat G) (s' : sat F' ≤ sat G) : len (F ⊔ F') G ≤ len F G + len F' G := by simpa using len_sup_sup s s'
@@ -203,7 +204,7 @@ theorem len_finsetSup_le {s : Finset β} {F G : β → L.Sheaf ι} (h : ∀ a �
   | empty => simp
   | cons a s _ ih =>
     rw [Finset.forall_mem_cons] at h; rw [Finset.sup_cons, Finset.sup_cons, Finset.sum_cons]
-    exact (len_sup_sup h.1 (by simpa only [Hom.map_finsetSup] using Finset.sup_mono_fun h.2)).trans (add_le_add le_rfl (ih h.2))
+    exact (len_sup_sup h.1 (by simpa only [Lin.Mor.map_finsetSup] using Finset.sup_mono_fun h.2)).trans (add_le_add le_rfl (ih h.2))
 
 theorem len_finsetInf_le {s : Finset β} {F G : β → L.Sheaf ι} (h : ∀ a ∈ s, sat (F a) ≤ sat (G a)) :
     len (s.inf F) (s.inf G) ≤ ∑ a ∈ s, len (F a) (G a) := by
@@ -211,7 +212,7 @@ theorem len_finsetInf_le {s : Finset β} {F G : β → L.Sheaf ι} (h : ∀ a �
   | empty => simp
   | cons a s _ ih =>
     rw [Finset.forall_mem_cons] at h; rw [Finset.inf_cons, Finset.inf_cons, Finset.sum_cons]
-    exact (len_inf_inf h.1 (by simpa only [Hom.map_finsetInf] using Finset.inf_mono_fun h.2)).trans (add_le_add le_rfl (ih h.2))
+    exact (len_inf_inf h.1 (by simpa only [Lin.Mor.map_finsetInf] using Finset.inf_mono_fun h.2)).trans (add_le_add le_rfl (ih h.2))
 
 theorem len_map_le (f : Mat ι κ) (s : sat F ≤ sat G) : len (F.map f) (G.map f) ≤ len F G :=
   (len_map ..).trans_le (len_mono le_rfl ((gc f).le_u_l G) s)
@@ -256,9 +257,9 @@ theorem ideals_le_comap {V : ι → L.Div} {V' : κ → L.Div} {f : Mat ι κ} (
   have := Fintype.ofFinite ι
   intro x hx
   simp only [mem_comap, mem_ideals, Mat.app_eq_sum] at hx ⊢
-  refine fun k => fun_sum_mem (x := fun i _ => f.row k i • x i) fun i _ => ?_
+  refine fun k => fun_sum_mem (x := fun i _ => f k i • x i) fun i _ => ?_
   by_cases l : V' k ≤ V i
-  · exact zsmul_mem (ideal_anti l (hx i)) (f.row k i)
+  · exact zsmul_mem (ideal_anti l (hx i)) (f k i)
   · have := h k (Pi.single i 1) fun j hj => Pi.single_eq_of_ne (by rintro rfl; exact l (neg_le_neg_iff.1 hj)) _
     simp_all [Mat.app_single]
 

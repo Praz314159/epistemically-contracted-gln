@@ -177,6 +177,8 @@ def lax : Lax L S.lin where
   map_top := by intros; rw [← S.induce_top]; congr 1; ext; simp
   map_bot := by intros; rw [← S.induce_bot]; congr 1; ext; simpa [funext_iff] using forall_comm
   le_comap h := S.induce_le_comap fun x m => by simpa using fun a => mem_comap.1 (h (mem_left.1 m a))
+  homProp := trivial
+  rkProp := trivial
 
 theorem lax_apply (X : L.Sub ι) : S.lax X = S.induce (X.left α) := rfl
 

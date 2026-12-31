@@ -35,11 +35,11 @@ theorem eventually_close {ε} (h : c.Alg X) (p : 0 < ε) : ∃ (s : Finset Z) (�
     · rw [List.map_append, List.sum_append]; refine le_trans ?_ (add_le_add (h v z) (h' v z))
       rw [(two m v z).1, (two m' v z).1, (two (p.Dom.inf m m') v z).1, p.emb.map_inf m m', val_inf v (p.neutral _) (p.neutral _),
         (c.tr z).map_inf (c.alg_of_expr x) (c.alg_of_expr y), ← mul_add]
-      grw [Lax.inf_le, excess_inf_inf]
+      grw [Lin.Mor.inf_le, excess_inf_inf]
     · rw [(two m v z).2, (two (p.Dom.map m) v z).2, p.emb.map_map f m, val_map v f (p.neutral _), (c.tr z).map_map f (c.alg_of_expr x)]
-      grw [← Lax.map_le, excess_map_le₃]
+      grw [← Lin.Mor.map_le, excess_map_le₃]
     · rw [(two m v z).1, (two (p.Dom.comap m) v z).1, p.emb.map_comap f m, val_comap v f (p.neutral _), (c.tr z).map_comap f (c.alg_of_expr x)]
-      grw [Lax.comap_le, excess_comap_le₄]
+      grw [Lin.Mor.comap_le, excess_comap_le₄]
   obtain ⟨δ, q, small⟩ := exists_pos_mul_lt (by positivity : 0 < ε / 3) l.length
   refine ⟨l.toFinset, δ, q, (c.eventually_smul (bound.and (c.eventually_dom h))).mono fun y g v z z' hyp => ?_⟩
   obtain ⟨⟨m, b⟩, m'⟩ := g z'

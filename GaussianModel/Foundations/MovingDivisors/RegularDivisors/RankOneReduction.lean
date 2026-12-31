@@ -30,7 +30,7 @@ private theorem graph : (sheaf Φ ⊓ F.comap .fst).map .fst = sheaf (packBase �
   rw [map_inf_comap, sheaf_smul (apart_base n s), (h.sheaf n).packs.map_fst, sheaf_packBase n, inf_comm]
 
 theorem rk_sat_pack : rk (sat (pack (sheaf Φ) F)) = rk (sat F) / Nat.card ι := by
-  rw [Hom.map_pack, sat_sheaf n.1, h.rk_pack (by simpa [n.1] using s.indep)]
+  rw [Lin.Mor.map_pack, sat_sheaf n.1, h.rk_pack (by simpa [n.1] using s.indep)]
 
 theorem corank_pack_sheaf : sheafCorank (pack (sheaf Φ) F) = sheafCorank F / Nat.card ι := by
   have := h.nonempty

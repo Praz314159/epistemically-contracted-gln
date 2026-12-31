@@ -49,7 +49,7 @@ theorem const_sec (k B) : C (sec σ k B) := Class.reindex _ (σ.const_Γ ..)
 @[simp] theorem sec_top : sec σ k ⊤ = ⊤ := by simp [sec]
 @[simp] theorem sec_bot : sec σ k ⊥ = ⊥ := by simp [sec]
 theorem sec_perm (h : ∀ s ∈ σ.sites, g s = s) (k B) : sec σ k (perm g B) = perm g (sec σ k B) := by
-  rw [sec, ← move_sheaf, σ.Γ_move _ _ h, sec, Lax.map_reindex]
+  rw [sec, ← move_sheaf, σ.Γ_move _ _ h, sec, Lin.Mor.map_reindex]
 theorem on_sec (h : On S B) : On (σ.sites ∪ S) (sec σ k B) := Class.reindex _ (σ.on_Γ (lies_sheaf h))
 
 variable {σ}
@@ -104,7 +104,7 @@ theorem sheaf_sorted_succ {B : ℕ → L.Sub Unit} (b : ∀ i, Bdl (B i)) (I : P
   have e := ht_atLeast_insert (fun i _ => b i) notMem_range_self (b j) (fun i h => I (mem_range.1 h).ne) r
   simp only [← range_add_one, ← sorted_eq_atLeast (I.set_pairwise _)] at e
   have := sheaf_sat_eq_iff (F := sheaf (sorted B j (r + 1)) ⊔ sheaf (sorted B j r ⊓ B j))
-  rw [Hom.map_sup, sat_sheaf (s _), sat_sheaf t, ← sorted_succ] at this
+  rw [Lin.Mor.map_sup, sat_sheaf (s _), sat_sheaf t, ← sorted_succ] at this
   rw [this, height_sheaf_sup (s _) t, ← inf_assoc, inf_eq_left.2 (sorted_antitone B j r.le_succ), (i _).ht_inf (s _) (b j),
     (i _).ht_inf (s _) (b j), e]
   linarith

@@ -140,9 +140,12 @@ theorem Err.subDegree_le_top_add_spread (e : Err L 0) (D) (h : Bd X) : dg D X �
   simp [dist_of_le] at this; linarith [e h]
 
 variable (L) in
-class Exact : Prop extends Complete L where
+class Exact : Prop where
+  complete : Complete L
   err : Err L 0
   closed {ι : Type} [Finite ι] (c : ℝ) : IsClosed {X : L.Sub ι | Bd X ∧ c ≤ dg (fun _ => 0) X}
+
+attribute [instance] Exact.complete
 
 abbrev Deg.comap (φ : Emb L' L) : Deg 𝒟 L' where
   Bd := ⟨fun X => Bd (φ X), by simp, fun h h' => by simpa using Bd.inf h h', fun h => by simpa using Bd.map h, fun h => by simpa using Bd.comap h⟩

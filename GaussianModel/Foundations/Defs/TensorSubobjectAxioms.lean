@@ -1,5 +1,8 @@
+import Mathlib.Algebra.Module.Submodule.Order
+import Mathlib.Algebra.Order.Group.Lattice
+import Mathlib.Algebra.Order.Pi
 import Mathlib.Analysis.Real.Cardinality
-import GaussianModel.Foundations.LinearAlgebra.Homomorphisms
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations
@@ -24,9 +27,9 @@ def On [Sited L] (S : Set Site) : Class L where
   Mem X := ∃ T ⊆ S, T.Countable ∧ ∀ g : Equiv.Perm Site, (∀ s ∈ T, g s = s) → perm g X = X
   top := ⟨∅, by simp⟩
   inf := fun ⟨T, h, c, e⟩ ⟨T', h', c', e'⟩ => ⟨T ∪ T', Set.union_subset h h', c.union c', fun g hg => by
-    rw [Hom.map_inf, e g fun s h => hg s (.inl h), e' g fun s h => hg s (.inr h)]⟩
-  map := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Hom.map_map, e g hg]⟩
-  comap := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Hom.map_comap, e g hg]⟩
+    rw [Lin.Mor.map_inf, e g fun s h => hg s (.inl h), e' g fun s h => hg s (.inr h)]⟩
+  map := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Lin.Mor.map_map, e g hg]⟩
+  comap := fun ⟨T, h, c, e⟩ => ⟨T, h, c, fun g hg => by rw [Lin.Mor.map_comap, e g hg]⟩
 
 class Tensor (L : Lin) extends Sited L where
   rk_tens {ι κ : Type} [Finite ι] [Finite κ] {S : Set Site} {X : L.Sub ι} {Y : L.Sub κ} : On S X → On Sᶜ Y → rk (X.tens Y) = rk X * rk Y
@@ -95,7 +98,8 @@ class Invariant (L : Lin) [Sited L] [Degrees L] : Prop where
   ht_perm {ι : Type} [Finite ι] (g) {X : L.Sub ι} : Bdl X → ht (perm g X) = ht X
   vol_perm {ι : Type} [Finite ι] (g D) (X : L.Sub ι) : vol D (perm g X) = vol D X
 
-class World (L : Lin) extends Tensor L, Complete L, Degrees L, Invariant L where
+class World (L : Lin) extends Tensor L, Degrees L, Invariant L where
+  complete : Complete L
   exists_packing (ι : Type) [Finite ι] [Nonempty ι] : ∃ Φ : L.Sub (ι ⊕ Unit), IsPacking Φ ∧ Bdl Φ ∧ ht Φ = 0
   deg_tens {ι κ : Type} [Finite ι] [Finite κ] (D : ι → L.Div) (E : κ → L.Div) {S : Set Site} {X : L.Sub ι} {Y : L.Sub κ} :
     On S X → On Sᶜ Y → Bdl X → Bdl Y → deg (fun p => D p.1 + E p.2) (X.tens Y) = rk Y * deg D X + rk X * deg E Y
@@ -104,5 +108,7 @@ class World (L : Lin) extends Tensor L, Complete L, Degrees L, Invariant L where
       let F (p : ι × κ) := D p.1 + E p.2
       deg F (X'.tens Y ⊔ X.tens Y') = deg F (X'.tens Y) + deg F (X.tens Y') - deg F (X'.tens Y') ∧
         ∀ a b, SlopesLe D X' X a → SlopesLe E Y' Y b → SlopesLe F (X'.tens Y ⊔ X.tens Y') (X.tens Y) (a + b)
+
+attribute [instance] World.complete
 
 end GaussianFoundations

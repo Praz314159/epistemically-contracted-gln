@@ -1,27 +1,21 @@
 import Mathlib.Data.Finsupp.Encodable
-import GaussianModel.Foundations.LinearAlgebra.Basic
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.Mat
 variable {ι ι' κ κ' μ α : Type} {M : Type} [AddCommGroup M]
 
-theorem row_injective : Function.Injective (row : Mat ι κ → _) := by rintro ⟨_⟩ ⟨_⟩ rfl; rfl
-
-theorem app_single [DecidableEq ι] (f : Mat ι κ) (i : ι) (m : M) (k : κ) : f.app (Pi.single i m) k = f.row k i • m := by
+theorem app_single [DecidableEq ι] (f : Mat ι κ) (i : ι) (m : M) (k : κ) : f.app (Pi.single i m) k = f k i • m := by
   simp +contextual [app, Finsupp.linearCombination_apply, Pi.single_apply]
 
-theorem app_eq_sum [Fintype ι] (f : Mat ι κ) (x : ι → M) (k : κ) : f.app x k = ∑ i, f.row k i • x i := by
+theorem app_eq_sum [Fintype ι] (f : Mat ι κ) (x : ι → M) (k : κ) : f.app x k = ∑ i, f k i • x i := by
   simp [app, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
 
 @[ext] theorem ext {f g : Mat ι κ} (h : ∀ (x : ι → ℤ) k, f.app x k = g.app x k) : f = g := by
   classical
-  apply row_injective; ext k i; simpa [app_single] using h (Pi.single i 1) k
+  funext k; ext i; simpa [app_single] using h (Pi.single i 1) k
 
-instance [Finite ι] [Finite κ] : Countable (Mat ι κ) := row_injective.countable
-instance instSMulNat : SMul ℕ (Mat ι κ) := ⟨fun n f => ⟨n • f.row⟩⟩
-instance instSMulInt : SMul ℤ (Mat ι κ) := ⟨fun n f => ⟨n • f.row⟩⟩
-instance instAddCommGroup : AddCommGroup (Mat ι κ) :=
-  row_injective.addCommGroup _ rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) fun _ _ => rfl
+instance [Finite ι] [Finite κ] : Countable (Mat ι κ) := inferInstanceAs (Countable (κ → ι →₀ ℤ))
 
 def appHom (x : ι → M) : Mat ι κ →+ (κ → M) := .mk' (·.app x) (add_app · · x)
 
@@ -43,9 +37,9 @@ theorem app_comm (f : Mat ι ι') (g : Mat κ κ') (x : ι → κ → M) (i' : �
   rw [← app_pi f x]; exact f.app_natural ((Pi.evalAddMonoidHom (fun _ => M) k').comp g.app) x i'
 
 theorem app_mem {S : Type*} [SetLike S M] [AddSubgroupClass S M] {X : S} (f : Mat ι κ) {x : ι → M} (h : ∀ i, x i ∈ X) (k : κ) :
-    f.app x k ∈ X := sum_mem (S := X) (f := fun i => f.row k i • x i) fun i _ => zsmul_mem (h i) _
+    f.app x k ∈ X := sum_mem (S := X) (f := fun i => f k i • x i) fun i _ => zsmul_mem (h i) _
 
-def ofEntries [Finite ι] (c : κ → ι → ℤ) : Mat ι κ := ⟨fun k => Finsupp.equivFunOnFinite.symm (c k)⟩
+def ofEntries [Finite ι] (c : κ → ι → ℤ) : Mat ι κ := fun k => Finsupp.equivFunOnFinite.symm (c k)
 
 @[simp] theorem ofEntries_app [Fintype ι] (c : κ → ι → ℤ) (x : ι → M) : (ofEntries c).app x = fun k => ∑ i, c k i • x i := by
   ext; simp [app_eq_sum, ofEntries]
@@ -56,15 +50,15 @@ abbrev copair (f : Mat ι μ) (g : Mat κ μ) : Mat (ι ⊕ κ) μ := f.comp fst
 
 def prod (f : Mat ι ι') (g : Mat κ κ') : Mat (ι ⊕ κ) (ι' ⊕ κ') := pair (f.comp fst) (g.comp snd)
 
-def tuple (f : α → Mat ι κ) : Mat ι (α × κ) := ⟨fun p => (f p.1).row p.2⟩
+def tuple (f : α → Mat ι κ) : Mat ι (α × κ) := fun p => f p.1 p.2
 
-def sigmaTuple {κ : α → Type} (f : ∀ a, Mat ι (κ a)) : Mat ι (Σ a, κ a) := ⟨fun p => (f p.1).row p.2⟩
+def sigmaTuple {κ : α → Type} (f : ∀ a, Mat ι (κ a)) : Mat ι (Σ a, κ a) := fun p => f p.1 p.2
 
 def pi (f : α → Mat ι κ) : Mat (α × ι) (α × κ) := tuple fun a => (f a).comp (pull (a, ·))
 
 def sigma {ι κ : α → Type} (f : ∀ a, Mat (ι a) (κ a)) : Mat (Σ a, ι a) (Σ a, κ a) := sigmaTuple fun a => (f a).comp (pull (⟨a, ·⟩))
 
-def left (κ : Type) (f : Mat ι ι') : Mat (ι × κ) (ι' × κ) := ⟨fun p => (f.comp (pull (·, p.2))).row p.1⟩
+def left (κ : Type) (f : Mat ι ι') : Mat (ι × κ) (ι' × κ) := fun p => f.comp (pull (·, p.2)) p.1
 
 def right (ι : Type) (g : Mat κ κ') : Mat (ι × κ) (ι × κ') := pi fun _ => g
 

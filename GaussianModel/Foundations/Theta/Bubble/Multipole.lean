@@ -133,7 +133,7 @@ theorem dist_fractions [Reductions L] {r Δ : ℝ} {m α e : ℕ} (R : IsRadius 
     simp_all [rk_graph (rel_plot 𝓜)]; linarith
   have b' := (sum_le_sum fun B _ => b (F B)).trans (h.sum _).ge
   specialize b T
-  simp only [rk_inf_eq_dist, Spec.rk_eq, h.rk_glue, sum_const, nsmul_eq_mul] at le b b'
+  simp only [rk_inf_eq_dist, Lin.Mor.rk_eq, h.rk_glue, sum_const, nsmul_eq_mul] at le b b'
   linarith
 
 end GaussianFoundations.Theta.Bubble

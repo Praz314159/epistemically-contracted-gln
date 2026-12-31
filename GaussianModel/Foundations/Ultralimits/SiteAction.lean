@@ -52,9 +52,9 @@ include s h
 theorem exists_emb (g) : ∃ ψ : Emb K K, ∀ {ι : Type} [Finite ι] (X : L.Sub ι), ψ (φ X) = φ (a.act g X) := by
   obtain ⟨ψ, e⟩ := φ.exists_hom s (φ.comp (a.act g)) fun X Y l => by
     have := h g (X ⊔ Y)
-    simp only [Hom.map_sup, sup_eq_right.2 l] at this
+    simp only [Lin.Mor.map_sup, sup_eq_right.2 l] at this
     rw [← excess_eq_zero₂, exc]; simp [this, h]
-  exact ⟨⟨ψ, fun X => by obtain ⟨X, rfl⟩ := s X; simp [e, h]⟩, e⟩
+  exact ⟨ψ.withRk fun X => by obtain ⟨X, rfl⟩ := s X; simp [e, h], e⟩
 
 abbrev sited : Sited K :=
   have e g {ι : Type} [Finite ι] (X : L.Sub ι) := (a.exists_emb φ s h g).choose_spec X
@@ -82,9 +82,9 @@ end SiteAction
 namespace Class
 
 abbrev stableClassSited [Sited L] (P : Class L) (h : ∀ {ι : Type} [Finite ι] (g) {X : L.Sub ι}, P X → P (perm g X)) : Sited P.lin where
-  perm g := ⟨⟨⟨fun X => P.toLin _ (h g (P.incl_mem X)), by simp [← P.incl_eq_iff], by simp [← P.incl_eq_iff],
-    fun l => P.incl_le_iff.1 <| by simpa using (perm g).mono (P.incl.mono l)⟩,
-    fun _ _ => P.incl_eq_iff.1 (by simp), fun _ _ => P.incl_eq_iff.1 (by simp)⟩, by simp⟩
+  perm g := ⟨fun X => P.toLin _ (h g (P.incl_mem X)), by simp [← P.incl_eq_iff], by simp [← P.incl_eq_iff],
+    fun l => P.incl_le_iff.1 <| by simpa using (perm g).mono (P.incl.mono l),
+    ⟨fun _ _ => P.incl_eq_iff.1 (by simp), fun _ _ => P.incl_eq_iff.1 (by simp)⟩, fun _ => by simp⟩
   perm_one := by simp
   perm_mul := by simp [perm_mul]
   exists_fixed X := (Sited.exists_fixed (P.incl X)).imp fun _ m => ⟨m.1, fun g f => P.incl_eq_iff.1 (m.2 g f)⟩
@@ -97,7 +97,7 @@ theorem on_incl [Sited L] (P : Class L) (h) {X : P.lin.Sub ι} : letI := P.stabl
 abbrev linTensor [Tensor L] (P : Class L) (h : ∀ {ι : Type} [Finite ι] (g) {X : L.Sub ι}, P X → P (perm g X)) : Tensor P.lin where
   toSited := P.stableClassSited h
   rk_tens x y := by
-    rw [← P.rk_incl, Lin.Sub.tens, Hom.map_inf, Lax.map_left, Lax.map_right]
+    rw [← P.rk_incl, Lin.Sub.tens, Lin.Mor.map_inf, Lin.Mor.map_left, Lin.Mor.map_right]
     exact Tensor.rk_tens ((P.on_incl h).2 x) ((P.on_incl h).2 y)
 
 end Class

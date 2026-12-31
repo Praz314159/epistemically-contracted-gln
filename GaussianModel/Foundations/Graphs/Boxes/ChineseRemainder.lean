@@ -52,23 +52,23 @@ theorem Square.split (P : Square c) : ∀ᶠ y in c.generic, ∀ G μ J' J, Cuts
   have sat : val v (P.secs k) = (val v (P.gens k)).map (out k P.f) := by
     rw [Square.secs, p.val_eq dom, p.val_eq (y.Dom.map dom), ← val_map _ _ (y.neutral _)]
     exact congrArg _ ((s • y).emb.map_map _ dom)
-  grw [sat, ← l, ← l, ← Lax.map_le, ← Lax.map_le, ← Lin.Sub.map_sup, excess_map_le₃]
+  grw [sat, ← l, ← l, ← Lin.Mor.map_le, ← Lin.Mor.map_le, ← Lin.Sub.map_sup, excess_map_le₃]
   have R₃ := c.C.regularLaws.sup R R₂
   have low := c.σ.vanLaws.lenMod_le (P.dom (s • y)) R₃ k
   grw [lenMod_sheaf R₃.nonneg (Bdl.inf P.bdl ((s • y).isBundle_point_apply _)), hr, d, H1_anti bot_le (le_sub_iff_add_le.2 hk), hh, small] at low
   set X₁ := P.gens k ⊓ (c.σ.van k J).left P.κ
   set X₂ := P.gens k ⊓ (G k).left P.κ
   have i : val v X₁ ⊓ val v X₂ ≤ val v (c.σ.Γ k (sheaf (P.Y ⊓ (s • y) P.B)) ⊓ (c.σ.van k (J ⊔ J₂)).left P.κ) := by
-    rw [val_inf v (c.C.neutral (c.σ.const_Γ ..)) (Neutral.left (neutral_van ..)), ← V, c.σ.vanLaws.sup R R₂, Lax.map_left,
-      val_inf v (neutral_van ..) (neutral_van ..), ← E, left_inf, inf_inf_distrib_left, ← Lax.map_left, ← Lax.map_left]
-    exact inf_le_inf (Lax.inf_le ..) (Lax.inf_le ..)
+    rw [val_inf v (c.C.neutral (c.σ.const_Γ ..)) (Neutral.left (neutral_van ..)), ← V, c.σ.vanLaws.sup R R₂, Lin.Mor.map_left,
+      val_inf v (neutral_van ..) (neutral_van ..), ← E, left_inf, inf_inf_distrib_left, ← Lin.Mor.map_left, ← Lin.Mor.map_left]
+    exact inf_le_inf (Lin.Mor.inf_le ..) (Lin.Mor.inf_le ..)
   have i := rk_mono i
   have a := rk_sup_add_inf (val v X₁) (val v X₂)
   have u₁ := up (cuts_van R) k
   have u₂ := up g k
-  rw [excess_of_ge₂ (sup_le (Lax.mono _ inf_le_left) (Lax.mono _ inf_le_left))]
+  rw [excess_of_ge₂ (sup_le (Lin.Mor.mono _ inf_le_left) (Lin.Mor.mono _ inf_le_left))]
   have V := congrArg rk V
-  simp only [Spec.rk_eq, excess_eq_rank_sub_rank_inf₂] at i a u₁ u₂ low V ⊢
+  simp only [Lin.Mor.rk_eq, excess_eq_rank_sub_rank_inf₂] at i a u₁ u₂ low V ⊢
   linarith
 
 theorem split (D : c.Div) : ∀ᶠ y in c.generic, ∀ G μ J' J, Cuts c G μ → c.Regular J' → c.Regular J → Misses y G μ J' J → ∀ ε > 0,

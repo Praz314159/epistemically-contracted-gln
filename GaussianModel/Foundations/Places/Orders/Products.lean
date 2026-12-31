@@ -89,7 +89,7 @@ theorem height_sup (h : Sheaf.Apart I I') :
   have m := height_mul c
   have p : rk (sat I) ≠ 0 := by simpa
   have q : rk (sat I') ≠ 0 := by simpa
-  have k := isLat_sheaf_sat (I := I ⊓ I') fun e => mul_ne_zero p q (by rw [← h.indep.rk_inf, ← Hom.map_inf, e]; simp)
+  have k := isLat_sheaf_sat (I := I ⊓ I') fun e => mul_ne_zero p q (by rw [← h.indep.rk_inf, ← Lin.Mor.map_inf, e]; simp)
   rw [← (own_mul_inf_sub_formulas h n n').2.1] at e
   rw [sheaf_mul c] at m
   generalize own I ⊓ own I' = x at e
@@ -132,7 +132,7 @@ theorem tail_inf_comap (f : Mat ι Unit) {Y : L.Sub ι} (b : Bdl Y) (h : Sheaf.A
     obtain rfl | n' := eq_or_ne I' ⊥; rw [← cut_inf]; simp
     obtain ⟨-, -, a, k⟩ := own_mul_inf_sub_formulas h n n'
     have p : 0 < rk (sat I) * rk (sat I') := by simpa [h.indep.rk_inf] using k.pos
-    rw [a, k.col_inf, ← cut_inf, cut_sat z inf_le_right, Hom.map_inf, sheaf_inf (isBundle_sat _) (isBundle_sat _), inf_left_comm, inf_eq_left.2 (le_sheaf_sat I')]
+    rw [a, k.col_inf, ← cut_inf, cut_sat z inf_le_right, Lin.Mor.map_inf, sheaf_inf (isBundle_sat _) (isBundle_sat _), inf_left_comm, inf_eq_left.2 (le_sheaf_sat I')]
     simp [h.indep.rk_inf, mul_div_cancel₀ _ p.ne', sheafCorank, sub_mul]
   obtain ⟨Ψ, d, t⟩ := dens_tail (sheaf Y ⊓ I.comap f)
   filter_upwards [d.weaken.ae_unique ((Density.one.mul (Nat.card ι - rk Y)).add ((Density.one.mul (sheafCorank I * rk (sat I'))).add

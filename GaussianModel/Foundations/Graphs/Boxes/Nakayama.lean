@@ -40,14 +40,14 @@ theorem lenMod_map_sup (f : Mat κ ι) (F : L.Sheaf κ) (n : Neutral N) :
   have T := tail_eq_of_bijective f (F := F ⊔ sheaf (N.comap f)) (G := F.map f ⊔ sheaf N) (by rw [e, inf_eq_right.2 (le_sheaf_sat _)]) fun x m => by
     have : sheaf (sat (F.map f ⊔ sheaf N)) ≤ (sheaf ⊤).map f ⊔ sheaf N := by
       rw [← sheaf_map f Neutral.top, ← sheaf_sup (Neutral.map Neutral.top) n]
-      exact sheaf_mono (Bdl.sup (Bdl.map Bdl.top) n.1) (by rw [Hom.map_sup, Hom.map_map, sat_sheaf n.1]; gcongr; simp)
+      exact sheaf_mono (Bdl.sup (Bdl.map Bdl.top) n.1) (by rw [Lin.Mor.map_sup, Lin.Mor.map_map, sat_sheaf n.1]; gcongr; simp)
     obtain ⟨_, ⟨a, -, rfl⟩, b, hb, rfl⟩ := Lin.Sub.mem_sup.1 (this m)
     have hb : b ∈ F.map f ⊔ sheaf N := le_sup_right (a := F.map f) hb
     refine Lin.Sub.mem_sup.2 ⟨_, Lin.Sub.mem_map.2 ⟨a, ?_, rfl⟩, b, hb, rfl⟩
-    rw [← e, Hom.map_comap, sheaf_comap f (isBundle_sat _)]
+    rw [← e, Lin.Mor.map_comap, sheaf_comap f (isBundle_sat _)]
     exact (add_mem_cancel_right (le_sheaf_sat _ hb)).1 m
   have r := exc_map_eq_exc_comap f (sat F) N
-  simp only [sheafCorank, Hom.map_sup, Hom.map_map, sat_sheaf n.1, sat_sheaf (Bdl.comap n.1), exc] at T r
+  simp only [sheafCorank, Lin.Mor.map_sup, Lin.Mor.map_map, sat_sheaf n.1, sat_sheaf (Bdl.comap n.1), exc] at T r
   rw [sub_eq_sub_iff_sub_eq_sub, lenMod, lenMod, ← integral_sub (integrable_lenTo _ hJ) (integrable_lenTo _ hJ), ← sub_mul, ← integral_const_mul]
   refine integral_congr_ae (h0.mono fun v (p : 0 ≤ J v) => ?_)
   simp only [lenTo]
@@ -90,17 +90,17 @@ theorem excMod_le_of_span (n : Bdl N) (l₁ : X₁ ≤ X) (l₂ : X₂ ≤ X) (l
       (isClosed_le ((c.comp (by fun_prop)).add ((continuous_integral_rk _ hJ).comp (f := fun p : _ × L.Sub ι × L.Sub ι => p.2.1.prod p.2.2) (by fun_prop)))
         (((c.comp (by fun_prop)).add (c.comp (by fun_prop))).add (by fun_prop)))
     have B := Bdl.sup b (Bdl.sup b₁ b₂)
-    have := lenMod_sheaf_sup_le hJ h0 (F := sheaf X₁ ⊔ sheaf X₂) B (le_sheaf B (by rw [Hom.map_sup, sat_sheaf b₁, sat_sheaf b₂]; exact le_sup_right)) (sheaf N)
+    have := lenMod_sheaf_sup_le hJ h0 (F := sheaf X₁ ⊔ sheaf X₂) B (le_sheaf B (by rw [Lin.Mor.map_sup, sat_sheaf b₁, sat_sheaf b₂]; exact le_sup_right)) (sheaf N)
     have s := lenMod_sup_sub_le hJ (le_sup_right (a := sheaf X₁) (b := sheaf N)) (sheaf X₂)
     rw [sup_right_comm, sup_comm (sheaf N)] at s
     simp only [image_sup, image_sheaf _ b₁, image_sheaf _ b₂] at this
-    simp only [excMod_eq hJ h0 B n, excMod_eq hJ h0 b₁ n, excMod_eq hJ h0 b₂ n, Lax.map_prod, ← Lin.Sub.sup_eq_map]
+    simp only [excMod_eq hJ h0 B n, excMod_eq hJ h0 b₁ n, excMod_eq hJ h0 b₂ n, Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map]
     linarith [lenMod_sheaf h0 n]
   have key := key (X, X₁, X₂)
   have z := excMod_le_exc_mul_integral hJ h0 X₁ N
   simp only [sup_eq_left.2 (sup_le l₁ l₂), excess_eq_zero₂.2 l] at key z
   linarith [le_integral_rk hJ h0 (.fst + .snd) (X₁.prod X₂) (r := rk X - ε) (h.mono fun v h z => by
-    rw [Lax.map_prod, ← Lin.Sub.sup_eq_map]; linarith [h z, rk_le_rk_add_excess (val v X) (val v X₁ ⊔ val v X₂), (val v).rk_eq X])]
+    rw [Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map]; linarith [h z, rk_le_rk_add_excess (val v X) (val v X₁ ⊔ val v X₂), (val v).rk_eq X])]
 
 theorem excMod_inf_le (n : Neutral N) (n' : Neutral N') : ∀ X, excMod J X (N ⊓ N') ≤ excMod J X N + excMod J X N' := by
   have c (N : L.Sub ι) : Continuous fun X => excMod J X N := continuous_excMod hJ h0 continuous_id continuous_const

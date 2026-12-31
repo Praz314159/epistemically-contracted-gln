@@ -74,7 +74,7 @@ theorem exists_limit {I : Type} (𝒰 : Ultrafilter I) [Unbounded (𝒰 : Filter
   · convert t fun i => image f (const fun k => X k i) using 3
     rw [← im, h, show (family fun i => const fun k => X k i) = const fun k => family (X k) by
       ext; simp only [mem_const, mem_family]; exact forall_comm]
-    simp only [const, Hom.map_inter, Hom.map_comap]
+    simp only [const, Lin.Mor.map_inter, Lin.Mor.map_comap]
 
 structure Layer (R V : Type) [Ring R] [AddCommGroup V] [Module R V] where
   M : Submodule R V

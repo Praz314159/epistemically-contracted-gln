@@ -20,7 +20,7 @@ theorem Settled.exc_sections_copy_le (s : Settled y) (h : IsProfile ψ) (p' : Is
     (on_image_perm (g := g)).1 (by simpa [Set.image_compl_eq g.bijective] using o)
   have r := f.regular p'
   have d' := f.dom_K p' k'
-  rw [← (perm g⁻¹).excess_hom_eq, c.σ.copy_Γ, Hom.map_sup, Lax.map_left, Lax.map_right, perm_inv_perm, perm_inv_perm, move_sheaf,
+  rw [← (perm g⁻¹).excess_hom_eq, c.σ.copy_Γ, Lin.Mor.map_sup, Lin.Mor.map_left, Lin.Mor.map_right, perm_inv_perm, perm_inv_perm, move_sheaf,
     ← y'.emb.exc_apply_apply dΓ (y'.Dom.sup (y'.Dom.left d') (y'.Dom.right dK)), y'.emb.map_sup (y'.Dom.left d') (y'.Dom.right dK), y'.emb.map_left d',
     y'.emb.map_right dK, y'.map_const C, f.apply_K p', y'.map_perm]
   grw [exc_sections_le_excMod r (Constants.regular_perm _ reg) (Invariant.bdl_perm _ b) (O o) (c.C.perm _ (y'.const _)) (O (y'.on (On.compl (c.on_K k φ) d))),

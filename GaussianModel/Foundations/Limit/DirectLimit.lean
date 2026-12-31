@@ -27,7 +27,7 @@ theorem exists_direct : ∃ (K : Lin) (_ : Ranked K) (π : ∀ {ι : Type} [Fini
   refine ⟨K, _, fun X => Λ.lim fun G => (E.stage G).lax X, fun F => ⟨(i le_rfl).bot, (i le_rfl).top, (i le_rfl).lt, fun x y l => ?_,
     fun x => tendsto_nhds_unique (((Λ.tendsto_rk (p x)).const_mul _).congr' ((ev F).mono fun G l => (i l).rk_eq x)) tendsto_const_nhds,
     fun f X x t => ?_⟩, fun Y => ?_⟩
-  · rw [← Λ.lim_comap _ (p y)]; exact Λ.lim_mono (p x) (P.comap (p y)) (.of_forall fun G => Lax.le_comap _ l)
+  · rw [← Λ.lim_comap _ (p y)]; exact Λ.lim_mono (p x) (P.comap (p y)) (.of_forall fun G => Lin.Mor.le_comap _ l)
   · rw [← Λ.lim_map _ (p x)]; exact Λ.lim_congr (p ((On _).map x)) (P.map (p x)) ((ev F).mono fun G l => (i l).map f x t)
   obtain ⟨Y, y, rfl⟩ := Λ.surjective Y
   obtain ⟨F, X, x, -, -, e⟩ := Eventually.exists y
@@ -106,7 +106,7 @@ theorem exists_emb {ρ : ∀ {ι : Type} [Finite ι], L.Sub ι → K.Sub ι} (i 
     exact ((i _).eq_iff y x).2 (((E.induces _).eq_iff y x).1 e.symm)
   choose θ e using key
   have a {ι : Type} [Finite ι] {F} {X : L.Sub ι} {Y} (h : E.At F X Y) := e _ _ h.mem h.eq
-  refine ⟨⟨.mk' (θ _) (fun Y Y' => ?_) (fun f Y => ?_) fun f Y => ?_, fun Y => ?_⟩, fun x => e _ _ x rfl⟩
+  refine ⟨(Lin.Mor.mk' (θ _) (fun Y Y' => ?_) (fun f Y => ?_) fun f Y => ?_).withRk fun Y => ?_, fun x => e _ _ x rfl⟩
   · obtain ⟨F, X, X', h, k⟩ := E.exists_at₂ Y Y'; rw [a h, a k, a (h.inf k), (i F).inf h.mem k.mem h.ge]
   all_goals obtain ⟨F, X, h⟩ := E.exists_at Y
   · rw [a h, ← (i F).map f h.mem h.le]; exact e _ _ ((On _).map h.mem) (h.eq ▸ (E.induces F).map f h.mem h.le)

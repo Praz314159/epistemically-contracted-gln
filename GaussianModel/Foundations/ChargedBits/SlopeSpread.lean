@@ -66,7 +66,7 @@ theorem both_le (H : ∀ μ, |μ| ≤ t.bound + 1 → ∀ Y, Bd Y → u.val Y + 
     linarith [(abs_le.1 (abs_rk_sub_le (X ⊓ Y) (X ⊓ Z))).2, dist_inf_inf X Y X Z, dist_self X]
   have key := fin.both_named_le t e.symm s u (h := fun μ => h μ + 2 * u.a * η) (M := M + Nat.card α * (2 * u.a * η)) (fun μ l Y y => ?_) (fun c => ?_) b
   · have r b := near U (Y := (move even (u.Z b)).left α) (Z := (move even ((ω.val (s b)).reindex e.symm)).left α) (c := Nat.card α * η)
-      (by rw [dist_left, Emb.dist_eq]; gcongr; exact (d b).le)
+      (by rw [dist_left, Lin.Mor.dist_eq]; gcongr; exact (d b).le)
     simp only [Tilt.both, Tilt.moved, named, Fintype.sum_bool] at key ⊢
     linear_combination key + (u.a : ℝ) * (r true + r false)
   · have r b := near Y ((dist_comm ..).trans_le (d b).le)
@@ -80,7 +80,7 @@ theorem pure : Pure ω.L where
   both_le {κ α _ _} u t S U h M o o' b H mean := by
     obtain ⟨e, k⟩ := exists_apart (L := ω.L) S 1 1
     simp only [perm_one] at k
-    simpa only [Tilt.both, Tilt.moved, Tilt.right, Tilt.val, ← k.1 (o _), ← k.2 (o' _), ← Lax.map_left, ← Lax.map_right, ← Hom.map_inf, Emb.rk_eq,
+    simpa only [Tilt.both, Tilt.moved, Tilt.right, Tilt.val, ← k.1 (o _), ← k.2 (o' _), ← Lin.Mor.map_left, ← Lin.Mor.map_right, ← Lin.Mor.map_inf, Lin.Mor.rk_eq,
       subDegree_move _ _ b] using fin.both_le t u H mean (bd_move e b)
 
 end GaussianFoundations.TestsBoundedBy.IndexedApproximation.Final

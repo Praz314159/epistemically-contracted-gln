@@ -130,7 +130,7 @@ theorem rk_Γw (hF : σ.Dom F) (p : 0 ≤ w) (l : w ≤ k) : rk (σ.Γw k w F) =
 theorem rk_Γ (hF : σ.Dom F) : rk (σ.Γ k F) = H0 ⊥ F k := by simpa using σ.rk_Γw hF k.cast_nonneg le_rfl
 theorem rk_Γw_eq (hF : σ.Dom F) (p : 0 ≤ w) (l : w ≤ k) : rk (σ.Γw k w F) = w * rk (sat F) - height F + H1 ⊥ F w := by
   have := lattice.h0_sub_h1 ⊥ F w
-  rw [σ.rk_Γw hF p l]; simp only [height_bot, Lax.map_bot, rk_bot] at this; linarith
+  rw [σ.rk_Γw hF p l]; simp only [height_bot, Lin.Mor.map_bot, rk_bot] at this; linarith
 theorem rk_Γ_eq (hF : σ.Dom F) : rk (σ.Γ k F) = k * rk (sat F) - height F + H1 ⊥ F k := by simpa using σ.rk_Γw_eq hF k.cast_nonneg le_rfl
 
 theorem exc_sections_T_eq_H0_sub (hF : σ.Dom F) (p : 0 ≤ w) (l : w ≤ w') (l' : w' ≤ k) : exc (σ.Γw k w' F) ((σ.T k w).left ι) = H0 ⊥ F w' - H0 ⊥ F w := by
@@ -156,7 +156,7 @@ theorem generation_mod (f : Mat ι κ) {X : L.Sub κ} (h : C X) (o : On σ.sites
     rw [eP, rk_reindex, rk_prod, σ.rk_Γw_eq hF p (l.trans l'), σ.Γw_const h o, rX w p (l.trans l')] at this
     simp [b, C.ht_eq h] at this; linarith
   have g := σ.generation (f.copair 1) (Class.prod _ hF d) p l l'
-  rw [e1, Lax.map_prod, map_copair_prod, sat_sheaf b, Lin.Sub.map_one, ← Γw, eP, map_reindex_eq,
+  rw [e1, Lin.Mor.map_prod, map_copair_prod, sat_sheaf b, Lin.Sub.map_one, ← Γw, eP, map_reindex_eq,
     show Mat.comp _ _ = (f.right (Fin k)).copair 1 by ext; simp, map_copair_prod, Lin.Sub.map_one, σ.Γw_const h o] at g
   have lU : (σ.Γw k w' F).map (f.right (Fin k)) ≤ (σ.T k w').left κ := (σ.map_Γw_le f hF).trans inf_le_right
   have lT : (σ.T k w).left κ ≤ (σ.T k w').left κ := left_mono (σ.T_mono k l)
@@ -189,7 +189,7 @@ def copy (g : Perm Site) : Sections C A :=
     on_T := by simp
     T_mono k _ _ h := by simpa using σ.T_mono k h
     rk_T p l := by simp [σ.rk_T p l]
-    map_T h _ l := by rw [← σ.map_T h l, Hom.map_map]
+    map_T h _ l := by rw [← σ.map_T h l, Lin.Mor.map_map]
     const_Γ := by simp
     Γ_move k h F e := by
       have := σ.Γ_move k (g := g⁻¹ * h * g) (move g⁻¹ F) fun s m => by simp [e _ ⟨s, m, rfl⟩]
@@ -198,12 +198,12 @@ def copy (g : Perm Site) : Sections C A :=
     Γ_comap k f _ h := by simp [σ.Γ_comap k f (d h)]
     Γ_const k X h o := by
       rw [move_sheaf, σ.Γ_const k (C.perm _ h) ((on_image_perm (g := g)).1 (by simpa [Set.image_compl_eq g.bijective] using o))]; simp
-    comap_widen h F := by rw [← Hom.map_comap, σ.comap_widen]
-    rk_inf_T h p l := by rw [← Lax.map_left, ← Hom.map_inf, Emb.rk_eq, σ.rk_inf_T (d h) p l, e0]
+    comap_widen h F := by rw [← Lin.Mor.map_comap, σ.comap_widen]
+    rk_inf_T h p l := by rw [← Lin.Mor.map_left, ← Lin.Mor.map_inf, Lin.Mor.rk_eq, σ.rk_inf_T (d h) p l, e0]
     generation f _ _ _ F h p l l' := by
-      simp only [← Lax.map_left, ← Hom.map_inf, ← Hom.map_map, Emb.excess_hom_eq]
+      simp only [← Lin.Mor.map_left, ← Lin.Mor.map_inf, ← Lin.Mor.map_map, Lin.Mor.excess_hom_eq]
       convert σ.generation f (d h) p l l' using 2
-      · rw [← Hom.map_map, ← Hom.map_map, sat_move, Emb.rk_eq]
+      · rw [← Lin.Mor.map_map, ← Lin.Mor.map_map, sat_move, Lin.Mor.rk_eq]
       · dsimp only [H1, HarderNarasimhanLattice.h1]; simp [e0] }
 
 @[simp] theorem copy_sites : (σ.copy g).sites = g '' σ.sites := rfl
@@ -235,7 +235,7 @@ theorem exc_sections_T_le_mul_rk (hF : σ.Dom F) (p : 0 ≤ w) (l : w ≤ w') (l
   have h1 := lattice.h0_sub_h1 ⊥ F w
   have h2 := lattice.h0_sub_h1 ⊥ F w'
   rw [σ.exc_sections_T_eq_H0_sub hF p l l']
-  simp only [height_bot, Lax.map_bot, rk_bot] at h1 h2; linarith
+  simp only [height_bot, Lin.Mor.map_bot, rk_bot] at h1 h2; linarith
 
 theorem rk_Γw_le (hF : σ.Dom F) (p : 0 ≤ w) (l : w ≤ k) : rk (σ.Γw k w F) ≤ w * rk (sat F) := by simpa using σ.exc_sections_T_le_mul_rk hF le_rfl p l
 theorem rk_Γ_le (hF : σ.Dom F) : rk (σ.Γ k F) ≤ k * rk (sat F) := by simpa using σ.rk_Γw_le hF k.cast_nonneg le_rfl
@@ -252,7 +252,7 @@ theorem exc_weightedSections_map_le_H1 (f : Mat ι κ) (hF : σ.Dom F) (p : 0 �
   rw [← hm] at this
   rw [excess_of_ge₂ (σ.map_Γw_le f hF), σ.rk_map_Γw f hF p l, σ.rk_Γw (Class.map _ hF) p l]
   dsimp only [H1, HarderNarasimhanLattice.h1] at *
-  simp only [← height_exact f F, ← rk_exact f (sat F), Hom.map_map, Hom.map_inf, Hom.map_comap, Lax.map_bot, height_bot, rk_bot] at *
+  simp only [← height_exact f F, ← rk_exact f (sat F), Lin.Mor.map_map, Lin.Mor.map_inf, Lin.Mor.map_comap, Lin.Mor.map_bot, height_bot, rk_bot] at *
   linarith
 
 theorem exc_sections_map_le_H1 (f : Mat ι κ) (hF : σ.Dom F) : exc (σ.Γ k (F.map f)) ((σ.Γ k F).map (f.right (Fin k))) ≤ H1 ⊥ (F ⊓ ker f) k := by
@@ -278,8 +278,8 @@ theorem exc_sections_sup_le_H1 (hF : σ.Dom F) (hG : σ.Dom G) (p : 0 ≤ w) (l 
   have hs := (lattice_mor (1 : Mat ι ι)).h1_map_sup (b := F) (a' := G) trivial trivial (by linarith [height_fibre 1 F G]) w
   simp only [Lin.Sub.map_one, comap_one] at hs
   have r := rk_sup_add_inf (σ.Γw k w F) (σ.Γw k w G)
-  rw [← σ.Γw_inf hF hG, σ.rk_Γw_eq hF p l, σ.rk_Γw_eq hG p l, σ.rk_Γw_eq (Class.inf _ hF hG) p l, Hom.map_inf] at r
-  rw [excess_of_ge₂ (sup_le (σ.Γw_mono hF d le_sup_left le_rfl) (σ.Γw_mono hG d le_sup_right le_rfl)), σ.rk_Γw_eq d p l, Hom.map_sup]
+  rw [← σ.Γw_inf hF hG, σ.rk_Γw_eq hF p l, σ.rk_Γw_eq hG p l, σ.rk_Γw_eq (Class.inf _ hF hG) p l, Lin.Mor.map_inf] at r
+  rw [excess_of_ge₂ (sup_le (σ.Γw_mono hF d le_sup_left le_rfl) (σ.Γw_mono hG d le_sup_right le_rfl)), σ.rk_Γw_eq d p l, Lin.Mor.map_sup]
   rw [hs] at a
   linarith [lattice.h1_quot_le (.of_true (bot_le (a := F ⊓ G))) (.of_true inf_le_left) w, height_sup_add_inf F G, congrArg (w * ·) (rk_sup_add_inf (sat F) (sat G))]
 

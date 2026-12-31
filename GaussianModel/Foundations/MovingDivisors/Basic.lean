@@ -265,7 +265,7 @@ end Div
 variable (c) {r : ℝ}
 
 theorem cork_sup_code_le (z) {X : L.Sub Unit} (h : c.C X) (e : rk X = rk (c.A 1)) : sheafCorank (sheaf (c.A z) ⊔ sheaf X) ≤ 1 - rk (c.A 1) - c.gap / 2 := by
-  rw [sheafCorank_unit, Hom.map_sup, sat_sheaf (c.bdl z), sat_sheaf (c.finiteHeight_of_const h), rk_sup_eq_dist, e, c.rk_code]; linarith [c.gap_le z h]
+  rw [sheafCorank_unit, Lin.Mor.map_sup, sat_sheaf (c.bdl z), sat_sheaf (c.finiteHeight_of_const h), rk_sup_eq_dist, e, c.rk_code]; linarith [c.gap_le z h]
 
 variable {c} in
 theorem Point.rk_code (y : c.Point) (z) : rk (y (c.A z)) = rk (c.A 1) := by simpa using c.rk_code z

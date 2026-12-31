@@ -21,7 +21,7 @@ theorem excessAt_le_excess (X Y : L.Sub ι) (v a) : excessAtDepth X Y v a ≤ ex
 
 theorem excess_val_le_excessAt (X Y : L.Sub ι) (v a) : exc (val v X) (val v Y) ≤ excessAtDepth X Y v a := by
   have := tailOf_le_val (.fst + .snd) (X.prod Y) v a
-  rw [Lax.map_prod, ← Lin.Sub.sup_eq_map] at this; simp only [excessAtDepth, exc, Spec.rk_eq]; linarith
+  rw [Lin.Mor.map_prod, ← Lin.Sub.sup_eq_map] at this; simp only [excessAtDepth, exc, Lin.Mor.rk_eq]; linarith
 
 theorem ae_excAt_zero (X Y : L.Sub ι) : ∀ᵐ v, excessAtDepth X Y v 0 = exc (val v X) (val v Y) :=
   (ae_tailOf_zero (.fst + .snd) (X.prod Y)).mono fun v h => by simp [excessAtDepth, h, exc, ← Lin.Sub.sup_eq_map]

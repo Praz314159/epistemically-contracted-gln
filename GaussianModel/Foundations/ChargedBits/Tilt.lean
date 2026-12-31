@@ -37,7 +37,7 @@ def val (X : L.Sub α) : ℝ := dg t.D X + t.a * ∑ b, rk (X ⊓ t.Z b) + t.w *
 
 def right (E : κ → 𝒟.group) : Tilt 𝒟 L (κ × α) := ⟨fun p => E p.1 + t.D p.2, fun b => (t.Z b).right κ, t.a, t.w⟩
 
-theorem val_fibre {f : Mat α κ} {E Z} (i : f.Integral t.D E) (l : ∀ b, t.Z b ≤ comap f (Z b)) {Y} (h : Bd X) (h' : Bd Y) :
+theorem val_fibre {f : Mat α κ} {E Z} (i : f.Integral t.D E) (l : ∀ b, t.Z b ≤ (Z b).comap f) {Y} (h : Bd X) (h' : Bd Y) :
     t.val X + val ⟨E, Z, t.a, t.w⟩ Y ≤ t.val (X ⊓ Y.comap f) + val ⟨E, Z, t.a, t.w⟩ (X.map f ⊔ Y) := by
   simp only [val, Fintype.sum_bool]
   linear_combination degree_fibre i h h' + (t.a : ℝ) * (tilt_fibre (l true) X Y + tilt_fibre (l false) X Y) - t.w * rank_fibre f X Y

@@ -30,7 +30,7 @@ def map : Stage L' c ε m where
     have e := slopes_eq (φ.isSubbundlePair_map q) (integrable_slopes q) fun w => (k.h0_eq q w).trans (h0_eq_integral q w)
     have r := slopes_Ici (φ.isSubbundlePair_map q) (c * (ε - d.card * P.D))
     simp only [e, slopes_Ici q] at r
-    simp only [Lax.map_bot, rk_bot, sub_zero, Hom.map_finsetInf] at r
+    simp only [Lin.Mor.map_bot, rk_bot, sub_zero, Lin.Mor.map_finsetInf] at r
     exact r ▸ P.block d l
   K₀ := φ P.K₀
   neutral_K₀ := φ.neutral_iff.2 P.neutral_K₀
@@ -41,9 +41,9 @@ def map : Stage L' c ε m where
   neutral_K i := φ.neutral_iff.2 (P.neutral_K i)
   on_K i := φ.on_iff.2 (P.on_K i)
   K₀_le i := φ.mono (P.K₀_le i)
-  K_ne_top i := by rw [← φ.map_top, Ne, Emb.eq_iff]; exact P.K_ne_top i
+  K_ne_top i := by rw [← φ.map_top, Ne, Lin.Mor.eq_iff]; exact P.K_ne_top i
   rk_K i := by simpa using P.rk_K i
-  exc_K i := by rw [← Hom.map_sup, Emb.excess_hom_eq]; exact P.exc_K i
+  exc_K i := by rw [← Lin.Mor.map_sup, Lin.Mor.excess_hom_eq]; exact P.exc_K i
   le_hull := P.le_hull.trans (hull_le_map k P.price_pos.le _)
   le_hull_I i := by simpa using (P.le_hull_I i).trans (hull_le_map k P.price_pos.le _)
 
@@ -54,7 +54,7 @@ theorem Resolves.map {P : Stage L c ε m} {A} (h : P.Resolves A) (a : Bdl A) : (
   obtain ⟨B, X, b, on, d, l, n, r, e⟩ := h g o
   refine ⟨φ B, φ X, φ.bdl_iff.2 b, fun S h => φ.on_iff.2 (on S h), by simpa, by rwa [φ.ht_eq b, φ.ht_eq a], by simpa, ?_, ?_⟩
   · simpa [Stage.map] using r
-  · simpa only [Stage.map, ← Hom.map_sup, Emb.excess_hom_eq] using e
+  · simpa only [Stage.map, ← Lin.Mor.map_sup, Lin.Mor.excess_hom_eq] using e
 
 theorem E_lt_top (l : ε ≤ 1) : P.E < ⊤ := by
   have D := P.D_pos
@@ -75,7 +75,7 @@ theorem Tower.exists_resolved (Ω : Tower) {Z : Flow} {G : Family Z} (h : G.Line
     (.of_ht_le (.of_forall fun n => ⟨(φ n).bdl_iff.2 (h.bdl _), height z n⟩))
   have cont : Continuous A := Metric.continuous_iff.2 fun x ε p => (Metric.uniformContinuous_iff.1 h.uniformContinuous _ (half_pos p)).imp
     fun δ ⟨q, l⟩ => ⟨q, fun y d => (le_of_tendsto' ((t y).tendsto_dist (t x)) fun n => by
-      rw [Emb.dist_eq]; exact (l (by rwa [dist_mul_right])).le).trans_lt (half_lt_self p)⟩
+      rw [Lin.Mor.dist_eq]; exact (l (by rwa [dist_mul_right])).le).trans_lt (half_lt_self p)⟩
   obtain ⟨T, c, o, -⟩ := h.growth
   obtain ⟨g, d⟩ := Site.exists_disjoint c Ω.countable
   exact ⟨A, t, g, fun x => dense.induction_on x ((Tower.closed_resolved (Ω := Ω) _).preimage ((perm g).continuous.comp cont)) fun i =>
@@ -95,7 +95,7 @@ instance : RiemannRoch := by
   let Ω : Tower := ⟨L, L', _, Λ, fun n => (P n).map (k n), ⋃ n, (P n).sites ∪ S n, Set.countable_iUnion fun n => (P n).countable.union (count n),
     fun n _ m => sub n (.inl m), fun n => by
       have f := (f n).some
-      rw [Lax.map_top, ← (P n).map_E (k n)] at f
+      rw [Lin.Mor.map_top, ← (P n).map_E (k n)] at f
       exact { f with
         down_off := fun o => f.down_off (On.mono o fun _ m m' => m (sub n (.inr m')))
         down_perm := fun X e => f.down_perm X fun s m => e s (sub n (.inr m)) }⟩

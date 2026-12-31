@@ -108,7 +108,7 @@ theorem periodic (g : α → Equiv.Perm Site) (z : α → Z) : Periodic c.toPrim
   · obtain ⟨η, η0, hη⟩ := small e
     obtain ⟨δ, d, H⟩ := Metric.uniformContinuous_iff.1 c.uniformContinuous η η0
     refine ⟨δ, d, fun u v l => ?_⟩
-    simp only [dist_pi, Emb.dist_eq]
+    simp only [dist_pi, Lin.Mor.dist_eq]
     exact (Finset.sum_le_sum fun a _ => (H (by simpa)).le).trans_lt (by simpa)
   · obtain ⟨C, hC⟩ := c.ht_le
     refine ⟨∑ a, C * Z.exp (z a), fun u => ?_⟩

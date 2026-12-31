@@ -163,8 +163,8 @@ theorem exists_rename (Y : ∀ ω : IndexedApproximation Γ, ω.L.Sub (Fin r.n))
   · rintro (_ | s) l ω; rfl
     simp only [score, degreeRankFunctional, u, val, e ω s l.le, Function.update_of_ne (show s ≠ r from fun x => l.ne (x ▸ rfl))]
   · have k b : rk (ω.val (r.S b) ⊓ (perm (g ω) (Y ω)).comap (r.p b)) = rk (ω.val (r.S b) ⊓ (Y ω).comap (r.p b)) := by
-      rw [← (perm (g ω)).rk_eq (_ ⊓ (Y ω).comap _), Hom.map_inf, Hom.map_comap, On.fixed (ω.on_val _) fun s m => f ω s (Set.mem_iUnion.2 ⟨b, m⟩)]
-    simp only [score, Name.stage, degreeRankFunctional, u, val, e ω r le_rfl, Function.update_self, degreePerm _ _ (h ω), k, Emb.rk_eq]
+      rw [← (perm (g ω)).rk_eq (_ ⊓ (Y ω).comap _), Lin.Mor.map_inf, Lin.Mor.map_comap, On.fixed (ω.on_val _) fun s m => f ω s (Set.mem_iUnion.2 ⟨b, m⟩)]
+    simp only [score, Name.stage, degreeRankFunctional, u, val, e ω r le_rfl, Function.update_self, degreePerm _ _ (h ω), k, Lin.Mor.rk_eq]
 
 variable {ω}
 

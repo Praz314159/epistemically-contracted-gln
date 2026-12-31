@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.Flag.Opposite
-import GaussianModel.Foundations.LinearAlgebra.Rank
+import GaussianModel.Foundations.Defs.LinearAlgebra
 
 noncomputable section
 namespace GaussianFoundations.Theta.Marks
