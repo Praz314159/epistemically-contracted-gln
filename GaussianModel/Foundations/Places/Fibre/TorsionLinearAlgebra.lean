@@ -94,9 +94,6 @@ theorem mul_lax (a : N.Avoids F) (h : A ≤ N.top.pow κ) (p : Sheaf.Apart A F) 
   rw [mul, N.raise_lax_of_le h, sup_product p (by apart), ← N.raise_inj, N.raise_lax', N.raise_lax', sup_assoc,
     sup_of_le_right ((product_le_left (N.bot.pow κ) F).trans (pow_left _).le)]
 
-theorem mul_image (a : N.Avoids F) (p : Sheaf.Apart A F) : N.mul (N.image A) F = N.image (A ⊠ F) := by
-  rw [image, mul_lax a (smul_le_pow ..) (a.top.smul_left p), smul_product, image]
-
 theorem top_mul : N.mul (⊤ : N.lin.Sub κ) F = (N.image F).right κ := by
   rw [mul, N.raise_top, ← Sheaf.smul_top, smul_product, top_product, Sheaf.smul_right, Lax.map_right, image]
 

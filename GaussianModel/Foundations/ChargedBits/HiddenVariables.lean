@@ -105,38 +105,6 @@ structure Action (Γ : Rules) (L : Lin) [World L] where
   on_graph {I a} : Γ.on I a → On I (graph a)
   bdl_graph (a) : Bdl (graph a)
   deg_graph {a D} : Γ.mor a D → deg (Sum.elim (fun _ => 0) fun _ => div D) (graph a) = 0
-  keeps {ι : Type} [Finite ι] {I a} {X : L.Sub ι} : Γ.on I a → On (↑I)ᶜ X → Sends (graph a) X X
-  swaps {ι : Type} [Finite ι] (s t) (X : L.Sub ι) : Sends (graph (Γ.swap s t)) X (perm (Equiv.swap s t) X)
-  dense {ι : Type} [Finite ι] : Dense {X : L.Sub ι | ∃ I : Finset Site, On I X}
-
-def Local {L : Lin} [Sited L] : Class L where
-  Mem X := ∃ I : Finset Site, On I X
-  top := ⟨∅, by simp⟩
-  inf := fun ⟨I, h⟩ ⟨J, h'⟩ => ⟨I ∪ J, by simpa using (On _).inf (On.inl h) (On.inr h')⟩
-  map := .imp fun _ => Class.map _
-  comap := .imp fun _ => Class.comap _
-
-theorem IndexedApproximation.local_val {Γ : Rules} {ω : IndexedApproximation Γ} [Exact ω.L] (opt : Optimal sharp score ω) {n} (s : Term Γ n) : Local (ω.val s) := by
-  have key (r : Name Γ) (h : ∀ b, Local (ω.val (r.S b))) : Local (ω.X r) := by
-    choose I o using fun b => Local.map (f := r.p b) (h b)
-    refine ⟨Finset.univ.biUnion I, (on_iff (Finset.countable_toSet _)).2 fun g f => ?_⟩
-    have x := ω.bd_X r; have y := bd_perm g x
-    have e b : rk (perm g (ω.X r) ⊓ (ω.tilt r).Z b) = rk (ω.X r ⊓ (ω.tilt r).Z b) := by
-      rw [← (perm g).rk_eq (ω.X r ⊓ _), Hom.map_inf, On.fixed (X := (ω.tilt r).Z b) (o b) fun s m => f s (Finset.mem_biUnion.2 ⟨b, by simp, m⟩)]
-    have v : (ω.tilt r).val (perm g (ω.X r)) = (ω.tilt r).val (ω.X r) := by simp only [Tilt.val, e, degreePerm _ _ x, Emb.rk_eq]
-    have a := degreeRankFunctional_le_of_optimal r opt (Bd.sup x y)
-    have k := rk_sup_add_inf (ω.X r) (perm g (ω.X r))
-    rw [degreeRankFunctional_eq, degreeRankFunctional_eq] at a; rw [Emb.rk_eq] at k
-    have : (rk (ω.X r ⊔ perm g (ω.X r)) - rk (ω.X r)) ^ 2 ≤ 0 := le_of_mul_le_mul_left (by
-      linear_combination a + (max_X r opt).2 _ (Bd.inf x y) + (ω.tilt r).val_super x y - v - 2 * r.β * rk (ω.X r) * k) r.pos
-    exact eq_of_le_of_rk_le (left_eq_sup.1 (eq_of_le_of_rk_le le_sup_left (sub_eq_zero.1 ((sq_nonpos_iff _).1 this)).le)) (by simp)
-  induction s with
-  | bot => exact Class.bot _
-  | graph a => exact Class.comap _ ((Γ.exists_on a).imp fun _ => ω.on_graph)
-  | inf _ _ a b => exact Class.inf _ a b
-  | comap _ _ a => exact Class.comap _ a
-  | perm g _ a => obtain ⟨I, o⟩ := a; exact ⟨I.image g, by rw [Finset.coe_image]; exact On.image o g⟩
-  | name D m S p a w β q h => exact key ⟨_, D, m, S, p, a, w, β, q⟩ h
 
 section
 variable {Γ : Rules} (ω : Approx Γ) (good : ω.Good) (units : Γ.HasUnits) [Exact ω.L] (dense : ∀ {ι : Type} [Finite ι], Dense {X : ω.L.Sub ι | Bd X})
@@ -153,13 +121,11 @@ theorem Approx.exists_packing (ι : Type) [Finite ι] [n : Nonempty ι] : ∃ Φ
     (by rw [← map_sum, one, _root_.map_one]) fun i j k l => by rw [← map_mul, mul, apply_ite ω.rep.op, map_zero],
     neutral_iff.1 (Neutral.inter fun i => Neutral.comap (k i))⟩
 
-theorem Approx.exists_action [Pure ω.L] (loc : ∀ {ι : Type} [Finite ι], Dense {X : ω.L.Sub ι | Local X}) :
+theorem Approx.exists_action [Pure ω.L] :
     ∃ (L : Lin) (_ : World L) (ρ : Action Γ L), ∀ a, rk ((ρ.graph a).comap .inl) = rk ((ω.graph a).comap .inl) := by
-  have k {ι : Type} [Finite ι] {I a} {X : ω.L.Sub ι} (h : Γ.on I a) (o : On (↑I)ᶜ X) : Sends (ω.graph a) X X := by
-    simpa using ω.keeps h o (g := 1) (by simp)
   have z {a D} (h : Γ.mor a D) := (deg_eq_degree dense _ (ω.bd_graph a)).trans ((ω.subDegree_graph_nonpos a _).antisymm (good.mor h))
   let w := toTensorDegreeStructure @dense (ω.exists_packing good units @dense)
-  exact ⟨ω.L, w, ⟨.id, fun _ _ => rfl, fun _ => rfl, ω.rep.op, ω.graph, ω.rep.isGraph, ω.on_graph, ω.bd_graph, z, k, ω.swaps, loc⟩, fun _ => rfl⟩
+  exact ⟨ω.L, w, ⟨.id, fun _ _ => rfl, fun _ => rfl, ω.rep.op, ω.graph, ω.rep.isGraph, ω.on_graph, ω.bd_graph, z⟩, fun _ => rfl⟩
 
 end
 
@@ -169,7 +135,7 @@ theorem exists_tensorDegreeStructure_hasSum_le {Γ : Rules} (A : Approx Γ) (goo
   obtain ⟨B, _, opt, le⟩ := IndexedApproximation.exists_final A good err
   obtain ⟨ω, _, fin, e⟩ := IndexedApproximation.exists_kept opt
   have := fin.pure
-  obtain ⟨L, w, ρ, h⟩ := ω.exists_action ω.good units (fin.dense_class Bd ω.bd_val) (fin.dense_class Local (IndexedApproximation.local_val fin.opt))
+  obtain ⟨L, w, ρ, h⟩ := ω.exists_action ω.good units (fin.dense_class Bd ω.bd_val)
   exact ⟨L, w, ρ, _, by simp only [h]; exact ω.good.summable.hasSum, e.trans_le le⟩
 
 end GaussianFoundations.TestsBoundedBy

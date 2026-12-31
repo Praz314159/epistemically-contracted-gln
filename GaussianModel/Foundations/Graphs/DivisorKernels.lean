@@ -1,3 +1,4 @@
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import GaussianModel.Foundations.Graphs.Defs
 import GaussianModel.Foundations.MovingDivisors.Basic
 import GaussianModel.Foundations.Curve.PurePlaces

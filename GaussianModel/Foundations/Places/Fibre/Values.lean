@@ -19,7 +19,6 @@ variable [World L] [Sheaves L] [Ranked K]
 structure Values (L : Lin) [World L] [Sheaves L] (K : Lin) [Ranked K] where
   image : Lax (Core.lin L) K
   image_map {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) (F : L.Sheaf ι) : image (F.map f) = (image F).map f
-  image_product {ι κ : Type} [Finite ι] [Finite κ] {F : L.Sheaf ι} {G : L.Sheaf κ} : Sheaf.Apart F G → image (F ⊠ G) = (image F).tens (image G)
   rk_move {ι : Type} [Finite ι] (g) (F : L.Sheaf ι) : rk (image (move g F)) = rk (image F)
   rk_sheaf {ι : Type} [Finite ι] {X : L.Sub ι} : Bdl X → rk (image (sheaf X)) = rk X
   rk_tens {ι ι' κ κ' : Type} [Finite ι] [Finite ι'] [Finite κ] [Finite κ'] {F : L.Sheaf (ι ⊕ ι')} {G : L.Sheaf (κ ⊕ κ')} : Sheaf.Apart F G →
@@ -94,7 +93,6 @@ theorem exists_generate [Complete K] : ∃ (K' : Lin) (_ : Ranked K') (_ : Compl
   let V' : Values L C.lin :=
     { image := ⟨φ, C.incl_eq_iff.1 (by simp [e]), C.incl_eq_iff.1 (by simp [e]), fun l => C.incl_le_iff.1 (by simpa [e] using V.image.le_comap l)⟩
       image_map f F := C.incl_eq_iff.1 (by simp [e, V.image_map])
-      image_product h := C.incl_eq_iff.1 (by simp [e, V.image_product h, tens])
       rk_move g F := by simp only [← C.rk_incl, e, V.rk_move]
       rk_sheaf h := by simp only [← C.rk_incl, e, V.rk_sheaf h]
       rk_tens h := by simpa only [← C.rk_incl, tens, Hom.map_inf, Lax.map_left, Lax.map_right, Hom.map_comap, e] using V.rk_tens h }
@@ -138,7 +136,7 @@ theorem Generate.exists_fibre (h : V.Generate) :
       rw [Hom.map_comap]; exact Class.comap _ (e g F ▸ V.made_image (Lies.image l g)))
     fun _ _ d x y => made_induction x (isClosed_eq (by fun_prop) (by fun_prop)) fun _ _ F l =>
       made_induction y (isClosed_eq (by fun_prop) (by fun_prop)) fun _ _ G l' => V.rk_tens (Lies.apart l l' d)
-  refine ⟨⟨K, v, V.image, fun g => ?_, fun g F => (e g F).symm, fun x => (b x).symm, V.image_map, V.image_product⟩, fun _ => rfl⟩
+  refine ⟨⟨K, v, V.image, fun g => ?_, fun x => (b x).symm, V.image_map⟩, fun _ => rfl⟩
   refine Degrees.dense.induction (fun X x => ?_) (isClosed_eq (by fun_prop) (by fun_prop))
   rw [b x, b (Invariant.bdl_perm g x), ← move_sheaf]; exact (e ..).symm
 

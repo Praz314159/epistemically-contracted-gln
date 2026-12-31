@@ -20,7 +20,6 @@ structure Spectrum (D : Type) [Cone D] where
   [measure : MeasureSpace Ω]
   [opensMeasurable : OpensMeasurableSpace Ω]
   [openPos : (volume : Measure Ω).IsOpenPosMeasure]
-  semifinite {s : Set Ω} : MeasurableSet s → volume s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ volume t ≠ 0 ∧ volume t ≠ ∞
   ord : D → Ω → ℝ≥0∞
   continuous_ord (J) : Continuous (ord J)
   ord_add (J K v) : ord (J + K) v = ord J v + ord K v

@@ -26,24 +26,6 @@ theorem Settled.exc_sections_copy_le (s : Settled y) (h : IsProfile ψ) (p' : Is
   grw [exc_sections_le_excMod r (Constants.regular_perm _ reg) (Invariant.bdl_perm _ b) (O o) (c.C.perm _ (y'.const _)) (O (y'.on (On.compl (c.on_K k φ) d))),
     excMod_perm r b (y'.isBundle_point_apply _), excMod_mono r.integrable r.nonneg l le_rfl, le_Λ f p' p, e _ _ _ h p' p]
 
-theorem Settled.smul (s : Settled y) (h : IsProfile ψ) (p' : IsProfile φ') (p : IsProfile φ) {a : ℝ} (ha : 0 < a) :
-    y.Λ (a • ψ) (a • φ') (a • φ) = a ^ 2 * y.Λ ψ φ' φ := by
-  rw [s.rules.formula h p' p, s.rules.formula (h.smul ha.le) (p'.smul ha.le) (p.smul ha.le), ← integral_const_mul]
-  congr with x
-  simp only [integrand, Pi.smul_apply, smul_eq_mul]
-  rw [mul_left_comm _ a, s.isEven.smul ha (h.1 _) (mul_nonneg (inv_pos.2 (Z.exp_pos _)).le (p'.1 _)) (p.1 _), mul_left_comm]
-
-theorem Settled.adj (s : Settled y) (h : IsProfile ψ) (p' : IsProfile φ') (p : IsProfile φ) : y.Λ (Z.adj ψ) φ φ' = y.Λ ψ φ' φ := by
-  let e := (Homeomorph.shearMulRight Z).trans ((Homeomorph.inv Z).prodCongr (.refl Z))
-  have m : MeasurePreserving e := ((Measure.measurePreserving_inv _).prod (.id _)).comp (measurePreserving_prod_mul ..)
-  rw [s.rules.formula h p' p, s.rules.formula h.adj p p', ← m.integral_comp e.measurableEmbedding]
-  congr with ⟨σ, θ⟩
-  have := Z.exp_pos σ
-  have H := s.isEven.smul this (h.1 σ) (p.1 (σ * θ)) (mul_nonneg (inv_pos.2 this).le (p'.1 θ))
-  rw [mul_inv_cancel_left₀ this.ne', s.isEven.symm (ψ σ)] at H
-  simp only [show e (σ, θ) = (σ⁻¹, σ * θ) from rfl, integrand, Flow.adj, Flow.exp_inv, inv_inv, inv_mul_cancel_left, H]
-  field_simp
-
 variable (c)
 
 theorem exists_boxes : Nonempty (GraphBoxes c) := by
@@ -53,24 +35,15 @@ theorem exists_boxes : Nonempty (GraphBoxes c) := by
   have A := c.alg_of_expr c.expr_B
   have z (x : ℝ) := le_max_right x 0
   exact ⟨{
-    ℓ := ell y.Λ, isEven := F, continuous := F.continuous, symm := F.symm, zero := F.zero
+    ℓ := ell y.Λ, symm := F.symm, zero := F.zero
     nonneg m a b := F.clamp m a b ▸ F.nonneg (z _) (z _) (z _)
     mono {m a b m' a' b'} l l' l'' := by
       rw [F.clamp, F.clamp m' a']
       exact (F.anti (z m') (z _) (z _) (by gcongr)).trans (F.mono (z _) (z _) (z _) (by gcongr) (by gcongr))
-    smul m a b p := by rw [F.clamp, F.clamp m, ← F.smul p (z _) (z _) (z _)]; simp only [mul_max_of_nonneg _ _ p.le, mul_zero]
-    Λ_eq h p' p := s.2.mono fun y e => (e _ _ _ h p' p).trans (R.formula h p' p)
-    thin := ⟨C, hC, fun _ _ _ => F.thin T⟩
     thin_lipschitz lip := F.thin_lipschitz hC T ((c.drift_le_mul lip).imp fun C H h p => (c.modulus_mem A 1 p).2.trans (by simpa using H h p))
     exc_le k' _ h p' p d r o l := (s.exc_sections_copy_le h p' p k' d r o l).trans_eq (R.formula h p' p)
     adj_bump := R.adj_bump (fun _ m => s.symmetric m.1) hC T (by simpa using c.tendsto_modulus A 1) }⟩
 
 instance : GraphBoxes c := (exists_boxes c).some
-
-theorem eventually_formula [GraphBoxes c] : ∀ᶠ y : c.Point in c.generic, ∀ ψ φ' φ, IsProfile ψ → IsProfile φ' → IsProfile φ →
-    y.Λ ψ φ' φ = boxIntegral (GraphBoxes.ℓ c) ψ φ' φ ∧ Tendsto (fun k => excMod (y.graph φ') (c.K k ψ) (y (c.K k φ))) atTop (𝓝 (y.Λ ψ φ' φ)) :=
-  (eventually_generic_settled c).mono fun _ s ψ _ _ h p' p =>
-    have ⟨_, e, k⟩ := (s.2.and (GraphBoxes.Λ_eq h p' p)).exists
-    ⟨(e _ _ _ h p' p).symm.trans k, tendsto_Λ s.1 p' p ψ⟩
 
 end GaussianFoundations.Boxes

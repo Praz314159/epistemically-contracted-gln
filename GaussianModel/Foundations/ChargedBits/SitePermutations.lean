@@ -68,7 +68,6 @@ abbrev rules (test : ℕ → W.ring) (weight : ℕ → NNReal) : Rules where
     have : W.ring ≤ (Subring.closure {a : W.ring | ∃ D, Mor a.1 D}).map W.ring.subtype :=
       iSup_le fun I => Subring.closure_le.2 fun a m => ⟨⟨a, W.gen_mem m⟩, Subring.subset_closure (W.mor m), rfl⟩
     obtain ⟨b, m, e⟩ := this a.2; exact Subtype.ext e ▸ m
-  swap s t := ⟨(W.θ ⟨swap s t, _, swap_fix s t⟩).1.1, W.mem_ring.2 ⟨_, W.θ_mem (swap_fix s t)⟩⟩
   test
   weight
 
@@ -135,15 +134,12 @@ theorem exists_approx (test weight) : ∃ A : Approx (W.rules test weight), Err 
   refine ⟨{
     L := C.lin, graph := G, rep := ⟨W.ring.subtype, g⟩, bd_graph := b
     on_graph := fun {I a} h => ⟨I, le_rfl, I.countable_toSet, fix ((g a).of_ends (gen_le I h)).2⟩
-    far := fun X I a h => ⟨supp _ ‹_› X, Finset.countable_toSet _, fun k d => ?_⟩
-    swaps := fun s t X => (sends_emb C.emb).1 ((g _).sends.2 fun x m => ?_) },
+    far := fun X I a h => ⟨supp _ ‹_› X, Finset.countable_toSet _, fun k d => ?_⟩ },
     fun {_ _ X} h => ?_, fun ⟨_, x, _, d⟩ => (x.unique (g _) ▸ d :), fun a X h => rk_mono (b := (C.incl (G a)).comap .inl) fun x m => ?_⟩
   · obtain ⟨σ, e⟩ := ex k⁻¹ (supp _ ‹_› X)
     rw [← sends_emb (perm k⁻¹), perm_inv_perm, ← sends_emb C.emb]
     refine (g a).sends.2 (keeps (eq σ (lives _ _ X) e ▸ lives_emb (lives _ _ X) σ : W.Lives _ (C.incl (p k⁻¹ X))) ?_ h)
     exact Finset.disjoint_right.2 (Finset.forall_mem_image.2 fun s m i => d _ i (by simpa [e s m]))
-  · show _ ∈ C.incl (p _ X)
-    rw [eq ⟨swap s t, _, swap_fix s t⟩ (lives _ _ X) fun _ _ => rfl]; exact (Auto.mem_emb _).2 m
   · show deg _ (C.incl X) ≤ _; simpa using ht_nonneg (L := L) h
   · simpa [g a _] using h x m
 

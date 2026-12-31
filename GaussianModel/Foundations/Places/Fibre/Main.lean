@@ -106,8 +106,6 @@ theorem rk_tens {F : L.Sheaf (ι ⊕ μ)} (y : ∀ᶠ n in R.filter, (R.N n).Off
 def values (R : T.Fresh) : Values L R.lin where
   image := R.image
   image_map := R.lim_image_map
-  image_product h := (R.Λ.lim_congr ((R.avoids _).mono fun _ a => (Slice.mul_image a h).symm)).trans
-    (tens_image (.of_forall fun _ => Slice.off_image h)).1
   rk_move g F := by rw [rk_image_move, rk_image]
   rk_sheaf h := tendsto_nhds_unique (R.Λ.tendsto_rk _) (tendsto_nhds_of_eventually_eq ((R.avoids _).mono fun _ a => Slice.rk_image_sheaf a h))
   rk_tens {_ _ _ _ _ _ _ _ F _} h := by

@@ -32,12 +32,10 @@ class Orders (L : Lin) [World L] [Sheaves L] where
   [measure : MeasureSpace Place]
   [opensMeasurable : OpensMeasurableSpace Place]
   [openPos : (volume : Measure Place).IsOpenPosMeasure]
-  semifinite {s : Set Place} : MeasurableSet s → volume s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ volume t ≠ 0 ∧ volume t ≠ ∞
-  exists_continuous {f : Place → ℝ≥0∞} : Measurable f → ∃ g, Continuous g ∧ ∀ᵐ v, f v = g v
   law {ι : Type} [Finite ι] (F : L.Sheaf ι) (v : Place) : Measure ℝ≥0∞
   law_univ {ι : Type} [Finite ι] (F : L.Sheaf ι) (v) : law F v univ = Nat.card ι
 
-export Orders (law law_univ semifinite)
+export Orders (law law_univ)
 attribute [simp] law_univ
 
 abbrev _root_.GaussianFoundations.Lin.Place (L : Lin) [World L] [Sheaves L] [Orders L] : Type := Orders.Place L
@@ -85,11 +83,9 @@ class Smith (L : Lin) [World L] [Sheaves L] extends Orders L where
   ae_integrableOn_tail {ι : Type} [Finite ι] (F : L.Sheaf ι) : ∀ᵐ v : L.Place, IntegrableOn (fun a => tail F v a - sheafCorank F) (Ioi 0)
   integrable_locLen {ι : Type} [Finite ι] (F : L.Sheaf ι) : Integrable (locLen F)
   hiddenLength_anti {ι : Type} [Finite ι] {F G : L.Sheaf ι} : F ≤ G → sat G ≤ sat F → hid G ≤ hid F
-  locLen_exact {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) {F G : L.Sheaf ι} : F ≤ G → sat G ≤ sat F → ∀ᵐ v : L.Place,
-    locLen F v - locLen G v = (locLen (F ⊓ ker f) v - locLen (G ⊓ ker f) v) + (locLen (F.map f) v - locLen (G.map f) v)
 
 export Smith (law_move continuous_law measurable_tail corank_le_tail tail_sheaf tail_anti tail_prod tail_le_of_injective
-  tail_le_of_surjective tail_map_le lenTo_map_le ae_integrableOn_tail integrable_locLen hiddenLength_anti locLen_exact)
+  tail_le_of_surjective tail_map_le lenTo_map_le ae_integrableOn_tail integrable_locLen hiddenLength_anti)
 attribute [simp] law_move
 
 structure Fibre (L : Lin) [World L] [Sheaves L] where
@@ -98,10 +94,8 @@ structure Fibre (L : Lin) [World L] [Sheaves L] where
   val : Spec L lin
   image : Lax (Core.lin L) lin
   val_perm {ι : Type} [Finite ι] (g) (X : L.Sub ι) : val (perm g X) = perm g (val X)
-  image_move {ι : Type} [Finite ι] (g) (F : L.Sheaf ι) : image (move g F) = perm g (image F)
   image_sheaf {ι : Type} [Finite ι] {X : L.Sub ι} : Bdl X → image (sheaf X) = val X
   image_map {ι κ : Type} [Finite ι] [Finite κ] (f : Mat ι κ) (F : L.Sheaf ι) : image (F.map f) = (image F).map f
-  image_product {ι κ : Type} [Finite ι] [Finite κ] {F : L.Sheaf ι} {G : L.Sheaf κ} : Sheaf.Apart F G → image (F ⊠ G) = (image F).tens (image G)
 
 end Places
 open Places
@@ -109,8 +103,6 @@ open Places
 class Places (L : Lin) [World L] [Sheaves L] extends Smith L where
   law_product {ι κ : Type} [Finite ι] [Finite κ] {F : L.Sheaf ι} {G : L.Sheaf κ} (h : Sheaf.Apart F G) (v : L.Place) :
     law (F ⊠ G) v = law F v ∗ law G v
-  tail_left_sup_right {ι κ : Type} [Finite ι] [Finite κ] {F : L.Sheaf ι} {G : L.Sheaf κ} (h : Sheaf.Apart F G) (v a) :
-    tail (F.left κ ⊔ G.right ι) v a = tail F v a * tail G v a
   tail_sup_inf {ι : Type} [Finite ι] {S} {I : L.Sheaf Unit} {F G : L.Sheaf ι} (hI : Lies S I) (hF : Lies Sᶜ F) (hG : Lies Sᶜ G)
     (h : F ≤ G) (v a) : tail (F ⊔ G ⊓ I.pow ι) v a = tail G v a + (tail F v a - tail G v a) * tail I v a
   tail_sorted {I : ℕ → L.Sheaf Unit} {m : ℕ} (h : Separate I m) {v a s} (hs : ∀ i < m, tail (I i) v a = s) (k) :
@@ -129,7 +121,6 @@ class Places (L : Lin) [World L] [Sheaves L] extends Smith L where
   order_add {V V' : L.Div} : 0 ≤ V → 0 ≤ V' → ∀ᵐ v : L.Place, order (V + V') v = order V v + order V' v
   order_inf {V V' : L.Div} : 0 ≤ V → 0 ≤ V' → ∀ᵐ v : L.Place, order (V ⊓ V') v = min (order V v) (order V' v)
   order_smul {V : L.Div} {c : ℝ} : 0 ≤ V → 0 ≤ c → ∀ᵐ v : L.Place, order (c • V) v = c * order V v
-  law_ideal {V : L.Div} : 0 ≤ V → ∀ᵐ v : L.Place, law (ideal V) v = .dirac (ENNReal.ofReal (order V v))
   lenMod_order {ι : Type} [Finite ι] {V : L.Div} (h : 0 ≤ V) (F : L.Sheaf ι) : lenMod (order V) F = len F ((ideal V).pow ι)
   fibre : L.Place → Fibre L
   continuous_rk_image {ι : Type} [Finite ι] (F : L.Sheaf ι) : Continuous fun v : L.Place => letI := (fibre v).tensor; rk ((fibre v).image F)
@@ -151,11 +142,8 @@ def image : Lax (Core.lin L) (Fib v) := (fibre v).image
 def share (F : L.Sheaf ι) (v : L.Place) : ℝ := Nat.card ι - rk (image v F)
 
 theorem val_perm (g) (X : L.Sub ι) : val v (perm g X) = perm g (val v X) := (fibre v).val_perm g X
-theorem image_move (g) (F : L.Sheaf ι) : image v (move g F) = perm g (image v F) := (fibre v).image_move g F
 @[simp] theorem image_sheaf {X : L.Sub ι} (h : Bdl X) : image v (sheaf X) = val v X := (fibre v).image_sheaf h
 @[simp] theorem image_map (f : Mat ι κ) (F : L.Sheaf ι) : image v (F.map f) = (image v F).map f := (fibre v).image_map f F
-theorem image_product {F : L.Sheaf ι} {G : L.Sheaf κ} (h : Sheaf.Apart F G) : image v (F ⊠ G) = (image v F).tens (image v G) :=
-  (fibre v).image_product h
 
 @[fun_prop] theorem continuous_share (F : L.Sheaf ι) : Continuous (share F) := continuous_const.sub (continuous_rk_image F)
 

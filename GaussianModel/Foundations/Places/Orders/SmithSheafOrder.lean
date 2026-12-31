@@ -59,8 +59,6 @@ theorem cut_tor (F : L.Sheaf ι) (z) : cut F (sheaf (sat F)) z = rk (sat F) * (t
 
 scoped instance orders : Orders L where
   Place := Spot (Lim (Lat L))
-  semifinite := (idealSpectrum _).semifinite
-  exists_continuous := (idealSpectrum _).exists_continuous
   law F v := (sheafCorank F).toNNReal • .dirac ∞ + (rk (sat F)).toNNReal • rand (Lim.of (tor F)) v
   law_univ F v := by simp [← ENNReal.coe_add, ← Real.toNNReal_add]; simp [sheafCorank]
 
@@ -155,11 +153,5 @@ scoped instance smith : Smith L where
     have := integral_congr_ae (locLen_sub l s h)
     rw [integral_sub (integrable F) (integrable G), integral_const_mul] at this
     unfold hid; linarith [this.trans_le (mul_le_mul_of_nonneg_left (integral_tails x).2.2 (rk_nonneg (sat G)))]
-  locLen_exact f F G l s := by
-    have e := s.antisymm (sat.mono l)
-    filter_upwards [locLen_congr (le_sup_left : F ≤ F ⊔ G ⊓ ker f) (by simp [e]) (inf_le_inf_right (ker f) l) (by simp [e])
-        fun z => by rw [cut_sup, ← cut_inf z F, ← inf_assoc, inf_eq_left.2 l],
-      locLen_congr (sup_le l inf_le_left : F ⊔ G ⊓ ker f ≤ G) (by simp [e]) (Lin.Sub.map_mono f l) (by simp [e])
-        fun z => by rw [cut_map, Lin.Sub.comap_map, ← cut_inf, sup_inf_assoc_of_le _ l, inf_comm]] with v a b using by linarith
 
 end GaussianFoundations.Places.Proof

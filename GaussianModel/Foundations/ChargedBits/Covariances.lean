@@ -29,11 +29,6 @@ def spare : Perm Site →* Perm Site := .mk' (fun g => halves.permCongr (g.sumCo
 
 theorem even_or_odd (s : Site) : (∃ t, even t = s) ∨ ∃ t, odd t = s := Sum.exists.1 (halves.surjective s)
 
-theorem spare_swap (s t) : spare (swap s t) = swap (even s) (even t) := by
-  ext u; obtain ⟨u, rfl⟩ | ⟨u, rfl⟩ := even_or_odd u
-  · simp [even.injective.swap_apply]
-  · rw [spare_odd, swap_apply_of_ne_of_ne (odd_ne_even _ _) (odd_ne_even _ _)]
-
 variable [Sited L] {S : Set Site} {e e' : Site ↪ Site} {g h : Perm Site} {X : L.Sub ι} {Z : L.Sub α}
 
 theorem exists_move (e : Site ↪ Site) : ∃ ψ : Emb L L,

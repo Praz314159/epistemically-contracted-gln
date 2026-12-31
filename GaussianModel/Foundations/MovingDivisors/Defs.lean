@@ -20,9 +20,7 @@ def Sections.van {C : Constants L} {A : α → L.Sub Unit} (σ : Sections C A) (
 
 structure Constants.RegularLaws (C : Constants L) (A : α → L.Sub Unit) : Prop where
   zero : C.Regular A 0
-  add {J J'} : C.Regular A J → C.Regular A J' → C.Regular A (J + J')
   sup {J J'} : C.Regular A J → C.Regular A J' → C.Regular A (J ⊔ J')
-  inf {J J'} : C.Regular A J → C.Regular A J' → C.Regular A (J ⊓ J')
   congr {J J'} : C.Regular A J → J =ᵐ[volume] J' → C.Regular A J'
   closed {J} : Integrable J → (∀ ε > 0, ∃ J', C.Regular A J' ∧ ∫ v, |J v - J' v| < ε) → C.Regular A J
   quantile {ι : Type} [Finite ι] {F : L.Sheaf ι} {t} : C.sheaves A F → sheafCorank F < t → C.Regular A (quantile F t)
@@ -40,8 +38,6 @@ structure Sections.VanLaws {C : Constants L} {A : α → L.Sub Unit} (σ : Secti
   excess_le_lenMod {ι : Type} [Finite ι] {F : L.Sheaf ι} {J} : σ.Dom F → C.Regular A J → ∀ k, exc (σ.Γ k F) ((σ.van k J).left ι) ≤ lenMod J F
   lenMod_le {ι : Type} [Finite ι] {F : L.Sheaf ι} {J} : σ.Dom F → C.Regular A J →
     ∀ k : ℕ, lenMod J F ≤ exc (σ.Γ k F) ((σ.van k J).left ι) + H1 ⊥ F (k - ∫ v, J v)
-  lenMod_le_T {ι : Type} [Finite ι] {F : L.Sheaf ι} {J} {k : ℕ} {w : ℝ} : σ.Dom F → C.Regular A J → 0 ≤ w → w ≤ k →
-    lenMod J F ≤ exc (σ.Γ k F ⊓ (σ.T k w).left ι) ((σ.van k J).left ι) + H1 ⊥ F (w - ∫ v, J v)
   layer {ι : Type} [Finite ι] {B X : L.Sub ι} {J' J} : σ.Dom (sheaf B) → C X → On σ.sitesᶜ X → C.Regular A J' → C.Regular A J →
     J' ≤ᵐ[volume] J → ∀ k, exc (σ.Γ k (sheaf B) ⊓ (σ.van k J').left ι) ((σ.van k J).left ι ⊔ X.right (Fin k)) ≤
       lenMod (J - J') (sheaf B ⊔ sheaf X) - rk X * ∫ v, (J - J') v
@@ -133,8 +129,6 @@ def N [c.Divisors] (r : ℝ) (z z' : Z) : c.Div := .of fun y => quantile (sheaf 
 end Curve
 
 class MovingDivisors (c : Curve L Z) extends c.Divisors where
-  exists_kernel {ι : Type} [Finite ι] {P : Class L} [c.IsSubfield P] {F : c.Point → L.Sheaf ι} : c.MovingIn P F → ∀ σ : Sections c.C c.A,
-    (∀ᶠ y in c.generic, Lies σ.sitesᶜ (F y)) → ∀ k, ∃ K, P K ∧ ∀ᶠ y : c.Point in c.generic, y K = σ.Γ k (F y)
   exists_rk {ι : Type} [Finite ι] {F : c.Point → L.Sheaf ι} : c.MovingIn c.Alg F → ∃ r, ∀ᶠ y in c.generic, rk (sat (F y)) = r
   exists_height {ι : Type} [Finite ι] {F : c.Point → L.Sheaf ι} : c.MovingIn c.Alg F → ∃ r, ∀ᶠ y in c.generic, height (F y) = r
   exists_lenMod {ι : Type} [Finite ι] {F : c.Point → L.Sheaf ι} : c.MovingIn c.Alg F → ∀ D : c.Div, ∃ r, ∀ᶠ y in c.generic, lenMod (D y) (F y) = r
@@ -156,7 +150,6 @@ class MovingDivisors (c : Curve L Z) extends c.Divisors where
   K_tr (D : c.Div) (u k) : (D.tr u).K k = c.tr u (D.K k)
 
 namespace Curve
-alias MovingIn.exists_kernel := MovingDivisors.exists_kernel
 alias MovingIn.exists_rk := MovingDivisors.exists_rk
 alias MovingIn.exists_height := MovingDivisors.exists_height
 alias MovingIn.exists_lenMod := MovingDivisors.exists_lenMod
@@ -170,10 +163,7 @@ end Div
 end Curve
 
 class PurePlaces (c : Curve L Z) [MovingDivisors c] : Prop where
-  share_near {ι : Type} [Finite ι] {F : L.Sheaf ι} : c.CurveSheaves F → ∀ᶠ y in c.generic, ∀ v, y.Near v → share F v = sheafCorank F
   regular_near {J} : c.Regular J → ∀ᶠ y in c.generic, ∀ᵐ v, y.Near v → J v = 0
-  exact_near {P : Class L} : P ≤ c.Reg → P.IsCountable → ∀ᶠ y in c.generic, ∀ v, y.Near v →
-    ∃ φ : PartialRankEmbedding P.closure (Fib v), ∀ {ι : Type} [Finite ι] (X : L.Sub ι), φ X = val v X
   close_near {ι : Type} [Finite ι] {X : L.Sub ι} {ε} : c.Alg X → 0 < ε → ∃ (s : Finset Z) (δ : ℝ), 0 < δ ∧ ∀ᶠ y : c.Point in c.generic, ∀ v z z',
     (∀ u ∈ s, dist (val v (c.A (u * z))) (val v (y (c.A (u * z')))) ≤ δ) → dist (val v (c.tr z X)) (val v (y (c.tr z' X))) ≤ ε
   coe_part (D : c.Div) {S : Set Z} : MeasurableSet S → ∀ᶠ y in c.generic, D.part S y =ᵐ[volume] (y.Ω S).indicator (D y)
@@ -187,7 +177,7 @@ class PurePlaces (c : Curve L Z) [MovingDivisors c] : Prop where
     ∃ D' ∈ 𝒟, ∃ D ∈ 𝒟, D' ≤ D ∧ D'.mass < D.mass ∧ ∀ k, D'.layer D B B k ≤ ε * (D.mass - D'.mass)
 
 namespace Curve
-export PurePlaces (share_near regular_near exact_near close_near exists_pure exists_chain exists_layer)
+export PurePlaces (regular_near close_near exists_pure exists_chain exists_layer)
 namespace Div
 export PurePlaces (coe_part mass_part)
 end Div

@@ -10,9 +10,7 @@ variable {L : Lin} [World L] [Sheaves L] [Places L] {Z : Flow} (c : Curve L Z)
 instance : MovingDivisors c := (Build.nonempty c).some
 
 instance [MovingDivisors c] : PurePlaces c where
-  share_near := c.eventually_share
   regular_near := c.eventually_regular
-  exact_near := c.eventually_exact
   close_near := c.eventually_close
   coe_part D _ := D.part_eq
   mass_part := Div.eventually_mass_part

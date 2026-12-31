@@ -16,7 +16,6 @@ structure Charges (L : Lin) [World L] [Fintype β] (site : β → Site) (C : ℝ
   gate_mul {ι : Type} [Finite ι] (γ δ) (X : L.Sub ι) : gate (γ * δ) X = gate γ (gate δ X)
   isBundle_gate {ι : Type} [Finite ι] (γ) {X : L.Sub ι} : Bdl X → Bdl (gate γ X)
   height_gate {ι : Type} [Finite ι] (γ) {X : L.Sub ι} : Bdl X → ht (gate γ X) = ht X
-  gate_fix {ι : Type} [Finite ι] {I γ} {X : L.Sub ι} : IsGate I γ → On (site '' I)ᶜ X → gate γ X = X
   on_gate {ι : Type} [Finite ι] {I γ S} {X : L.Sub ι} : IsGate I γ → site '' I ⊆ S → On S X → On S (gate γ X)
   q : (β → ℝ) → Flag (L.Sub Unit)
   on_q (ξ t) : On (site '' Function.support ξ) (q ξ t)

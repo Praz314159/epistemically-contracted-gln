@@ -27,25 +27,6 @@ theorem Separates.mono {κ : Type} [Finite κ] {K : L.Sub ι} {K' : L.Sub κ} {�
 
 variable [RegularDivisors L] [MovingDivisors c] [PurePlaces c]
 
-theorem remainders {β : Type} [Fintype β] {D : β → c.Div} {S : β → Set Z} (k : ∀ i, IsCompact (S i)) (p : ∀ i, (D i).PureOn (S i)) (hε : 0 < ε) :
-    ∀ᶠ k in atTop, ∀ (v : L.Place) (z : β → Z), (Pairwise fun i j => ∀ s ∈ S i, ∀ s' ∈ S j, (s * z i)⁻¹ * (s' * z j) ∉ c.stab v) →
-      corank (inter fun i => val v (c.tr (z i) ((D i).K k))) ∈ Set.Icc (∑ i, (D i).mass - ε) (∑ i, (D i).mass) := by
-  obtain ⟨k₀, e⟩ := width (D := univ.sup D) β Empty (isCompact_iUnion k) (sup_induction (p := (Curve.Div.PureOn · _)) .rfl
-    (fun _ h _ h' => by simpa using h.sup h') fun i _ => (p i).mono (Set.subset_iUnion S i)) hε
-  obtain ⟨y, e⟩ := e.exists
-  filter_upwards [eventually_ge_atTop k₀] with w big v z h
-  have t := corank_points (x := fun i => shift (z i) (c.place v)) (fun _ _ _ _ _ h => by simp [h]) k p
-    (fun i j n s m s' m' e => h n s m s' m' (c.meet_self.1 fun _ _ B a => by simpa using e B a)) univ
-  rw [inter_eq_inf]
-  refine ⟨sub_le_iff_le_add'.2 (le_of_tendsto t ((eventually_ge_atTop w).mono fun k l => ?_)), (corank_finsetInf_le ..).trans <|
-    sum_le_sum fun i _ => (corank_K (shift (z i) (c.place v)) ((D i).alg_K w)).trans_le (min_le_left ..)⟩
-  refine (corank_widen c l ?_).trans (add_le_add (le_trans (corank_anti (sup_le_sup ?_ ?_)) (e z nofun v k)) le_rfl)
-  · rw [comap_finsetInf]
-    exact inf_mono_fun fun i _ => (shift (z i) (c.place v)).le_comap (by simp) (by simp) ((D i).comap_widen l).ge
-  · exact (val v).mono (c.σ.T_mono k (mod_cast big))
-  · exact Finset.le_inf fun i m => (val v).mono <| inf_le_of_left_le <| (inter_le _ i).trans <|
-      (c.tr (z i)).mono (by simp) (by simp) (Curve.Div.K_anti (le_sup m) k)
-
 theorem separates_K {D : c.Div} {S : Set Z} (m : 0 < D.mass) (k : IsCompact S) (near : S ⊆ Metric.ball 1 (r / 2)) (p : D.PureOn S) :
     ∀ᶠ w in atTop, Separates c (D.K w) (D.mass / 2) r := by
   have key {v} {C P C' P'} (x : PPoint C P (Fib v)) (x' : PPoint C' P' (Fib v)) (d : ∀ k, P (D.K k)) (d' : ∀ k, P' (D.K k)) {w k₀ : ℕ} (l : k₀ ≤ w)
@@ -102,10 +83,7 @@ theorem exists_separates (r0 : 0 < r) : ∃ (K : L.Sub Unit) (δ : ℝ), c.Expr 
 
 instance inst : Fibres c where
   enough_sections r b o hε := (enough (σ := c.σ) ⟨r, b, o⟩ hε).mono fun _ h v => h (c.place v)
-  tendsto_overlap a l l' k k' e e' h := by simpa using overlap_points a l l' k k' e e' h (isFlat_top _)
   tendsto_corank a k p h := by simpa only [inter_eq_inf] using corank_points a k p h univ
-  bounded_width := width
-  chinese_remainders := remainders
   exists_near_recurrence := exists_separates c
   isolation r0 := by
     classical

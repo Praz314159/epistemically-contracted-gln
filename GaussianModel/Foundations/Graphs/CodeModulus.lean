@@ -81,7 +81,6 @@ def agreement : Agreement Z where
   t₁_lt := I.t₁_lt
   γ_le_one := by simp
   C₀_pos := I.C₀_pos
-  s_nonneg σ h := by simpa [s] using (c.drift_le_rk I.alg (c.alg_tr σ⁻¹ I.alg) h).2
   s_le σ h := sub_le_self _ (c.drift_nonneg I.alg (c.alg_tr _ I.alg) h)
   antitone_s σ _ _ l := sub_le_sub_left (c.monotone_drift I.alg (c.alg_tr _ I.alg) l) _
   exists_lt_s {σ t h} l :=
@@ -122,15 +121,12 @@ def agreement : Agreement Z where
   letI : Data c := ⟨I.B, I.agreement⟩
   { fine := by
       filter_upwards [c.normal, c.eventually_dom I.alg, I.tail_eq_s, I.pure, c.eventually_graph] with y n d e p g
-      exact ⟨n, d, e _, fun m z z' => not_lt.1 fun l => m ((p _ z z' l).imp fun _ h => ⟨trivial, h.1⟩), I.corank_meet_le₂ d,
+      exact ⟨n, e _, fun m z z' => not_lt.1 fun l => m ((p _ z z' l).imp fun _ h => ⟨trivial, h.1⟩), I.corank_meet_le₂ d,
         fun h => c.C.regularLaws.congr (Div.regular _ y) (g _ h).2, fun h => (g _ h).1.dom,
         fun h k => ((g _ h).1.apply_K k).trans (c.σ.vanLaws.congr (g _ h).2 k)⟩
-    excessAt_eq_drift := c.eventually_drift
     expr_B := I.expr
     off_B := I.off
-    rk_B := (sub_sub_cancel ..).symm
     ht_B := I.ht_le
-    s_eq _ _ := rfl
     drift_le_mul := I.drift_le_mul }
 
 end Isolated

@@ -44,19 +44,6 @@ theorem depth_div_smul {c : ℝ} (h : 0 ≤ V) (p : 0 ≤ c) : ∀ᵐ v, depth (
   refine le_of_tendsto' (((tendsto_nat_floor_mul_div_atTop p).comp tendsto_natCast_atTop_atTop).mul_const _) fun n => ?_
   exact (div_mul_eq_mul_div ..).trans_le (div_le_of_le_mul₀ n.cast_nonneg (by simp) ((l n).trans_eq (mul_comm ..)))
 
-theorem ae_rand_ideal {Λ : Type} [Limits Λ] {z : Λ} (h : Below z z) : ∀ᵐ v, rand z v = .dirac (ord (.mk h) v) := by
-  have e := ofReal_col_inf_ideal z h
-  have l := lintegral_tails_le z
-  simp only [tails, lintegral_real_Ioi] at l
-  rw [h.col_inf] at e
-  filter_upwards [ae_eq_of_ae_le_of_lintegral_le (.of_forall fun v => lintegral_mono fun _ => min_le_left ..) (e.symm.trans_ne (by simp))
-      ((random (p := True) z).lintegral measurable_id' measurable_snd).aemeasurable (l.trans_eq e),
-    ae_eq_of_ae_le_of_lintegral_le (.of_forall fun v => (lintegral_mono fun _ => min_le_right ..).trans_eq (by simp)) (e.symm.trans_ne (by simp))
-      (measurable_ord _).aemeasurable ((ofReal_col h).ge.trans_eq e), ae_ord_ne_top (.mk h)] with v a b f
-  have x := ae_eq_of_ae_le_of_lintegral_le (.of_forall fun _ => min_le_left ..) (b.trans_ne f) aemeasurable_id a.ge
-  have y := ae_eq_of_ae_le_of_lintegral_le (.of_forall fun _ => min_le_right ..) (b.trans_ne f) aemeasurable_const (by simp [b])
-  simpa using Measure.map_congr (x.symm.trans y)
-
 theorem lenMod_div (h : 0 ≤ V) (F : L.Sheaf ι) : lenMod (depth (divisorIdeal V)) F = len F ((ideal V).pow ι) := by
   obtain ⟨Ψ, d, t⟩ := dens_tail F
   have e := cut_top_eq (F := F) (isLat_ideal V) (by simp) (by simp)
@@ -116,8 +103,7 @@ theorem exists_fibre (v : Spot (Lim (Lat L))) : ∃ Φ : Fibre L, ∀ {ι : Type
   rw [sheafCorank, abs_le]; constructor <;> nlinarith [rk_nonneg (sat F), h.1, h.2]
 
 instance (priority := 50) _root_.GaussianFoundations.Places.instPlaces : Places L where
-  law_product h v := (product_laws h v).1
-  tail_left_sup_right h v := (product_laws h v).2
+  law_product := product_laws
   tail_sup_inf i a b l := (sup_inf_laws (Lies.apart_compl i a) (Lies.apart_compl i b) l).1
   tail_sorted h := tail_sorted h
   law_words := law_words
@@ -132,9 +118,6 @@ instance (priority := 50) _root_.GaussianFoundations.Places.instPlaces : Places 
   order_add := depth_div_add
   order_inf := depth_div_inf
   order_smul := depth_div_smul
-  law_ideal {V} _ := by
-    filter_upwards [ae_rand_ideal (below_div (le_refl V)), ae_ord_ne_top (divisorIdeal V)] with v h f
-    rw [law_eq_smul_dirac_add_smul_rand, depth, ENNReal.ofReal_toReal f]; exact Eq.trans (by simp [sheafCorank, own, divLat]) h
   lenMod_order := lenMod_div
   fibre v := (exists_fibre v).choose
   continuous_rk_image F := (continuous_const.mul (continuous_const.sub (part_spec (tor F)).1)).congr

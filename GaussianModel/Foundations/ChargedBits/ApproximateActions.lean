@@ -13,7 +13,6 @@ structure Rules where
   exists_on (a) : ∃ I, on I a
   mor : R → 𝒟.group → Prop
   mem_closure (a) : a ∈ Subring.closure {a | ∃ D, mor a D}
-  swap : Site → Site → R
   test : ℕ → R
   weight : ℕ → NNReal
 
@@ -36,7 +35,6 @@ structure Approx (Γ : Rules) where
   on_graph {I a} : Γ.on I a → On I (graph a)
   far {ι : Type} [Finite ι] (X : L.Sub ι) {I a} : Γ.on I a →
     ∃ S : Set Site, S.Countable ∧ ∀ g : Perm Site, (∀ s ∈ I, g s ∉ S) → Sends (perm g (graph a)) X X
-  swaps {ι : Type} [Finite ι] (s t) (X : L.Sub ι) : Sends (graph (Γ.swap s t)) X (perm (swap s t) X)
 
 attribute [instance] Approx.sited Approx.deg Approx.symmetric
 

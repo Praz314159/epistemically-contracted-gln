@@ -34,10 +34,7 @@ theorem exists_limit {I : Type} (𝒰 : Ultrafilter I) [Unbounded (𝒰 : Filter
       on_graph h := Λ.on_lim (pg _) (.of_forall fun i => (B i).on_graph h)
       far X I a h := by
         obtain ⟨X, m, rfl⟩ := Λ.surjective X
-        exact m.imp fun S o => ⟨o.1, fun g d => Λ.lim_perm g (pg a) ▸ sends (P.perm_mem g (pg a)) m m fun i => (B i).keeps h (o.2 i) d⟩
-      swaps s t X := by
-        obtain ⟨X, m, rfl⟩ := Λ.surjective X
-        exact Λ.lim_perm _ m ▸ sends (pg _) m (P.perm_mem _ m) fun i => (B i).swaps s t _ }
+        exact m.imp fun S o => ⟨o.1, fun g d => Λ.lim_perm g (pg a) ▸ sends (P.perm_mem g (pg a)) m m fun i => (B i).keeps h (o.2 i) d⟩ }
   have fines c (h : ∀ᶠ i in 𝒰, c ≤ score .first (B i)) (s : Finset ℕ) : ∑ k ∈ s, A.fine k ≤ -c :=
     le_of_tendsto (f := fun i => ∑ k ∈ s, (B i).fine k)
       (tendsto_finsetSum _ fun k _ => ((Λ.lim_comap .inl (pg _) ▸ Λ.tendsto_rk (P.comap (pg _))).const_sub 1).const_mul _)

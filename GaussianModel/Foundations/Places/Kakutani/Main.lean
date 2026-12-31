@@ -230,11 +230,6 @@ theorem ord_part (J : D) (hs : MeasurableSet s) : ∀ᵐ v, ord (part J s) v = s
 
 theorem _root_.GaussianFoundations.Places.nonempty_spectrum (D : Type) [Cone D] : Nonempty (Spectrum D) := .intro {
   Ω := Point D
-  semifinite {s} hs h := by
-    rw [volume_apply hs, Ne, ENNReal.tsum_eq_zero, not_forall] at h
-    obtain ⟨E, hE⟩ := h
-    exact ⟨s ∩ supp E.1, inter_subset_left, hs.inter (measurableSet_supp _), mt (mass_eq_zero_iff_volume hs).2 hE,
-      measure_ne_top_of_subset inter_subset_right (volume_unit E).ne⟩
   ord := ord
   continuous_ord := continuous_ord
   ord_add J K := congrFun (ord_add J K)

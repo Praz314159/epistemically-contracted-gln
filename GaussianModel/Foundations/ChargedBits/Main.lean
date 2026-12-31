@@ -27,7 +27,6 @@ def large : LargeMatrices L where
   mem_graph _ := ρ.isGraph _
   on_graph a := by simpa using ρ.on_graph (O.on_mat a)
   bdl_graph _ := ρ.bdl_graph _
-  act_congr h := congrArg ρ.op (O.mat_congr h)
   deg_graph h := by simpa only [apply_linearCombination, Function.comp_def] using ρ.deg_graph (O.mor_mat h)
 
 theorem neutral (h : Γ.Const I a) : Neutral (ρ.graph a) := ⟨ρ.bdl_graph a, by simpa using ρ.deg_graph h.2⟩
@@ -113,7 +112,6 @@ theorem exists_charges (S : Steps L) (hS : S.Y = fun ξ t => ρ.fixed (O.e ξ t)
       rw [show u (γ * δ) = u γ * u δ from Units.ext (Subtype.ext (show ρ.op _ = ρ.op _ * ρ.op _ by simp [O.gate_mul (all γ) (all δ)])), Auto.emb_mul]
     isBundle_gate γ _ := (u γ).isBundle_emb
     height_gate γ _ h := by simpa using (u γ).deg_emb 0 h
-    gate_fix h o := Auto.emb_eq _ ((ρ.isGraph _).sends.1 (ρ.keeps (O.const_gate (wide h)).1 (by rwa [Set.coe_toFinset]))) le_rfl
     on_gate h l := Auto.class_emb _ ⟨_, ρ.isGraph _, On.mono (ρ.on_graph (O.const_gate (wide h)).1) (by rwa [Set.coe_toFinset])⟩
     q ξ := S.flag (f ξ)
     on_q ξ t := On.mono (S.on_flag _ t) fun s m => by

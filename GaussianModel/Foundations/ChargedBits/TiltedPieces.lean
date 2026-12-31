@@ -129,12 +129,6 @@ abbrev piece : Approx Γ where
     refine ⟨_, c.preimage even.injective, fun g d => j.sends_down g a ?_⟩
     rw [← perm_even, move_eq (ω.on_graph h) e, ← perm_mul]
     exact ω.keeps h o fun s m => by simpa [e s m] using d s m
-  swaps s u X := by
-    obtain ⟨S, c, o⟩ := exists_on (ω.graph (Γ.swap s u))
-    obtain ⟨k, e⟩ := Site.exists_extend ((c.insert s).insert u) even.injective.injOn
-    rw [← perm_one (j.down _)]; apply j.sends_down
-    rw [perm_one, move_eq o (g := k) fun x m => e x (by simp [m]), lift_perm, spare_swap, ← e s (by simp), ← e u (by simp), swap_apply_apply]
-    simpa only [perm_mul, perm_perm_inv] using (ω.swaps s u (perm k⁻¹ (j.sub.lift X))).hom (perm k).toHom
 
 theorem err : Err j.sub.lin c.ε := Err.of_unit fun Y h => by
   let U := (j.sub.lift Y).comap (.pull Prod.snd)

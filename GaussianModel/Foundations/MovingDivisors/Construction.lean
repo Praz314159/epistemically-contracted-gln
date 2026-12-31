@@ -108,7 +108,6 @@ theorem nonempty : Nonempty (MovingDivisors c) := by
   let _ : c.Divisors := { Div := T, order D := rule (e D), K D := kernel (e D), tr D u := e.symm (mk ((moving (e D)).tr u)) }
   have back {p : germs c → Prop} {D} (h : p D) : p (e (e.symm D)) := by rwa [e.apply_symm_apply]
   exact ⟨{
-    exists_kernel := MovingIn.isValue
     exists_rk h := h.exists_rk_height.1
     exists_height h := h.exists_rk_height.2
     exists_lenMod h D := (moving (e D)).exists_lenMod h

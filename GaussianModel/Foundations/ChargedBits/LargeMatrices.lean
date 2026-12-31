@@ -94,7 +94,6 @@ structure LargeMatrices (L : Lin) [Sited L] [Degrees L] extends PrimeDivisors L 
   mem_graph (a x) : x ∈ graph a ↔ act a (x (.inl ())) = x (.inr ())
   on_graph (a) : On {site} (graph a)
   bdl_graph (a) : Bdl (graph a)
-  act_congr {a b : Large} : (∀ᶠ n in atTop, a.1 n = b.1 n) → act a = act b
   deg_graph {a : Large} {D : Spot →₀ ℝ} : SizeLe a.1 D →
     deg (Sum.elim (fun _ => 0) fun _ => Finsupp.linearCombination ℝ div D) (graph a) = 0
 

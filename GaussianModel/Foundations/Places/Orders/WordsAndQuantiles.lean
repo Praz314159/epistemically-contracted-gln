@@ -272,6 +272,6 @@ theorem hiddenLength_words (h : Separate I m) (k) : hid (words I m k) = hid (sor
     simp [pow_unit] at e
     rw [words_succ, sorted_succ, hid_sup_eq_of_sat_eq (words_le_sorted ..) (sat_words h.init _) (ih h.init _), sup_comm, sup_comm (sorted ..)]
     refine hid_sup_eq_of_sat_eq ((mul_le_inf ..).trans (inf_le_inf_right _ (words_le_sorted ..))) (by simp [sat_mul a, sat_words h.init]) ?_ _
-    rw [e, Sheaf.mul_def, smul_def, hiddenDegree_reindex, product_of_law a fun v => (product_laws a v).1, ih h.init, sat_words h.init]
+    rw [e, Sheaf.mul_def, smul_def, hiddenDegree_reindex, product_of_law a (product_laws a), ih h.init, sat_words h.init]
 
 end GaussianFoundations.Places.Proof

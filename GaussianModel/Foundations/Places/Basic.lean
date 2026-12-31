@@ -74,6 +74,20 @@ theorem product_of_law (h : Sheaf.Apart F G) (l : ∀ v : L.Place, law (F ⊠ G)
   simp only [integral_locLen, height_product h] at this
   linarith
 
+def Pure (F G : L.Sheaf ι) : Prop := ∀ v a, tail (F ⊔ G) v a + tail (F ⊓ G) v a = tail F v a + tail G v a
+
+theorem tail_add_eq_iff {F G F' G' : L.Sheaf ι} (v) : (∀ a, tail F v a + tail G v a = tail F' v a + tail G' v a) ↔
+    ∀ a, lenTo F v a + lenTo G v a = lenTo F' v a + lenTo G' v a := by
+  refine ⟨fun h a => ?_, fun h a => ?_⟩
+  · simp only [lenTo, ← integral_add (integrableOn_sub_tail ..) (integrableOn_sub_tail ..)]
+    congr; ext b; linarith [h b]
+  have d (F : L.Sheaf ι) := hasDerivWithinAt_lenTo F v (le_max_right a 0)
+  have := (uniqueDiffWithinAt_Ici _).eq_deriv _ ((d F).add (d G)) (((d F').add (d G')).congr (fun a _ => h a) (h _))
+  simp [tail] at this ⊢; linarith
+
+theorem pure_iff {G : L.Sheaf ι} : Pure F G ↔ ∀ v a, lenTo F v a + lenTo G v a ≤ lenTo (F ⊔ G) v a + lenTo (F ⊓ G) v a :=
+  forall_congr' fun v => (tail_add_eq_iff v).trans (forall_congr' fun a => (lenTo_sup_add_inf F G v a).ge_iff_eq.symm)
+
 end
 
 variable [Places L]

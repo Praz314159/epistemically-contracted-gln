@@ -4,7 +4,7 @@ import GaussianModel.Foundations.MovingDivisors.RegularDivisors.Convergence
 noncomputable section
 namespace GaussianFoundations
 open Lin.Sub Sheaf Places Filter Topology MeasureTheory
-variable {L : Lin} [World L] [Sheaves L] [Places L] {Z : Flow} {ι : Type} [Finite ι] {F : L.Sheaf ι} {X Y : L.Sub ι} {P : Class L}
+variable {L : Lin} [World L] [Sheaves L] [Places L] {Z : Flow} {ι : Type} [Finite ι] {F : L.Sheaf ι} {X : L.Sub ι}
 
 theorem Places.tail_zero_le {v : L.Place} {a} (p : 0 < a) (h : rk (sat F) * a ≤ lenTo F v a) : tail F v 0 ≤ sheafCorank F := by
   by_contra! l
@@ -12,20 +12,6 @@ theorem Places.tail_zero_le {v : L.Place} {a} (p : 0 < a) (h : rk (sat F) * a �
   have m := lt_min p q
   replace l := l.trans_le (antitone_tail F v (min_le_right a b))
   unfold sheafCorank at l; nlinarith [lenTo_le F v m.le, lenTo_sub_le_rk F v (min_le_left a b)]
-
-theorem Places.exists_pEmb (v : L.Place) (h : ∀ {ι : Type} [Finite ι] {X Y : L.Sub ι}, P X → P Y → dist (val v X) (val v Y) = dist X Y) :
-    ∃ φ : PartialRankEmbedding P (Fib v), ∀ {ι : Type} [Finite ι] (X : L.Sub ι), φ X = val v X := by
-  have inf {ι : Type} [Finite ι] {X Y : L.Sub ι} (x : P X) (y : P Y) : rk (val v X ⊓ val v Y) = rk (X ⊓ Y) := by
-    simp [rk_inf_eq_dist, h x y]
-  refine ⟨⟨⟨fun X => val v X, fun x y => eq_of_le_of_rk_le (Lax.inf_le _ _ _) (by simp [inf x y]), fun f X x => ?_, fun f X x => ?_⟩,
-    fun _ => Spec.rk_eq _ _⟩, fun _ => rfl⟩
-  · have := inf x (P.comap (f := f) P.bot)
-    rw [val_comap v f Neutral.bot, Lax.map_bot] at this
-    refine (eq_of_le_of_rk_le (Lax.map_le _ _ _) ?_).symm
-    linarith [rk_exact f X, rk_exact f (val v X), (val v).rk_eq X, (val v).rk_eq (X.map f)]
-  · have := inf (P.map (f := f) P.top) x
-    have e : map f ⊤ = val v (map f ⊤) := by rw [val_map v f Neutral.top, Lax.map_top]
-    exact eq_of_le_of_rk_le (Lax.comap_le _ _ _) (by simp [rk_comap, excess_eq_rank_sub_rank_inf₂, e, this])
 
 namespace Curve
 variable (c : Curve L Z)
@@ -130,25 +116,6 @@ theorem eventually_regular {J} (h : c.Regular J) : ∀ᶠ y in c.generic, ∀ᵐ
     unfold sheafCorank at this; nlinarith [le_lenTo (I n) v p]
   exact (ae_restrict_iff' m).1 ((setIntegral_eq_zero_iff_of_nonneg_ae (ae_restrict_of_ae t.nonneg) t.integrable.integrableOn).1
     (le_antisymm (by simpa using le_of_tendsto_of_tendsto' (t.rk.mul_const _) t.lenMod l) (setIntegral_nonneg_of_ae t.nonneg)))
-
-theorem eventually_dist_val (h : c.Reg X) (h' : c.Reg Y) : ∀ᶠ y in c.generic, ∀ v, y.Near v → dist (val v X) (val v Y) = dist X Y := by
-  have seq {X : L.Sub ι} (h : c.Reg X) := (Class.closure_iff_seq (P := c.Reg ⊓ Bdl)).1 (Class.closure_iff.2 fun _ => c.C.exists_regular_subbundle_near c.bdl h)
-  obtain ⟨A, a, s⟩ := seq h
-  obtain ⟨B, b, t⟩ := seq h'
-  filter_upwards [eventually_countable_forall.2 fun n => c.eventually_share (c.CurveSheaves.sup (c.C.sheaves_sheaf (a n).1) (c.C.sheaves_sheaf (b n).1))]
-    with y h v u
-  refine tendsto_nhds_unique (((((val v).continuous.tendsto _).comp s).dist (((val v).continuous.tendsto _).comp t)).congr fun n => ?_) (s.dist t)
-  have := h n v u
-  rw [share_sup v (a n).2 (b n).2, sheafCorank, Hom.map_sup, sat_sheaf (a n).2, sat_sheaf (b n).2, rk_sup_eq_dist] at this
-  simp only [Function.comp]; linarith
-
-theorem eventually_exact (l : P ≤ c.Reg) (n : P.IsCountable) : ∀ᶠ y in c.generic, ∀ v, y.Near v →
-    ∃ φ : PartialRankEmbedding P.closure (Fib v), ∀ {ι : Type} [Finite ι] (X : L.Sub ι), φ X = val v X := by
-  filter_upwards [eventually_countable_forall.2 fun k => (eventually_countable_ball (n (Fin k))).2 fun X x =>
-    (eventually_countable_ball (n (Fin k))).2 fun Y y => c.eventually_dist_val (l x) (l y)] with y h v u
-  refine exists_pEmb v fun {ι} _ X Y x y => eqOn_closure₂ (f := fun X Y => dist (val v X) (val v Y)) (fun X x Y y => ?_)
-    (continuous_dist_val₂ continuous_const continuous_fst continuous_snd) continuous_dist X x Y y
-  simpa using h _ _ (P.reindex (e := Finite.equivFin ι) x) _ (P.reindex (e := Finite.equivFin ι) y) v u
 
 end Curve
 end GaussianFoundations

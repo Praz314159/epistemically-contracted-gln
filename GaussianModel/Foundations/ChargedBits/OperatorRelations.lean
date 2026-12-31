@@ -21,8 +21,6 @@ structure Operators where
   on_mat (a) : Γ.on {site} (mat a)
   mat_congr {a b : Large} : (∀ᶠ n in atTop, a.1 n = b.1 n) → mat a = mat b
   mor_mat {a : Large} {D} : SizeLe a.1 D → Γ.mor (mat a) (linearCombination ℝ div D)
-  const_swap (s t) : Γ.Const {s, t} (Γ.swap s t)
-  swap_swap (s t) : Γ.swap s t * Γ.swap s t = 1
   gate : Perm (Site → Bool) → Γ.R
   gate_one : gate 1 = 1
   gate_mul {I : Finset Site} {γ δ} : IsGate ↑I γ → IsGate ↑I δ → gate (γ * δ) = gate γ * gate δ
@@ -37,8 +35,6 @@ structure Operators where
   smul (ξ t) {c : ℝ} : 0 < c → e (c • ξ) t * e ξ (t / c) = e ξ (t / c) ∧ e ξ (t / c) * e (c • ξ) t = e (c • ξ) t
   gateAbsorption {I : Finset Site} {γ} {ξ : Site →₀ ℝ} (t) : IsGate ↑I γ → (∀ a ∈ I, ∀ b ∈ I, ξ a = ξ b) → e ξ t * (gate γ * e ξ t) = gate γ * e ξ t
   move_e {σ : Perm Site} {ξ η : Site →₀ ℝ} (t) : σ ∈ finitary → (∀ s, η (σ s) = ξ s) → e η t * (gate (bits σ) * e ξ t) = gate (bits σ) * e ξ t
-  swap_e (a b) (ξ : Site →₀ ℝ) (t) : e (ξ.equivMapDomain (swap a b)) t * (Γ.swap a b * e ξ t) = Γ.swap a b * e ξ t
-  swapConjGate {I : Finset Site} {γ} (a b) : IsGate ↑I γ → Γ.swap a b * gate γ = gate (bits (swap a b) * γ * (bits (swap a b))⁻¹) * Γ.swap a b
   first : Γ.weight 0 = 1 ∧ ∃ a b, ∃ t > 0, Γ.test 0 = 1 - e (single a 1 + -single b 1) t
   later : ∃ c > 0, ∀ k : ℕ, Γ.weight (k + 1) = c ∧ Γ.test (k + 1) = 1 - e (single site 1) (-√√k) * e (-single site 1) (-√√k)
 
@@ -102,9 +98,6 @@ theorem exists_operators : ∃ (Γ : Rules) (_ : Operators Γ) (A : Approx Γ), 
     on_mat x := Subring.subset_closure (FirstWorld.Gen.mat x (Finset.mem_singleton_self a))
     mat_congr h := Subtype.ext (W.mat_congr a h)
     mor_mat := W.mat_morphism a
-    const_swap s t := ⟨W.germ.θ_mem (swap_fix s t), mor_zero.2 (W.germ.θ _).1.2⟩
-    swap_swap s t := Subtype.ext (congrArg (·.1.1) (map_mul_eq_one W.germ.θ (a := ⟨swap s t, _, swap_fix s t⟩) (b := ⟨swap s t, _, swap_fix s t⟩)
-      (Subtype.ext (swap_mul_self s t))))
     gate_one := Subtype.ext ((hg one).trans W.gate_one)
     gate_mul h h' := Subtype.ext ((hg (isGate_mul h h')).trans ((W.gate_mul h h').trans congr($(hg h) * $(hg h')).symm))
     const_gate h := ⟨Subring.subset_closure (hg h ▸ FirstWorld.Gen.gate h), show Mor _ _ from hg h ▸ W.isMorphismGate h⟩
@@ -122,14 +115,6 @@ theorem exists_operators : ∃ (Γ : Rules) (_ : Operators Γ) (A : Approx Γ), 
     move_e {σ ξ η} t h k := Subtype.ext (W.proj_mul _ _ fun u => by
       rw [Subring.coe_mul, hg (isGate_bits h.choose_spec)]
       exact W.move_q t (inv_mem h).choose_spec (fun _ => rfl) (by simp [← k]) _ (W.proj_mem ξ t u))
-    swap_e a b ξ t := Subtype.ext (W.proj_mul _ _ fun u => W.index_q _ t (swap_fix a b) _
-      (W.move_q (γ := bits (swap a b)) t (swap_fix a b) (fun _ => rfl) (fun _ => rfl) _ (W.proj_mem ξ t u)))
-    swapConjGate {I γ} a b h := Subtype.ext <| by
-      have k := isGate_conj_bits h (swap a b); rw [← Finset.coe_image, map_inv] at k
-      have s : IsGate ↑({a, b} : Finset Site) (bits (swap a b)) := isGate_bits (swap_fix a b)
-      show SemiconjBy (W.index (swap a b) * W.gate (bits (swap a b))) (g γ).1 (g _).1
-      rw [hg h, hg k]
-      exact .mul_left (W.commute_gate_index k ⟨_, swap_fix a b⟩).symm (by rw [SemiconjBy, ← W.gate_map_mul s h, ← W.gate_map_mul k s]; simp)
     first := ⟨rfl, a, b, t, p, rfl⟩
     later := ⟨c, q, fun _ => ⟨rfl, rfl⟩⟩ }
 

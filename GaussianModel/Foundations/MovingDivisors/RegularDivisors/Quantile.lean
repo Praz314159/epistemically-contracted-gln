@@ -179,11 +179,7 @@ theorem countable_not_tendsTo (h : ∀ m, Separate (fun i => move (g i) I) m) :
 
 theorem regularLaws {α : Type} (C : Constants L) (A : α → L.Sub Unit) : C.RegularLaws A where
   zero := ⟨_, by simp, top_zero⟩
-  add := fun ⟨I, r, h⟩ ⟨I', r', h'⟩ => by
-    choose g s using fun n => exists_apart (I n) (I' n)
-    exact ⟨_, fun n => C.sheaves_mul (r n) (C.sheaves_move _ (r' n)), mul h (h'.move g) s⟩
   sup := fun ⟨I, r, h⟩ ⟨I', r', h'⟩ => ⟨_, fun n => Class.inf _ (r n) (r' n), (sup_inf h h').2⟩
-  inf := fun ⟨I, r, h⟩ ⟨I', r', h'⟩ => ⟨_, fun n => Class.sup _ (r n) (r' n), (sup_inf h h').1⟩
   congr := fun ⟨I, r, h⟩ e => ⟨I, r, h.congr e⟩
   closed {J} i h := by
     have p : ∫ v, max (-J v) 0 ≤ 0 := le_of_forall_gt fun ε p => by

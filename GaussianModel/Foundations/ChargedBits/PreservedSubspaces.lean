@@ -86,7 +86,6 @@ theorem exists_kept : ∃ B : IndexedApproximation Γ, Exact B.L ∧ B.Final ∧
       bd_graph := ω.bd_graph
       on_graph h := o (ω.on_graph h)
       far X _ _ h := (ω.far (C.incl X) h).imp fun _ h => ⟨h.1, fun g d => (sends_emb C.emb).1 (h.2 g d)⟩
-      swaps s t X := (sends_emb C.emb).1 (ω.swaps s t (C.incl X))
       good := ⟨ω.good.mor, ω.good.summable⟩
       X r := C.toLin _ (v r.term)
       bd_X := ω.bd_X

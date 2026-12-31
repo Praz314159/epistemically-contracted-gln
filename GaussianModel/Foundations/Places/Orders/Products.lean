@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.Places.Orders.SmithSheafOrder
-import GaussianModel.Foundations.Places.QuotientProducts
+import GaussianModel.Foundations.Places.Basic
 
 noncomputable section
 namespace GaussianFoundations.Places.Proof
@@ -192,20 +192,16 @@ theorem pow_laws (h : Sheaf.Apart I F) : (∀ v : L.Place, law (I • F) v = law
   · rw [← tail_pack p (b.sup_left d), p.sup b d, e, tail_sup c.symm, tail_pack p b, mul_assoc]
   · rw [← (sheafCorank_pack_and_hid_pack p (b.sup_left d)).2, p.sup b d, e, hiddenPart_sup c.symm]; simp only [sheafCorank_pack_and_hid_pack p b]; ring
 
-theorem product_laws (h : Sheaf.Apart G F) (v : L.Place) :
-    law (G ⊠ F) v = law G v ∗ law F v ∧ ∀ a, tail (G.left ι ⊔ F.right κ) v a = tail G v a * tail F v a := by
-  cases isEmpty_or_nonempty ι; simp [law_empty, tail_empty]
-  cases isEmpty_or_nonempty κ; simp [law_empty, tail_empty]
+theorem product_laws (h : Sheaf.Apart G F) (v : L.Place) : law (G ⊠ F) v = law G v ∗ law F v := by
+  cases isEmpty_or_nonempty ι; simp [law_empty]
+  cases isEmpty_or_nonempty κ; simp [law_empty]
   obtain ⟨Φ, Q, p, p', r, k⟩ := exists_packer ι κ (F.prod G)
   obtain ⟨a, b⟩ := prod_apart.1 k
   have q : 0 < rk (sat Q) := r ▸ inv_pos.2 (mod_cast Nat.card_pos)
-  obtain ⟨l, -, t, -⟩ := pow_laws (apart_pack b h).symm
-  refine ⟨MulAction.injective₀ (Real.toNNReal_pos.2 q).ne' ?_, fun x => mul_left_cancel₀ q.ne' ?_⟩
-  · dsimp only
-    rw [← law_pack p' (apart_along (b.product_left a)), p.product p' a b h, l, Measure.conv_comm, law_pack p a]; exact Measure.conv_smul_right ..
-  · have c := apart_along (κ := κ) (b.product_left (G := (⊤ : L.Sheaf ι)) (by simp))
-    have d := apart_along (κ := κ) (Sheaf.Apart.product_left (F := (⊤ : L.Sheaf κ)) (by simp) a)
-    rw [← product_top, ← top_product, ← tail_pack p' (c.sup_left d), p'.sup c d, p.product p' (by simp) b (by simp), p.product p' a (by simp) (by simp),
-      p.pack_top, Sheaf.top_smul, Sheaf.smul_top, t, tail_pack p a]; ring
+  obtain ⟨l, -, -, -⟩ := pow_laws (apart_pack b h).symm
+  refine MulAction.injective₀ (Real.toNNReal_pos.2 q).ne' ?_
+  dsimp only
+  rw [← law_pack p' (apart_along (b.product_left a)), p.product p' a b h, l, Measure.conv_comm, law_pack p a]
+  exact Measure.conv_smul_right ..
 
 end GaussianFoundations.Places.Proof

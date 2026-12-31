@@ -14,7 +14,6 @@ structure Agreement (Z : Flow) where
   t₁_lt : t₁ < γ
   γ_le_one : γ ≤ 1
   C₀_pos : 0 < C₀
-  s_nonneg (σ h) : 0 ≤ s σ h
   s_le (σ h) : s σ h ≤ γ
   antitone_s (σ) : Antitone (s σ)
   exists_lt_s {σ t h} : t < s σ h → ∃ h' > h, t < s σ h'
