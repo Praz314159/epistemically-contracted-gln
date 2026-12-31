@@ -493,7 +493,88 @@ lemma passed_and_colour (hS : Simple b G) (hτ : IsTour b G μ) :
 theorem plane_of_nested (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (hτ : IsTour b G μ)
     (hN : Nested b G μ) (f : ℕ ⊕ E → ZMod 2) (hf : IsCycle (outerVertex (List.range b) ::ₘ G) f) :
     IsBoundary (outerVertex (List.range b) ::ₘ G) f := by
-  sorry
+  have hfO : ∑ l ∈ range b, f (.inl l) = 0 := by
+    have hO := hf.even (outerVertex (List.range b)) (Multiset.mem_cons_self ..)
+    rw [outerVertex, List.map_map, List.map_reverse, List.sum_reverse] at hO
+    simpa [Finset.sum_eq_multiset_sum, Finset.range_val, ← Multiset.coe_range, Function.comp_def] using hO
+  let φ : Port (ℕ ⊕ E) → ZMod 2
+    | (.inl l, false) => colour b G μ f (leg l) + f (.inl l)
+    | d => colour b G μ f d
+  have hφ_mem : ∀ d ∈ allPorts G, φ d = colour b G μ f d := by
+    rintro ⟨l | e, _ | _⟩ hd
+    · exact False.elim (by simpa using (hS.2.2.2.1 hd).1)
+    all_goals rfl
+  have hcol_after := (passed_and_colour hS hτ).2.2.2 hfO
+  have hchord : ∀ c ∈ allPorts G, Chord μ c → (μ c).time < (μ (mate c)).time →
+      f c.1 = colour b G μ f c + colour b G μ f (mate c) := by
+    intro c hc hCc hlt
+    have hpass : passed b μ (μ (mate c)).time = passed b μ (μ c).time := by
+      ext l
+      simp only [mem_passed, and_congr_right_iff]
+      intro hl
+      refine ⟨fun h1 => lt_of_not_ge fun hge => ?_, fun h1 => lt_trans h1 hlt⟩
+      rcases eq_or_lt_of_le hge with heq | hlt'
+      · simpa [time_inj hS hτ hc (hS.2.2.2.2 ⟨rfl, hl⟩) heq, Edged, leg] using hCc.1
+      · have hmem : c ∈ opened G μ (μ (leg l)).time := mem_opened.2 ⟨hc, hCc, hlt', le_of_lt h1⟩
+        simp [hN.2.1 l hl] at hmem
+    have hnot : c ∉ opened G μ (μ c).time := by simp
+    have hstep : colour b G μ f (mate c) = colour b G μ f c + f c.1 := by
+      simp only [colour, hN.1 c hc hCc hlt, hpass, Finset.sum_insert hnot]
+      abel
+    rw [hstep, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+  have hnb : ∀ d ∈ allPorts G, ¬ Branch μ d → f d.1 = φ d + φ (mate d) := by
+    intro d hd hB
+    by_cases he : Edged d
+    · have hm : mate d ∈ allPorts G := hS.2.2.1 hd he
+      have hne : (μ d).time ≠ (μ (mate d)).time :=
+        fun h => mate_ne d (time_inj hS hτ hd hm h).symm
+      rw [hφ_mem d hd, hφ_mem _ hm]
+      rcases lt_or_gt_of_ne hne with hlt | hlt
+      · exact hchord d hd ⟨he, hB⟩ hlt
+      · simpa [add_comm] using
+          hchord (mate d) hm ⟨by simpa [Edged] using he, by simpa using hB⟩ (by simpa using hlt)
+    · obtain ⟨l, _, rfl⟩ := eq_leg hS hd he
+      simp [φ, leg, mate, ← add_assoc, CharTwo.add_self_eq_zero]
+  have hnx : ∀ d ∈ allPorts G, φ (nx G d) = φ (mate d) := by
+    intro d hd
+    obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+    rw [hφ_mem _ (mem_ports hv (List.mem_rotate.1 ((nx_spec hS hv).1 ▸ List.mem_map_of_mem hdv)))]
+    by_cases hB : Branch μ d
+    · have hm : mate d ∈ allPorts G := hS.2.2.1 hd hB.1
+      have ha : after G μ (mate d) = nx G d := by simp [after, cross, hB]
+      rw [← ha, hcol_after _ hm, if_pos (branch_mate.2 hB), add_zero, hφ_mem _ hm]
+    · have ha : after G μ d = nx G d := by simp [after, cross, hB]
+      rw [← ha, hcol_after d hd, if_neg hB, ← hφ_mem d hd, hnb d hd hB,
+        ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+  have hedge : ∀ d ∈ allPorts G, f d.1 = φ d + φ (mate d) := fun d hd =>
+    CharTwo.add_eq_zero.1 (tree_acyclic hS hT (fun d => f d.1 + (φ d + φ (mate d)))
+      (fun d hd hB => by rw [hnb d hd hB, CharTwo.add_self_eq_zero])
+      (fun d _ => by simp only [mate_fst, mate_mate]; rw [add_comm (φ (mate d))])
+      (fun v hv => by
+        rw [List.sum_map_add, hf.even v (Multiset.mem_cons_of_mem hv), zero_add,
+          List.map_congr_left fun d hd => by rw [← hnx d (mem_ports hv hd)]]
+        exact sum_nx hS hv φ) d hd)
+  refine ⟨φ, fun d hd => ?_, fun v hv => ?_⟩
+  · rcases Multiset.mem_add.1 (allPorts_cons .. ▸ hd) with hd | hd
+    · obtain ⟨l, _, rfl⟩ := List.mem_map.1 (Multiset.mem_coe.1 hd)
+      simp only [φ, leg, mate, Bool.not_false]
+      rw [add_right_comm, CharTwo.add_self_eq_zero, zero_add]
+    · exact hedge d hd
+  · rcases Multiset.mem_cons.1 hv with rfl | hv
+    · have houter : ∀ k ≤ b,
+          Turns φ (∑ i ∈ range k, f (.inl i)) (outerVertex (List.range k)) 0 := by
+        intro k hk
+        induction k with
+        | zero => simp [outerVertex, Turns]
+        | succ k ih =>
+          have hleg : colour b G μ f (leg k) = ∑ i ∈ range k, f (.inl i) := by
+            rw [colour, hN.2.1 k hk, hN.2.2 k hk, Finset.sum_empty, zero_add]
+          rw [show outerVertex (List.range (k + 1)) = (.inl k, false) :: outerVertex (List.range k) by
+            simp [outerVertex, List.range_succ]]
+          exact ⟨by simp [φ, hleg, Finset.sum_range_succ],
+            by simpa [φ, mate, leg, hleg] using ih (Nat.le_of_lt hk)⟩
+      exact ⟨0, hfO ▸ houter b le_rfl⟩
+    · exact (nx_spec hS hv).2.2 fun d hd => hnx d (mem_ports hv hd)
 
 theorem nested_of_plane (hS : Simple b G) (hτ : IsTour b G μ)
     (hp : ∀ f, IsCycle (outerVertex (List.range b) ::ₘ G) f → IsBoundary (outerVertex (List.range b) ::ₘ G) f) :
