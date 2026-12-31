@@ -192,7 +192,55 @@ lemma sum_rank_filter (N : ℕ) (p : ℕ → Prop) (f : ℕ → ℕ) :
       (fun r => ∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) =
       ((List.range N).filter fun m => decide (p m)).map f) ∧
     ∀ r, ((range N).filter p).card ≤ r →
-      (∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) = 0 := by sorry
+      (∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) = 0 := by
+  induction N with
+  | zero =>
+    simp
+  | succ N ih =>
+    rcases ih with ⟨ih_map, ih_zero⟩
+    have hfilter : (range (N + 1)).filter p =
+        if p N then insert N ((range N).filter p) else (range N).filter p := by
+      rw [range_add_one, filter_insert]
+    have hnotmem : N ∉ (range N).filter p := by
+      simp
+    by_cases hp : p N
+    · have hcard : ((range (N + 1)).filter p).card = ((range N).filter p).card + 1 := by
+        rw [hfilter, if_pos hp, card_insert_of_notMem hnotmem]
+      constructor
+      · rw [hcard, List.range_succ, List.map_append, List.map_singleton,
+          List.range_succ, List.filter_append, List.map_append]
+        have hleft :
+            (List.range ((range N).filter p).card).map
+              (fun r => ∑ m ∈ range (N + 1), if p m ∧ ((range m).filter p).card = r then f m else 0) =
+            (List.range ((range N).filter p).card).map
+              (fun r => ∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) := by
+          apply List.map_congr_left
+          intro r hr
+          rw [List.mem_range] at hr
+          rw [sum_range_succ, if_neg (fun h => Nat.ne_of_gt hr h.2), add_zero]
+        have hright :
+            (∑ m ∈ range (N + 1),
+              if p m ∧ ((range m).filter p).card = ((range N).filter p).card then f m else 0) = f N := by
+          rw [sum_range_succ, ih_zero _ le_rfl, zero_add, if_pos ⟨hp, rfl⟩]
+        rw [hleft, ih_map, hright]
+        simp [hp]
+      · intro r hr
+        rw [hcard] at hr
+        rw [sum_range_succ, ih_zero r (Nat.le_of_succ_le hr), zero_add,
+          if_neg (fun h => Nat.ne_of_lt (Nat.lt_of_succ_le hr) h.2)]
+    · have hcard : ((range (N + 1)).filter p).card = ((range N).filter p).card := by
+        rw [hfilter, if_neg hp]
+      have hsum : ∀ r,
+          (∑ m ∈ range (N + 1), if p m ∧ ((range m).filter p).card = r then f m else 0) =
+          ∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0 := by
+        intro r
+        rw [sum_range_succ, if_neg (fun h => hp h.1), add_zero]
+      constructor
+      · rw [hcard, List.range_succ, List.filter_append, List.map_append]
+        simp [hsum, ih_map, hp]
+      · intro r hr
+        rw [hcard] at hr
+        rw [hsum r, ih_zero r hr]
 
 /-! ### Port word encoding and single-code ribbon-cutting `System` -/
 
