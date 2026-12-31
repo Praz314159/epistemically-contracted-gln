@@ -165,7 +165,16 @@ lemma of_up (hT : ∀ v ∈ G, TreeAt μ v) (hd : d ∈ allPorts G) (hu : (μ d)
 lemma tree_descend (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) {p : Port (ℕ ⊕ E) → Prop}
     (h0 : p (leg 0)) (h1 : ∀ v ∈ G, ∀ d ∈ v, ∀ d' ∈ v, p d → p d')
     (h2 : ∀ d ∈ allPorts G, (μ d).up → p (mate d) → p d) : ∀ d ∈ allPorts G, p d := by
-  sorry
+  intro d hd
+  induction hn : (μ d).depth using Nat.strong_induction_on generalizing d with
+  | h n ih =>
+    obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+    rcases (hT v hv).2.2.2.2 with hleg | ⟨u, huv, hu⟩
+    · exact h1 v hv _ hleg _ hdv h0
+    · have hu_mem := mem_ports hv huv
+      have ⟨he, hlt⟩ := of_up hT hu_mem hu
+      rw [(hT v hv).1 _ huv _ hdv, hn] at hlt
+      exact h1 v hv _ huv _ hdv (h2 u hu_mem hu (ih _ hlt _ (hS.2.2.1 hu_mem he) rfl))
 
 lemma tree_linked (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) : Linked G := by
   refine ⟨fun v hv h => by simpa [h] using (hT v hv).2.2.2.2, fun c hc d hd d' hd' h => ?_⟩
