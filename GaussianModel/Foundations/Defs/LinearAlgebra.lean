@@ -564,7 +564,23 @@ theorem excess_map_le₃ (f : Mat ι κ) (X Y : L.Sub ι) : exc (X.map f) (Y.map
   rw [exc, exc, ← Lin.Sub.map_sup]
   linarith
 
-theorem excess_comap_le₄ (f : Mat ι κ) (X Y : L.Sub κ) : exc (X.comap f) (Y.comap f) ≤ exc X Y := by sorry
+theorem excess_comap_le₄ (f : Mat ι κ) (X Y : L.Sub κ) : exc (X.comap f) (Y.comap f) ≤ exc X Y := by
+  let R : L.Sub κ := (⊤ : L.Sub ι).map f
+  have hrk : ∀ Z : L.Sub κ, rk (Z.comap f) = rk (ker f) + rk (Z ⊓ R) := fun Z => by
+    have hker : Z.comap f ⊓ ker f = ker f := inf_eq_right.2 (comap_mono f bot_le)
+    have hmap : (Z.comap f).map f = Z ⊓ R := by
+      simpa [R, inf_comm] using map_inf_comap f (⊤ : L.Sub ι) Z
+    have hex := rk_exact f (Z.comap f)
+    rw [hker, hmap] at hex
+    exact hex.symm
+  have hinf : (X ⊓ R) ⊓ (Y ⊓ R) = (X ⊓ Y) ⊓ R := by
+    rw [inf_assoc, inf_left_comm R Y R, inf_idem, ← inf_assoc]
+  calc exc (X.comap f) (Y.comap f)
+      = exc (X ⊓ R) (Y ⊓ R) := by
+        rw [excess_eq_rank_sub_rank_inf₂, excess_eq_rank_sub_rank_inf₂, ← comap_inf,
+          hrk X, hrk (X ⊓ Y), hinf]
+        ring
+    _ ≤ exc X Y := excess_inf_right_le X Y R
 
 theorem dist_map_le (f : Mat ι κ) (X Y : L.Sub ι) : dist (X.map f) (Y.map f) ≤ dist X Y :=
   add_le_add (excess_map_le₃ ..) (excess_map_le₃ ..)
