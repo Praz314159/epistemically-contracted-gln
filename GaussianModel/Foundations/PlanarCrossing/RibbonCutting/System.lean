@@ -862,7 +862,190 @@ lemma net_props {Y : Multiset ℕ} (hY : ∀ y ∈ Y, F.idx y < F.size) :
       Paired (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports))) ∧
     (∀ ls, Paired (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports)) →
       Paired (outerVertex ls ::ₘ (Y.map F.par.vert).map F.ports)) ∧
-    ((allPorts ((Y.map F.par.vert).map F.ports)).Nodup → (allPorts (F.net Y)).Nodup) := by sorry
+    ((allPorts ((Y.map F.par.vert).map F.ports)).Nodup → (allPorts (F.net Y)).Nodup) := by
+  have hpair_inj : ∀ {a b c d : ℕ}, Nat.pair a b = Nat.pair c d → a = c ∧ b = d := by
+    intro a b c d h
+    have h' := congrArg Nat.unpair h
+    simpa [Nat.unpair_pair] using h'
+  have hquad_inj : ∀ {a b c d a' b' c' d' : ℕ},
+      quad a b c d = quad a' b' c' d' → a = a' ∧ b = b' ∧ c = c' ∧ d = d' := by
+    intro a b c d a' b' c' d' h
+    obtain ⟨h1, h2⟩ := hpair_inj h
+    obtain ⟨ha, hb⟩ := hpair_inj h1
+    obtain ⟨hc, hd⟩ := hpair_inj h2
+    exact ⟨ha, hb, hc, hd⟩
+  have hedge_inj : ∀ {e₁ e₂ : F.P.Edge},
+      (.inr e₁ : (ℕ × ℕ) ⊕ F.P.Edge) ∈ F.words →
+      (.inr e₂ : (ℕ × ℕ) ⊕ F.P.Edge) ∈ F.words →
+      F.edge e₁ = F.edge e₂ → e₁ = e₂ := by
+    intro e₁ e₂ h₁ h₂ heq
+    letI : BEq ((ℕ × ℕ) ⊕ F.P.Edge) := instBEqOfDecidableEq
+    have hlt₁ : F.edge e₁ < F.words.length := List.idxOf_lt_length_of_mem h₁
+    have hlt₂ : F.edge e₂ < F.words.length := List.idxOf_lt_length_of_mem h₂
+    have hg₁ : F.words[F.edge e₁]'hlt₁ = .inr e₁ := List.getElem_idxOf hlt₁
+    have hg₂ : F.words[F.edge e₂]'hlt₂ = .inr e₂ := List.getElem_idxOf hlt₂
+    have hsum : (.inr e₁ : (ℕ × ℕ) ⊕ F.P.Edge) = .inr e₂ := by
+      rw [← hg₁, ← hg₂]
+      congr 1
+    exact Sum.inr.inj hsum
+  let InWords : (ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ → Prop
+    | .inl _ => True
+    | .inr (.inl _, _, _) => True
+    | .inr (.inr (_, e), _, _) => (.inr e : (ℕ × ℕ) ⊕ F.P.Edge) ∈ F.words
+  have hcode_inj : ∀ {w₁ w₂}, InWords w₁ → InWords w₂ → F.code w₁ = F.code w₂ → w₁ = w₂ := by
+    intro w₁ w₂ hw₁ hw₂ h
+    rcases w₁ with ⟨i₁, k₁, y₁⟩ | ⟨⟨i₁, k₁, y₁⟩ | ⟨i₁, e₁⟩, a₁, b₁⟩ <;>
+    rcases w₂ with ⟨i₂, k₂, y₂⟩ | ⟨⟨i₂, k₂, y₂⟩ | ⟨i₂, e₂⟩, a₂, b₂⟩ <;>
+    simp only [code] at h <;>
+    obtain ⟨h1, h2, h3, h4⟩ := hquad_inj h
+    · simp [h2, h3, h4]
+    · omega
+    · omega
+    · omega
+    · have hab : Nat.pair a₁ b₁ = Nat.pair a₂ b₂ := by omega
+      obtain ⟨ha, hb⟩ := hpair_inj hab
+      simp [h2, h3, h4, ha, hb]
+    · omega
+    · omega
+    · omega
+    · have hab : Nat.pair a₁ b₁ = Nat.pair a₂ b₂ := by omega
+      obtain ⟨ha, hb⟩ := hpair_inj hab
+      have he : e₁ = e₂ := hedge_inj hw₁ hw₂ h3
+      simp [h2, he, ha, hb]
+  have hrecode_inj : ∀ {d₁ d₂ : Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ)},
+      InWords d₁.1 → InWords d₂.1 → recode F.code d₁ = recode F.code d₂ → d₁ = d₂ := by
+    intro d₁ d₂ h₁ h₂ h
+    rcases d₁ with ⟨w₁, s₁⟩
+    rcases d₂ with ⟨w₂, s₂⟩
+    simp only [recode, Prod.mk.injEq] at h
+    exact Prod.ext (hcode_inj h₁ h₂ h.1) h.2
+  have hmem_inWords : ∀ d ∈ allPorts (Y.map (F.par.labelledPorts F.ports)), InWords d.1 := by
+    intro d hd
+    rw [mem_allPorts] at hd
+    rcases hd with ⟨v, hv, hdv⟩
+    rcases Multiset.mem_map.1 hv with ⟨y, hy, rfl⟩
+    rcases List.mem_iff_getElem.1 hdv with ⟨j, hj, rfl⟩
+    have hj' : j < (F.ports (F.par.vert y)).length := by
+      simpa [Par.labelledPorts] using hj
+    simp only [Par.labelledPorts, List.getElem_mapIdx]
+    have hd0 : (F.ports (F.par.vert y))[j]'hj' ∈ F.ports (F.par.vert y) := List.getElem_mem hj'
+    generalize (F.ports (F.par.vert y))[j]'hj' = d₀ at hd0
+    rcases d₀ with ⟨w₀, s₀⟩
+    cases w₀ with
+    | inl l => trivial
+    | inr e₀ =>
+      cases e₀ with
+      | inl l => trivial
+      | inr ie =>
+        rcases ie with ⟨i, e⟩
+        dsimp only [InWords, Sum.map_inr]
+        simp only [ports, globalPorts, List.mem_map] at hd0
+        rcases hd0 with ⟨d₁, hd₁, hEq⟩
+        rcases d₁ with ⟨⟨k, y'⟩ | e', s₁⟩
+        · dsimp only at hEq
+          split_ifs at hEq <;> simp at hEq
+        · simp only [Prod.mk.injEq, Sum.inr.injEq] at hEq
+          have he : e' = e := hEq.1.2
+          subst he
+          simp only [words, List.mem_flatMap, List.mem_range, List.mem_map]
+          exact ⟨F.idx y, hY y hy, (Sum.inr e', s₁), hd₁, rfl⟩
+  have hmultiset_map_inj : ∀ {s t : Multiset (Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ))},
+      (∀ d ∈ s, InWords d.1) → (∀ d ∈ t, InWords d.1) →
+      s.map (recode F.code) = t.map (recode F.code) → s = t := by
+    intro s t hs ht hmap
+    let s' : Multiset {d : Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ) // InWords d.1} :=
+      s.attach.map fun d => ⟨d.1, hs d.1 d.2⟩
+    let t' : Multiset {d : Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ) // InWords d.1} :=
+      t.attach.map fun d => ⟨d.1, ht d.1 d.2⟩
+    have hinj : Function.Injective
+        (fun d : {d : Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ) // InWords d.1} => recode F.code d.1) := by
+      intro d₁ d₂ h
+      exact Subtype.ext (hrecode_inj d₁.2 d₂.2 h)
+    have hst' : s'.map (fun d => recode F.code d.1) = t'.map (fun d => recode F.code d.1) := by
+      dsimp only [s', t']
+      rw [Multiset.map_map, Multiset.map_map]
+      change s.attach.map (recode F.code ∘ Subtype.val) =
+        t.attach.map (recode F.code ∘ Subtype.val)
+      rw [← Multiset.map_map, ← Multiset.map_map,
+        Multiset.attach_map_val, Multiset.attach_map_val]
+      exact hmap
+    have heq' : s' = t' := Multiset.map_injective hinj hst'
+    have hval := congrArg (Multiset.map Subtype.val) heq'
+    dsimp only [s', t'] at hval
+    rw [Multiset.map_map, Multiset.map_map] at hval
+    simpa [Function.comp_def, Multiset.attach_map_val] using hval
+  have hallPorts_net : allPorts (F.net Y) =
+      (allPorts (Y.map (F.par.labelledPorts F.ports))).map (recode F.code) := by
+    unfold net allPorts
+    rw [Multiset.bind_map, Multiset.bind_map, Multiset.map_bind]
+    refine Multiset.bind_congr fun y _ => ?_
+    simp
+  let unlabel : (ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ → (ℕ × ℕ × ℕ) ⊕ F.Edge := Sum.map id Prod.fst
+  have hunlabel_ports : ∀ y,
+      (F.par.labelledPorts F.ports y).map (recode unlabel) = F.ports (F.par.vert y) := by
+    intro y
+    refine List.ext_getElem (by simp [Par.labelledPorts]) fun j hj _ => ?_
+    have hj' : j < (F.ports (F.par.vert y)).length := by
+      simpa [Par.labelledPorts] using hj
+    simp only [Par.labelledPorts, List.getElem_map, List.getElem_mapIdx, recode, unlabel]
+    rcases (F.ports (F.par.vert y))[j]'hj' with ⟨w | e, s⟩ <;> rfl
+  have hallPorts_unlabel :
+      allPorts ((Y.map F.par.vert).map F.ports) =
+      (allPorts (Y.map (F.par.labelledPorts F.ports))).map (recode unlabel) := by
+    unfold allPorts
+    rw [Multiset.bind_map, Multiset.bind_map, Multiset.bind_map, Multiset.map_bind]
+    refine Multiset.bind_congr fun y _ => ?_
+    rw [Multiset.map_coe, hunlabel_ports]
+  refine ⟨?_, ?_, ?_⟩
+  · intro ls
+    let M := allPorts (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports))
+    have hM_map : M.map (recode F.code) =
+        (Multiset.ofList (outerVertex ls)).map (recode F.code) + allPorts (F.net Y) := by
+      dsimp only [M]
+      rw [allPorts_cons, Multiset.map_add, hallPorts_net]
+    have hM_inWords : ∀ d ∈ M, InWords d.1 := by
+      intro d hd
+      dsimp only [M] at hd
+      rw [allPorts_cons, Multiset.mem_add] at hd
+      rcases hd with hd | hd
+      · simp only [outerVertex, Multiset.mem_coe, List.mem_map] at hd
+        rcases hd with ⟨l, _, rfl⟩
+        trivial
+      · exact hmem_inWords d hd
+    have hM_mate_inWords : ∀ d ∈ M.map mate, InWords d.1 := by
+      intro d hd
+      rcases Multiset.mem_map.1 hd with ⟨d', hd', rfl⟩
+      exact hM_inWords d' hd'
+    rw [← hM_map]
+    have hcomm : (M.map (recode F.code)).map mate = (M.map mate).map (recode F.code) := by
+      rw [Multiset.map_map, Multiset.map_map]
+      rfl
+    rw [hcomm]
+    constructor
+    · intro h
+      exact hmultiset_map_inj hM_mate_inWords hM_inWords h
+    · intro h
+      exact congrArg (Multiset.map (recode F.code)) h
+  · intro ls hP
+    have houter :
+        (outerVertex ls : List (Port ((ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ))).map (recode unlabel) =
+        outerVertex ls := by
+      simp [outerVertex, List.map_map, Function.comp_def, recode, unlabel]
+    have hall : allPorts (outerVertex ls ::ₘ (Y.map F.par.vert).map F.ports) =
+        (allPorts (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports))).map (recode unlabel) := by
+      rw [allPorts_cons, allPorts_cons, Multiset.map_add, hallPorts_unlabel, Multiset.map_coe, houter]
+    unfold Paired at hP ⊢
+    rw [hall, Multiset.map_map]
+    change (allPorts (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports))).map
+        (recode unlabel ∘ mate) = _
+    rw [← Multiset.map_map, hP]
+  · intro hnd
+    rw [hallPorts_unlabel] at hnd
+    have hnd' : (allPorts (Y.map (F.par.labelledPorts F.ports))).Nodup :=
+      Multiset.Nodup.of_map (recode unlabel) hnd
+    rw [hallPorts_net]
+    exact hnd'.map_on fun d₁ hd₁ d₂ hd₂ h =>
+      hrecode_inj (hmem_inWords d₁ hd₁) (hmem_inWords d₂ hd₂) h
 
 lemma runs_char (x : ℕ → ℕ) (R : Finset ℕ) :
     F.system.systemCounterSum F.h x R = F.graphCounter (F.graph R) ∧
