@@ -1,5 +1,5 @@
 import Mathlib.Topology.MetricSpace.Sequences
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations.Orbits

@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.Defs.TensorSubobjectAxioms
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations

@@ -1,6 +1,6 @@
 import GaussianModel.Foundations.RiemannRoch.Defs
 import GaussianModel.Foundations.Limit.StrictConstants
-import GaussianModel.Foundations.Flow.Defs
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations
