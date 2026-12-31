@@ -588,7 +588,108 @@ theorem exists_history (h : Symm3 G n) {p : Par} {γ : ℕ}
       Conn G n (r · p.s) ∧
       (∀ A, #{v ∈ G | r v p.s = A} ≤ p.Q) ∧
       2 ^ p.k * cut G n (r · p.s) ≤ 2 * G.card + γ * p.Q := by
-  sorry
+  let g := 2 ^ p.k
+  let N := 2 ^ p.a
+  let next (f : ℕ → ℕ) : ℕ → ℕ :=
+    if hN : ∀ A ∈ G.image f, A < N then (exists_move (G := G) (n := n) (g := g) hN).choose else id
+  let c : ℕ → ℕ → ℕ := fun t => Nat.rec id (fun _ f => next f ∘ f) t
+  have hlt : ∀ {f}, Conn G n f → ∀ A ∈ G.image f, A < N := fun hf A hA => by
+    obtain ⟨v, hv, rfl⟩ := mem_image.1 hA
+    exact hG _ (hf.1 v hv)
+  have hmove : ∀ {f}, Conn G n f → IsMove G n g N f (next f) := fun hf => by
+    dsimp only [next]; rw [dif_pos (hlt hf)]
+    exact (exists_move (G := G) (n := n) (g := g) (hlt hf)).choose_spec
+  have hc : ∀ t, Conn G n (c t) := fun t => by
+    induction t with
+    | zero => exact ⟨fun _ hv => hv, fun _ _ => rfl, fun _ _ _ _ => Iff.rfl⟩
+    | succ t ih => exact (move_props h (hmove ih) (hlt ih)).1 ih
+  have hsum3 : ∀ (f : ℕ → ℕ) (a : ℕ), (∑ j ∈ range 3, if f j = a then 0 else 1) ≤ 3 := fun f a =>
+    (sum_le_sum fun j _ => show (if f j = a then 0 else 1) ≤ 1 by split_ifs <;> omega).trans (by simp)
+  have h4g : 2 ^ (p.k + 2) = 4 * g := by dsimp [g]; rw [pow_add]; ring
+  have hmass : ∀ t A, classMass G n g (c t) A ≤ 13 ^ t * 2 ^ (p.k + 2) := fun t => by
+    induction t with
+    | zero =>
+      intro A
+      rw [pow_zero, one_mul, classMass]
+      change (∑ v ∈ G, if v = A then 1 + g * ∑ j ∈ range 3, (if n v j = A then 0 else 1) else 0) ≤ _
+      rw [Finset.sum_ite_eq']
+      split_ifs
+      · have := hsum3 (n A) A
+        have : 1 ≤ g := Nat.one_le_pow _ _ (by omega)
+        nlinarith
+      · exact Nat.zero_le _
+    | succ t ih =>
+      intro A
+      have := (move_props h (hmove (hc t)) (hlt (hc t))).2.1 A
+      have := ih A
+      rw [pow_succ]; linarith
+  have hmass_Q : ∀ t ≤ p.s, ∀ A, classMass G n g (c t) A ≤ p.Q := fun t ht A =>
+    calc classMass G n g (c t) A
+        ≤ 13 ^ t * 2 ^ (p.k + 2) := hmass t A
+      _ ≤ 13 ^ p.s * 2 ^ (p.k + 2) := Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by omega) ht)
+      _ ≤ p.Q := by
+          rw [Par.Q, Par.s, pow_mul, pow_mul, ← mul_pow]
+          exact Nat.pow_le_pow_left (by norm_num) _
+  let r (v t : ℕ) : ℕ := if t < p.s then rk G n g N (c t) (c t v) else c p.s v
+  have hr_end : ∀ v, r v p.s = c p.s v := fun _ => if_neg (lt_irrefl _)
+  have hr_mod : ∀ {v t}, v ∈ G → t ≤ p.s → r v t % N = c t v := fun {v t} hv ht => by
+    rcases lt_or_eq_of_le ht with hlt' | rfl
+    · simp only [r, hlt', ↓reduceIte]; exact rk_mod (hG _ ((hc t).1 v hv))
+    · rw [hr_end]; exact Nat.mod_eq_of_lt (hG _ ((hc p.s).1 v hv))
+  have hmono : ∀ {t m u v}, t ≤ m → c t u = c t v → c m u = c m v := fun htm huv =>
+    Nat.le_induction huv (fun _ _ ih => congrArg (next _) ih) _ htm
+  let M := G.card + γ * p.Q
+  have hcut_rec : ∀ t ≤ p.s,
+      24 ^ t * (g * cut G n (c t)) + 23 ^ t * M ≤ 23 ^ t * (g * cut G n (c 0)) + 24 ^ t * M := fun t => by
+    induction t with
+    | zero => intro _; simp
+    | succ t ih =>
+      intro ht
+      have hstep : 24 * (g * cut G n (c (t + 1))) ≤ 23 * (g * cut G n (c t)) + M :=
+        move_cut_le h (hmove (hc t)) (hlt (hc t)) (hs (c t) (hc t)) (hmass_Q t (by omega))
+      rw [pow_succ, pow_succ]
+      linarith [Nat.mul_le_mul_left (24 ^ t) hstep, Nat.mul_le_mul_left 23 (ih (by omega))]
+  refine ⟨r,
+    ⟨fun v hv => hr_mod hv (Nat.zero_le _),
+     fun t ht => (move_props h (hmove (hc t)) (hlt (hc t))).2.2
+       (fun _ => if_pos ht) (fun _ hv => hr_mod hv ht),
+     fun v hv => by rw [hr_end]; exact hG _ ((hc p.s).1 v hv)⟩,
+    fun v hv t => ?_,
+    fun v hv t ht => ⟨by rw [hr_mod hv ht]; exact (hc t).1 v hv, by
+      rw [hr_mod hv ht, hr_end, hr_end]; exact hmono ht ((hc t).2.1 v hv)⟩,
+    by rw [funext hr_end]; exact hc p.s,
+    fun A => ?_, ?_⟩
+  · by_cases ht : t < p.s
+    · simp only [r, ht, ↓reduceIte, rk]
+      have := hmass_Q t (le_of_lt ht) (c t v)
+      have : c t v < N := hG _ ((hc t).1 v hv)
+      have : 1 ≤ p.Q := Nat.one_le_pow _ _ (by omega)
+      have : 2 ^ p.d = 2 * p.Q * N := by rw [Par.d, Par.Q, pow_add, pow_add, pow_one]; ring
+      nlinarith
+    · simp only [r, ht, ↓reduceIte]
+      exact lt_of_lt_of_le (hG _ ((hc p.s).1 v hv))
+        (Nat.pow_le_pow_right (by omega) (by dsimp [Par.d]; omega))
+  · rw [Finset.card_filter]
+    exact (sum_le_sum fun v _ => by rw [hr_end]; split_ifs <;> omega).trans (hmass_Q p.s le_rfl A)
+  · rw [funext hr_end]
+    have hcut0 : g * cut G n (c 0) ≤ 2 ^ (p.k + 2) * G.card := by
+      have hc0 : cut G n (c 0) ≤ 3 * G.card := by
+        simpa [cut, mul_comm] using sum_le_sum (s := G) fun v _ => hsum3 (fun j => c 0 (n v j)) (c 0 v)
+      nlinarith
+    have hpow : 2 ^ (p.k + 2) * 23 ^ p.s ≤ 24 ^ p.s := by
+      rw [Par.s, pow_mul, pow_mul, ← mul_pow]
+      exact Nat.pow_le_pow_left (by norm_num) _
+    have hinit : 23 ^ p.s * (g * cut G n (c 0)) ≤ 24 ^ p.s * G.card :=
+      calc 23 ^ p.s * (g * cut G n (c 0))
+          ≤ 23 ^ p.s * (2 ^ (p.k + 2) * G.card) := Nat.mul_le_mul_left _ hcut0
+        _ = 2 ^ (p.k + 2) * 23 ^ p.s * G.card := by ring
+        _ ≤ 24 ^ p.s * G.card := Nat.mul_le_mul_right _ hpow
+    have h24 : 24 ^ p.s * (g * cut G n (c p.s)) ≤ 24 ^ p.s * (2 * G.card + γ * p.Q) := by
+      have := hcut_rec p.s le_rfl
+      have hM : 24 ^ p.s * (2 * G.card + γ * p.Q) = 24 ^ p.s * G.card + 24 ^ p.s * M := by
+        dsimp [M]; ring
+      omega
+    exact Nat.le_of_mul_le_mul_left h24 (Nat.pow_pos (a := 24) (by omega))
 
 end Contraction
 
