@@ -599,7 +599,119 @@ lemma surface_props (hS : SurfaceClaim) (x : ℕ → ℕ) :
       ∀ G ∈ F.graphs x,
         (∃ G' : Finset ℕ, G'.val = G ∧ OnSurface F.ports G' (inputLegs F.h x) (2 ^ F.h * F.h)) ∧
         (∀ G' ≤ G, Paired (G'.map F.ports) → G' = 0) ∧
-        ∀ V, F.P.Size F.h F.w V → 0 ≤ F.graphCounter G → G.card ≤ 2 ^ F.h * V := by sorry
+        ∀ V, F.P.Size F.h F.w V → 0 ≤ F.graphCounter G → G.card ≤ 2 ^ F.h * V := by
+  have h1 : 1 ≤ F.h := by have := F.k_le; omega
+  obtain ⟨hval, hsurf⟩ := hS F.P F.h F.w (2 ^ F.h) x h1 F.fits.good F.fits.tight
+  let enc : F.P.Placed F.h F.w → ℕ := fun t => 2 ^ F.h * (F.tile.symm t.2 : ℕ) + t.1
+  have hpow : 0 < 2 ^ F.h := by positivity
+  have henc_div : ∀ t, enc t / 2 ^ F.h = F.tile.symm t.2 := fun t => by
+    dsimp only [enc]
+    rw [Nat.mul_add_div hpow, Nat.div_eq_of_lt t.1.2, add_zero]
+  have henc_mod : ∀ t, enc t % 2 ^ F.h = t.1 := fun t => by
+    dsimp only [enc]
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt t.1.2]
+  have henc_lt : ∀ t, enc t / 2 ^ F.h < F.size := fun t => by
+    rw [henc_div]
+    exact (F.tile.symm t.2).2
+  have henc_inj : Function.Injective enc := fun t₁ t₂ h => by
+    have h1' : (t₁.1 : ℕ) = t₂.1 := by rw [← henc_mod t₁, ← henc_mod t₂, h]
+    have h2' : (F.tile.symm t₁.2 : ℕ) = F.tile.symm t₂.2 := by rw [← henc_div t₁, ← henc_div t₂, h]
+    exact Prod.ext (Fin.ext h1') (F.tile.symm.injective (Fin.ext h2'))
+  have henc_ports : ∀ t, F.ports (enc t) = CountedTileSet.Placed.ports t := fun t => by
+    unfold ports CountedTileSet.Placed.ports raw
+    rw [henc_mod, henc_div, dif_pos (F.tile.symm t.2).2]
+    simp
+  have henc_count : ∀ t, F.count (enc t / 2 ^ F.h) = F.P.count t.2.1 := fun t => by
+    unfold count
+    rw [henc_div, dif_pos (F.tile.symm t.2).2]
+    simp
+  have hmap_ports : ∀ R : Multiset (F.P.Placed F.h F.w),
+      (R.map enc).map F.ports = R.map CountedTileSet.Placed.ports := fun R => by
+    rw [Multiset.map_map]
+    exact Multiset.map_congr rfl fun t _ => henc_ports t
+  have hmap_counter : ∀ R : Multiset (F.P.Placed F.h F.w),
+      F.graphCounter (R.map enc) = F.P.frameTotalCount R := fun R => by
+    unfold graphCounter CountedTileSet.frameTotalCount
+    rw [Multiset.map_map]
+    congr 2
+    exact Multiset.map_congr rfl fun t _ => henc_count t
+  have hpull : ∀ H : Multiset ℕ, (∀ v ∈ H, v / 2 ^ F.h < F.size) →
+      ∃ R : Multiset (F.P.Placed F.h F.w), R.map enc = H := by
+    intro H hH
+    let dec : {v // v ∈ H} → F.P.Placed F.h F.w := fun v =>
+      (⟨v.1 % 2 ^ F.h, Nat.mod_lt _ hpow⟩, F.tile ⟨v.1 / 2 ^ F.h, hH v.1 v.2⟩)
+    refine ⟨H.attach.map dec, ?_⟩
+    rw [Multiset.map_map]
+    conv_rhs => rw [← Multiset.attach_map_val H]
+    refine Multiset.map_congr rfl fun v _ => ?_
+    dsimp only [Function.comp_def, enc, dec]
+    simp [Nat.div_add_mod]
+  have hmap_le : ∀ {R₁ R₂ : Multiset (F.P.Placed F.h F.w)}, R₁.map enc ≤ R₂.map enc → R₁ ≤ R₂ := by
+    intro R₁ R₂ hle
+    rw [Multiset.le_iff_count] at hle ⊢
+    intro t
+    have h1 := Multiset.count_map_eq_count' enc R₁ henc_inj t
+    have h2 := Multiset.count_map_eq_count' enc R₂ henc_inj t
+    simpa [h1, h2] using hle (enc t)
+  have hmap_inj : Function.Injective (Multiset.map enc) := fun R₁ R₂ h =>
+    le_antisymm (hmap_le h.le) (hmap_le h.symm.le)
+  have hbij : Set.BijOn (Multiset.map enc) (F.P.surfaces F.h F.w x) (F.graphs x) := by
+    refine ⟨?_, hmap_inj.injOn, ?_⟩
+    · intro R hR
+      refine ⟨?_, ?_⟩
+      · intro v hv
+        rcases Multiset.mem_map.1 hv with ⟨t, _, rfl⟩
+        exact henc_lt t
+      · rw [hmap_ports]
+        exact hR
+    · intro G hG
+      obtain ⟨R, rfl⟩ := hpull G hG.1
+      refine ⟨R, ?_, rfl⟩
+      have hP := hG.2
+      rw [hmap_ports] at hP
+      exact hP
+  refine ⟨?_, ?_⟩
+  · rw [hval]
+    exact finsum_mem_eq_of_bijOn (Multiset.map enc) hbij fun R _ => by rw [hmap_counter]
+  · intro G hG
+    obtain ⟨R, hR, rfl⟩ := hbij.surjOn hG
+    obtain ⟨hnd, hhan, hclosed, hsize⟩ := hsurf R hR
+    have hclosed' : ∀ G' ≤ R.map enc, Paired (G'.map F.ports) → G' = 0 := by
+      intro G' hle hP
+      obtain ⟨R', rfl⟩ := hpull G' fun v hv => hG.1 v (Multiset.mem_of_le hle hv)
+      rw [hmap_ports] at hP
+      rw [hclosed R' (hmap_le hle) hP, Multiset.map_zero]
+    have hG_nodup : (R.map enc).Nodup := by
+      refine Multiset.nodup_iff_ne_cons_cons.2 ?_
+      rintro v G₀ hEq
+      have hnd' : (allPorts ((R.map enc).map F.ports)).Nodup := by
+        rwa [hmap_ports]
+      rcases he : F.ports v with _ | ⟨d, rest⟩
+      · have hle : ({v} : Multiset ℕ) ≤ R.map enc := by
+          rw [hEq]
+          exact Multiset.singleton_le.2 (Multiset.mem_cons_self _ _)
+        simpa using hclosed' {v} hle (by simp [Paired, allPorts, he])
+      · rw [hEq, Multiset.map_cons, Multiset.map_cons, allPorts_cons, allPorts_cons, he,
+          Multiset.nodup_add] at hnd'
+        exact Multiset.disjoint_left.1 hnd'.2.2 (Multiset.mem_coe.2 List.mem_cons_self) (by simp)
+    refine ⟨⟨⟨R.map enc, hG_nodup⟩, rfl, ?_⟩, hclosed', ?_⟩
+    · refine ⟨?_, ?_, ?_, hG.2, ?_⟩
+      · intro v _
+        simpa [ports, globalPorts] using F.length_raw_le_three (v / 2 ^ F.h)
+      · intro v _ l hmem
+        simp only [ports, globalPorts, List.mem_map] at hmem
+        rcases hmem with ⟨d, _, hd⟩
+        rcases d with ⟨⟨k, y⟩ | e, s⟩
+        · dsimp only at hd
+          split_ifs at hd <;> simp at hd
+        · simp at hd
+      · rw [hmap_ports]
+        exact hnd
+      · rw [hmap_ports]
+        exact hhan
+    · intro V hV hpos
+      rw [hmap_counter] at hpos
+      simpa using hsize V hV hpos
 
 lemma net_props {Y : Multiset ℕ} (hY : ∀ y ∈ Y, F.idx y < F.size) :
     (∀ ls, ((Multiset.ofList (outerVertex ls)).map (recode F.code) + allPorts (F.net Y)).map mate =
