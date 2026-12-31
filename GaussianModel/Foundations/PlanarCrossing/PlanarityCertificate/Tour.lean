@@ -576,9 +576,238 @@ theorem plane_of_nested (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (hτ :
       exact ⟨0, hfO ▸ houter b le_rfl⟩
     · exact (nx_spec hS hv).2.2 fun d hd => hnx d (mem_ports hv hd)
 
+private lemma sum_eq_fst (hS : Simple b G) (hv : v ∈ G) (d : Port (ℕ ⊕ E)) :
+    (v.map fun x => if x.1 = d.1 then (1 : ZMod 2) else 0).sum =
+      (if d ∈ v then 1 else 0) + (if mate d ∈ v then 1 else 0) := by
+  have hnd : v.Nodup := by
+    obtain ⟨G', rfl⟩ := Multiset.exists_cons_of_mem hv
+    exact Multiset.coe_nodup.1 (Multiset.nodup_add.1 (by simpa [allPorts_cons] using hS.2.1)).1
+  have hpt : ∀ x : Port (ℕ ⊕ E),
+      (if x.1 = d.1 then (1 : ZMod 2) else 0) =
+        (if x = d then 1 else 0) + (if x = mate d then 1 else 0) := fun x => by
+    by_cases h : x.1 = d.1
+    · rcases eq_or_mate h with rfl | rfl <;> simp [mate_ne, Ne.symm (mate_ne _)]
+    · simp [h, show x ≠ d from fun e => h (congrArg Prod.fst e),
+        show x ≠ mate d from fun e => h (by simp [e])]
+  have hsingle : ∀ (l : List (Port (ℕ ⊕ E))) (a : Port (ℕ ⊕ E)), l.Nodup →
+      (l.map fun x => if x = a then (1 : ZMod 2) else 0).sum = if a ∈ l then 1 else 0 := by
+    intro l a hl
+    induction l with
+    | nil => simp
+    | cons y t ih =>
+      rw [List.nodup_cons] at hl
+      rw [List.map_cons, List.sum_cons, ih hl.2]
+      by_cases hya : y = a
+      · subst hya; simp [hl.1]
+      · simp [hya, Ne.symm hya]
+  simp only [hpt, List.sum_map_add, hsingle v d hnd, hsingle v (mate d) hnd]
+
+private lemma branch_chain (hS : Simple b G) (hτ : IsTour b G μ) {a : Port (ℕ ⊕ E)} (ha : a ∈ allPorts G) :
+    ∃ g : ℕ ⊕ E → ZMod 2,
+      (∀ x, ¬ Branch μ x → g x.1 = 0) ∧
+      (∀ d, d ∉ allPorts (outerVertex (List.range b) ::ₘ G) → g d.1 = 0) ∧
+      (∀ v ∈ G, (v.map fun x => g x.1).sum = (if leg 0 ∈ v then 1 else 0) + (if a ∈ v then 1 else 0)) := by
+  have hnx_mem : ∀ {x}, x ∈ allPorts G → ∀ v ∈ G, nx G x ∈ v ↔ x ∈ v := fun {x} hx v hv =>
+    ⟨fun h => by
+      have hw := vx_spec hx
+      have hnw : nx G x ∈ vx G x := by
+        rw [← List.mem_rotate (n := 1), (nx_spec hS hw.1).1]
+        exact List.mem_map_of_mem hw.2
+      exact vertex_unique (Multiset.nodup_iff_count_le_one.1 hS.2.1 _) hv hw.1 h hnw ▸ hw.2,
+     fun h => by rw [← List.mem_rotate (n := 1), (nx_spec hS hv).1]; exact List.mem_map_of_mem h⟩
+  refine tour_walk hS hτ (p := fun a => ∃ g : ℕ ⊕ E → ZMod 2,
+      (∀ x, ¬ Branch μ x → g x.1 = 0) ∧
+      (∀ d, d ∉ allPorts (outerVertex (List.range b) ::ₘ G) → g d.1 = 0) ∧
+      (∀ v ∈ G, (v.map fun x => g x.1).sum = (if leg 0 ∈ v then 1 else 0) + (if a ∈ v then 1 else 0)))
+    ⟨0, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => by simp [CharTwo.add_self_eq_zero]⟩ ?_ a ha
+  rintro d hd _ ⟨g, hnb, hout, hsum⟩
+  by_cases hB : Branch μ d
+  · refine ⟨fun w => g w + if w = d.1 then 1 else 0, fun x hx => ?_, fun c hc => ?_, fun v hv => ?_⟩
+    · have hne : x.1 ≠ d.1 := fun h => by
+        rcases eq_or_mate h with rfl | rfl
+        exacts [hx hB, hx (branch_mate.2 hB)]
+      simp [hnb x hx, hne]
+    · have hne : c.1 ≠ d.1 := fun h => hc <| by
+        rw [allPorts_cons, Multiset.mem_add]; right
+        rcases eq_or_mate h with rfl | rfl
+        exacts [hd, hS.2.2.1 hd hB.1]
+      simp [hout c hc, hne]
+    · rw [List.sum_map_add, hsum v hv, sum_eq_fst hS hv d,
+        show after G μ d ∈ v ↔ mate d ∈ v from by
+          simpa [after, cross, hB] using hnx_mem (hS.2.2.1 hd hB.1) v hv,
+        add_assoc, ← add_assoc (if d ∈ v then _ else _), CharTwo.add_self_eq_zero, zero_add]
+  · exact ⟨g, hnb, hout, fun v hv => by
+      rw [hsum v hv, show after G μ d ∈ v ↔ d ∈ v from by
+        simpa [after, cross, hB] using hnx_mem hd v hv]⟩
+
+private lemma colour_of_isCycle (hS : Simple b G) (hτ : IsTour b G μ)
+    (hp : ∀ f, IsCycle (outerVertex (List.range b) ::ₘ G) f → IsBoundary (outerVertex (List.range b) ::ₘ G) f)
+    {f : ℕ ⊕ E → ZMod 2} (hf : IsCycle (outerVertex (List.range b) ::ₘ G) f) :
+    (∀ d ∈ allPorts G, Edged d → colour b G μ f d + colour b G μ f (mate d) = f d.1) ∧
+    (∀ l < b, colour b G μ f (leg l) = ∑ k ∈ range l, f (.inl k)) := by
+  obtain ⟨φ, hbd, hturns⟩ := hp f hf
+  have hmemH : ∀ {d}, d ∈ allPorts G → d ∈ allPorts (outerVertex (List.range b) ::ₘ G) := fun hd =>
+    allPorts_cons .. ▸ Multiset.mem_add.2 (.inr hd)
+  have hsum_legs : ∑ l ∈ range b, f (.inl l) = 0 := by
+    rw [Finset.sum_eq_multiset_sum, Finset.range_val]
+    simpa [outerVertex, Multiset.range, List.map_map, Function.comp_def, List.sum_reverse] using
+      hf.even (outerVertex (List.range b)) (Multiset.mem_cons_self ..)
+  have hφ_eq : ∀ d ∈ allPorts G, φ d + φ (leg 0) = colour b G μ f d :=
+    tour_walk hS hτ (by simp [colour, opened, passed, hτ.1, CharTwo.add_self_eq_zero]) fun d hd _ ih => by
+      rw [(passed_and_colour hS hτ).2.2.2 hsum_legs d hd, ← ih]
+      obtain ⟨v, hv, hcv⟩ := mem_allPorts.1 (cross_mem hS (μ := μ) hd)
+      have hnx := (nx_spec hS hv).2.1 (hturns v (Multiset.mem_cons_of_mem hv)) (cross μ d) hcv
+      rw [show after G μ d = nx G (cross μ d) from rfl, hnx]
+      by_cases hB : Branch μ d
+      · simp [cross, hB]
+      · simp only [cross, hB, ↓reduceIte, hbd d (hmemH hd)]
+        exact (by decide : ∀ x y z : ZMod 2, y + z = x + z + (x + y)) _ _ _
+  refine ⟨fun d hd he => ?_, fun l hl => ?_⟩
+  · rw [← hφ_eq d hd, ← hφ_eq (mate d) (hS.2.2.1 hd he), hbd d (hmemH hd)]
+    exact (by decide : ∀ x y z : ZMod 2, x + z + (y + z) = x + y) _ _ _
+  · obtain ⟨a, ha⟩ := hturns (outerVertex (List.range b)) (Multiset.mem_cons_self ..)
+    have hturn : ∀ n a c,
+        Turns φ a ((List.range n).reverse.map fun k => ((.inl k : ℕ ⊕ E), false)) c →
+        ∀ k, k + 1 < n → φ (.inl k, false) = φ (leg (k + 1)) := by
+      intro n
+      induction n with
+      | zero => intro _ _ _ k hk; omega
+      | succ n ih =>
+        intro a c ht k hk
+        simp only [List.range_succ, List.reverse_append, List.reverse_singleton,
+          List.singleton_append, List.map_cons, Turns] at ht
+        rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 hk) with hlt | rfl
+        · exact ih _ c ht.2 k hlt
+        · have ht2 := ht.2
+          simp only [List.range_succ, List.reverse_append, List.reverse_singleton,
+            List.singleton_append, List.map_cons, Turns] at ht2
+          exact ht2.1
+    rw [← hφ_eq (leg l) (hS.2.2.2.2 ⟨rfl, hl⟩)]
+    induction l with
+    | zero => simp [CharTwo.add_self_eq_zero]
+    | succ l ih =>
+      rw [Finset.sum_range_succ, ← ih (Nat.lt_of_succ_lt hl),
+        hbd (leg l) (hmemH (hS.2.2.2.2 ⟨rfl, Nat.lt_of_succ_lt hl⟩)),
+        show mate (leg l) = (.inl l, false) from rfl, hturn b a a ha l hl]
+      exact (by decide : ∀ x y z : ZMod 2, y + z = x + z + (x + y)) _ _ _
+
+private lemma chord_test (hS : Simple b G) (hτ : IsTour b G μ)
+    (hp : ∀ f, IsCycle (outerVertex (List.range b) ::ₘ G) f → IsBoundary (outerVertex (List.range b) ::ₘ G) f)
+    {c : Port (ℕ ⊕ E)} (hc : c ∈ allPorts G) (hch : Chord μ c) (hltc : (μ c).time < (μ (mate c)).time) :
+    (∀ d ∈ allPorts G, Chord μ d → (μ d).time < (μ (mate d)).time → c ≠ d →
+      (c ∈ opened G μ (μ (mate d)).time ↔ c ∈ opened G μ (μ d).time)) ∧
+    (∀ l < b, c ∉ opened G μ (μ (leg l)).time) := by
+  obtain ⟨g₁, hnb₁, hout₁, hv₁⟩ := branch_chain hS hτ hc
+  obtain ⟨g₂, hnb₂, hout₂, hv₂⟩ := branch_chain hS hτ (hS.2.2.1 hc hch.1)
+  let f : ℕ ⊕ E → ZMod 2 := fun w => g₁ w + g₂ w + if w = c.1 then 1 else 0
+  have hf_leg : ∀ l, f (.inl l) = 0 := fun l => by
+    have hne : (.inl l : ℕ ⊕ E) ≠ c.1 := by
+      have := hch.1; obtain ⟨_ | _, _⟩ := c <;> simp [Edged] at this ⊢
+    simp [f, hnb₁ (leg l) (by simp [Branch, Edged]), hnb₂ (leg l) (by simp [Branch, Edged]), hne]
+  have hf_cyc : IsCycle (outerVertex (List.range b) ::ₘ G) f := by
+    refine ⟨fun v hv => ?_, fun d hd => ?_⟩
+    · rcases Multiset.mem_cons.1 hv with rfl | hvG
+      · simp [outerVertex, List.map_map, Function.comp_def, hf_leg]
+      · simp only [f, List.sum_map_add, hv₁ v hvG, hv₂ v hvG, sum_eq_fst hS hvG c]
+        exact (by decide : ∀ x y z : ZMod 2, x + y + (x + z) + (y + z) = 0) _ _ _
+    · have hne : d.1 ≠ c.1 := fun h => hd <|
+        allPorts_cons .. ▸ Multiset.mem_add.2 (.inr ((eq_or_mate h).elim (· ▸ hc) (· ▸ hS.2.2.1 hc hch.1)))
+      simp [f, hout₁ d hd, hout₂ d hd, hne]
+  have hcol : ∀ d, colour b G μ f d = if c ∈ opened G μ (μ d).time then 1 else 0 := fun d => by
+    rw [colour, Finset.sum_eq_zero fun l _ => hf_leg l, add_zero,
+      ← Finset.sum_ite_eq' (opened G μ (μ d).time) c (fun _ => (1 : ZMod 2))]
+    refine Finset.sum_congr rfl fun x hx => ?_
+    obtain ⟨_, hxch, hxt1, hxt2⟩ := mem_opened.1 hx
+    have hiff : x.1 = c.1 ↔ x = c := ⟨fun h => (eq_or_mate h).resolve_right fun e => by
+      subst e; simp at hxt1 hxt2; omega, fun h => by rw [h]⟩
+    simp [f, hnb₁ x hxch.2, hnb₂ x hxch.2, hiff]
+  obtain ⟨hce, hcl⟩ := colour_of_isCycle hS hτ hp hf_cyc
+  refine ⟨fun d hd hdch hltd hne => ?_, fun l hl hmem => ?_⟩
+  · have h1 := hce d hd hdch.1
+    have hfst : d.1 ≠ c.1 := fun h => (eq_or_mate h).elim (hne ∘ Eq.symm) fun e => by
+      subst e; simp at hltd; omega
+    rw [hcol d, hcol (mate d), show f d.1 = 0 by simp [f, hnb₁ d hdch.2, hnb₂ d hdch.2, hfst]] at h1
+    by_cases hm : c ∈ opened G μ (μ (mate d)).time <;> by_cases hdm : c ∈ opened G μ (μ d).time
+    · exact iff_of_true hm hdm
+    · simp [hm, hdm] at h1
+    · simp [hm, hdm] at h1
+    · exact iff_of_false hm hdm
+  · have h1 := hcl l hl
+    rw [hcol (leg l), if_pos hmem] at h1
+    simp [hf_leg] at h1
+
 theorem nested_of_plane (hS : Simple b G) (hτ : IsTour b G μ)
     (hp : ∀ f, IsCycle (outerVertex (List.range b) ::ₘ G) f → IsBoundary (outerVertex (List.range b) ::ₘ G) f) :
     Nested b G μ := by
-  sorry
+  have hopen_leg : ∀ l < b, opened G μ (μ (leg l)).time = ∅ := fun l hl => by
+    ext c
+    simp only [Finset.notMem_empty, iff_false]
+    intro hc
+    obtain ⟨hcG, hch, hlt1, hle2⟩ := mem_opened.1 hc
+    exact (chord_test hS hτ hp hcG hch (hlt1.trans_le hle2)).2 l hl hc
+  refine ⟨fun d hd hch hlt => ?_, hopen_leg, fun l hl => ?_⟩
+  · ext c
+    by_cases hcd : c = d
+    · subst hcd
+      simp [mem_opened, hd, hch, hlt]
+    · simp only [Finset.mem_insert, hcd, false_or]
+      by_cases hc : c ∈ allPorts G ∧ Chord μ c ∧ (μ c).time < (μ (mate c)).time
+      · exact (chord_test hS hτ hp hc.1 hc.2.1 hc.2.2).1 d hd hch hlt hcd
+      · refine ⟨fun h => ?_, fun h => ?_⟩ <;>
+          (obtain ⟨hcG, hchc, h1, h2⟩ := mem_opened.1 h; exact absurd ⟨hcG, hchc, h1.trans_le h2⟩ hc)
+  · ext j
+    rcases Nat.eq_zero_or_pos l with rfl | hlpos
+    · simp [hτ.1]
+    · have h0p : 0 ∈ passed b μ (μ (leg l)).time := by
+        have hne : (μ (leg l)).time ≠ 0 := fun h => by
+          have := time_inj hS hτ (hS.2.2.2.2 ⟨rfl, hl⟩) (hS.2.2.2.2 ⟨rfl, hS.1⟩) (h.trans hτ.1.symm)
+          simp [leg] at this
+          omega
+        simp [hS.1, hτ.1, Nat.pos_of_ne_zero hne]
+      rcases Nat.eq_zero_or_pos j with rfl | hjpos
+      · simp [h0p, hlpos]
+      · by_cases hjb : j < b
+        · obtain ⟨g, hnb, hout, hv⟩ := branch_chain hS hτ (hS.2.2.2.2 ⟨rfl, hjb⟩)
+          let f : ℕ ⊕ E → ZMod 2 :=
+            fun w => g w + (if w = .inl 0 then 1 else 0) + (if w = .inl j then 1 else 0)
+          have hf_leg : ∀ k, f (.inl k) = (if k = 0 then 1 else 0) + (if k = j then 1 else 0) :=
+            fun k => by simp [f, hnb (leg k) (by simp [Branch, Edged])]
+          have hf_cyc : IsCycle (outerVertex (List.range b) ::ₘ G) f := by
+            refine ⟨fun v hvG => ?_, fun d hd => ?_⟩
+            · rcases Multiset.mem_cons.1 hvG with rfl | hvG
+              · have houter : ((outerVertex (List.range b)).map fun d => f d.1).sum =
+                    ∑ k ∈ range b, f (.inl k) := by
+                  rw [Finset.sum_eq_multiset_sum, Finset.range_val]
+                  simp [outerVertex, Multiset.range, List.map_map, Function.comp_def, List.sum_reverse]
+                rw [houter]
+                simp [hf_leg, Finset.sum_add_distrib, hS.1, hjb, CharTwo.add_self_eq_zero]
+              · have hnf : ∀ k, mate (leg k) ∉ v := fun k hmem => by
+                  have := (hS.2.2.2.1 (mem_ports hvG hmem)).1
+                  simp [leg, mate] at this
+                have h0 := sum_eq_fst hS hvG (leg 0)
+                have hj := sum_eq_fst hS hvG (leg j)
+                simp only [hnf, ↓reduceIte, add_zero] at h0 hj
+                simp only [f, List.sum_map_add, hv v hvG]
+                change _ + _ + (v.map fun x => if x.1 = (leg 0).1 then (1 : ZMod 2) else 0).sum +
+                  (v.map fun x => if x.1 = (leg j).1 then (1 : ZMod 2) else 0).sum = 0
+                rw [h0, hj]
+                exact (by decide : ∀ x y : ZMod 2, x + y + x + y = 0) _ _
+            · have hne : ∀ k < b, d.1 ≠ .inl k := fun k hk heq => hd <| by
+                rw [allPorts_cons, Multiset.mem_add]
+                obtain ⟨e, false | true⟩ := d <;> cases heq
+                · left; simp [outerVertex, hk]
+                · right; exact hS.2.2.2.2 ⟨rfl, hk⟩
+              simp [f, hout d hd, hne 0 hS.1, hne j hjb]
+          have hcl := (colour_of_isCycle hS hτ hp hf_cyc).2 l hl
+          simp only [colour, hopen_leg l hl, Finset.sum_empty, zero_add, hf_leg, Finset.sum_add_distrib,
+            Finset.sum_ite_eq', h0p, Finset.mem_range, hlpos, ↓reduceIte] at hcl
+          have hcl' := add_left_cancel hcl
+          by_cases hpj : j ∈ passed b μ (μ (leg l)).time <;> by_cases hjl : j < l
+          · exact iff_of_true hpj (Finset.mem_range.2 hjl)
+          · simp [hpj, hjl] at hcl'
+          · simp [hpj, hjl] at hcl'
+          · exact iff_of_false hpj (by simpa using hjl)
+        · simp only [mem_passed, Finset.mem_range]
+          omega
 
 end GaussianFoundations.Seed.PlanarityCertificateLabels
