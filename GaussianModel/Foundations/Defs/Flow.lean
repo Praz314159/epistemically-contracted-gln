@@ -1,0 +1,203 @@
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Topology.ContinuousMap.Compact
+import Mathlib.Topology.MetricSpace.ProperSpace
+
+noncomputable section
+namespace GaussianFoundations
+open Filter Topology MeasureTheory Measure Set Metric
+open scoped Pointwise
+
+structure Flow : Type 1 where
+  carrier : Type
+  [group : Group carrier]
+  [metric : MetricSpace carrier]
+  [proper : ProperSpace carrier]
+  [left : IsIsometricSMul carrier carrier]
+  [right : IsIsometricSMul carrierᵐᵒᵖ carrier]
+  pos : carrier → ℝ
+  pos_mul : ∀ z z', pos (z * z') = pos z + pos z'
+  abs_pos_sub_le : ∀ z z', |pos z - pos z'| ≤ dist z z'
+  isCompact_ker : IsCompact {z | pos z = 0}
+  real : ℝ → carrier
+  real_add : ∀ s t, real (s + t) = real s * real t
+  pos_real : ∀ t, pos (real t) = t
+  real_comm : ∀ t z, real t * z = z * real t
+  dist_real : ∀ s t, dist (real s) (real t) = |s - t|
+
+namespace Flow
+
+instance : CoeSort Flow Type := ⟨carrier⟩
+attribute [coe] carrier
+attribute [instance] group metric proper left right
+attribute [simp] pos_mul pos_real dist_real
+
+section
+variable (Z : Flow)
+
+theorem dist_mul_mul_le (a b a' b' : Z) : dist (a * b) (a' * b') ≤ dist a a' + dist b b' := by
+  simpa using dist_triangle (a * b) (a' * b) (a' * b')
+
+theorem uniformContinuous_div : UniformContinuous fun p : Z × Z => p.1 / p.2 := by sorry
+
+instance : IsUniformGroup Z := ⟨Z.uniformContinuous_div⟩
+
+instance : IsTopologicalGroup Z := inferInstance
+
+def posHom : Z →* Multiplicative ℝ := .mk' (fun z => .ofAdd (Z.pos z)) Z.pos_mul
+
+@[simp] theorem pos_one : Z.pos 1 = 0 := map_one Z.posHom
+@[simp] theorem pos_inv (z : Z) : Z.pos z⁻¹ = -Z.pos z := map_inv Z.posHom z
+@[simp] theorem pos_div (z z' : Z) : Z.pos (z / z') = Z.pos z - Z.pos z' := map_div Z.posHom z z'
+@[simp] theorem pos_pow (z : Z) (n : ℕ) : Z.pos (z ^ n) = n * Z.pos z := by
+  rw [← nsmul_eq_mul]; exact map_pow Z.posHom z n
+@[simp] theorem pos_zpow (z : Z) (n : ℤ) : Z.pos (z ^ n) = n * Z.pos z := by
+  rw [← zsmul_eq_mul]; exact map_zpow Z.posHom z n
+
+@[simp] theorem real_zero : Z.real 0 = 1 := by simpa using (Z.real_add 0 0).symm
+theorem real_neg (t : ℝ) : Z.real (-t) = (Z.real t)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by simp [← Z.real_add])
+
+@[fun_prop] theorem continuous_pos : Continuous Z.pos :=
+  (LipschitzWith.mk_one Z.abs_pos_sub_le).continuous
+
+def exp (z : Z) : ℝ := Real.exp (Z.pos z)
+
+theorem exp_pos (z : Z) : 0 < Z.exp z := Real.exp_pos _
+@[simp] theorem exp_one : Z.exp 1 = 1 := by simp [exp]
+@[simp] theorem exp_mul (z z' : Z) : Z.exp (z * z') = Z.exp z * Z.exp z' := by
+  simp [exp, Real.exp_add]
+@[simp] theorem exp_inv (z : Z) : Z.exp z⁻¹ = (Z.exp z)⁻¹ := by simp [exp, Real.exp_neg]
+@[simp] theorem exp_real (t : ℝ) : Z.exp (Z.real t) = Real.exp t := by simp [exp]
+@[fun_prop] theorem continuous_exp : Continuous Z.exp := Z.continuous_pos.rexp
+
+def Lie : Prop := ∃ V ∈ 𝓝 (1 : Z), ∀ S : Subgroup Z, (S : Set Z) ⊆ V → S = ⊥
+
+theorem lie_of_real_image {V : Set Z} (hV : V ∈ 𝓝 (1 : Z))
+    (hsub : ∀ z ∈ V, |Z.pos z| < 1 ∧ z = Z.real (Z.pos z)) : Z.Lie := by sorry
+
+theorem isCompact_preimage_pos {s : Set ℝ} (h : IsCompact s) : IsCompact (Z.pos ⁻¹' s) := by sorry
+
+theorem isCompact_setOf_pos_mem_Icc (a b : ℝ) :
+    IsCompact {z | a ≤ Z.pos z ∧ Z.pos z ≤ b} :=
+  Z.isCompact_preimage_pos isCompact_Icc
+
+def unitSlab : TopologicalSpace.PositiveCompacts Z :=
+  ⟨⟨Z.pos ⁻¹' Icc 0 1, Z.isCompact_setOf_pos_mem_Icc 0 1⟩, Z.real (1 / 2),
+    interior_maximal (preimage_mono Ioo_subset_Icc_self)
+      (isOpen_Ioo.preimage Z.continuous_pos) (by norm_num)⟩
+
+instance : MeasurableSpace Z := borel Z
+instance : BorelSpace Z := ⟨rfl⟩
+instance : MeasureSpace Z := ⟨haarMeasure Z.unitSlab⟩
+instance : IsHaarMeasure (volume : Measure Z) := isHaarMeasure_haarMeasure _
+
+@[fun_prop] theorem measurable_pos : Measurable Z.pos := Z.continuous_pos.measurable
+@[fun_prop] theorem measurable_exp : Measurable Z.exp := Z.continuous_exp.measurable
+
+theorem measurePreserving_pos : MeasurePreserving Z.pos := by sorry
+
+theorem volume_preimage_pos {s : Set ℝ} (h : MeasurableSet s) :
+    volume (Z.pos ⁻¹' s) = volume s :=
+  Z.measurePreserving_pos.measure_preimage h.nullMeasurableSet
+
+theorem volume_pos_mem_Icc (a b : ℝ) :
+    volume {z | a ≤ Z.pos z ∧ Z.pos z ≤ b} = ENNReal.ofReal (b - a) :=
+  (Z.volume_preimage_pos measurableSet_Icc).trans Real.volume_Icc
+
+theorem eq_volume (μ : Measure Z) [IsMulLeftInvariant μ]
+    (h : MeasurePreserving Z.pos μ) : μ = volume := by sorry
+
+theorem map_mul_right_volume (g : Z) :
+    Measure.map (· * g) (volume : Measure Z) = volume := by sorry
+
+instance : IsMulRightInvariant (volume : Measure Z) := ⟨Z.map_mul_right_volume⟩
+
+theorem inv_volume :
+    (volume : Measure Z).inv = volume := by sorry
+
+instance : IsInvInvariant (volume : Measure Z) := ⟨Z.inv_volume⟩
+
+end
+
+theorem measurePreserving_of_surjective {Z Z' : Flow} (f : Z →ₜ* Z')
+    (hf : Function.Surjective f) (hpos : ∀ z, Z'.pos (f z) = Z.pos z) :
+    MeasurePreserving f := by sorry
+
+section ProdFlow
+variable (G : Type) [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+
+theorem isOpen_iff_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
+    (s : Set (Multiplicative ℝ × G)) :
+    IsOpen s ↔ ∀ x ∈ s, ∃ ε > 0, ∀ y,
+      max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2)) < ε → y ∈ s := by sorry
+
+theorem isCompact_closedBall_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
+    (x : Multiplicative ℝ × G) (r : ℝ) :
+    IsCompact {y : Multiplicative ℝ × G |
+      max |y.1.toAdd - x.1.toAdd| (ν (y.2⁻¹ * x.2)) ≤ r} := by sorry
+
+abbrev prodMetric (ν : GroupNorm G) (hν : Continuous ν) :
+    MetricSpace (Multiplicative ℝ × G) :=
+  MetricSpace.ofDistTopology
+    (fun x y => max |x.1.toAdd - y.1.toAdd| (ν (x.2⁻¹ * y.2)))
+    (by simp)
+    (fun x y => by rw [abs_sub_comm, ← map_inv_eq_map ν]; simp)
+    (fun x y z =>
+      (max_le_max (abs_sub_le _ _ _) (by
+        simpa [mul_assoc] using map_mul_le_add ν (x.2⁻¹ * y.2) (y.2⁻¹ * z.2))).trans
+        max_add_add_le_max_add_max)
+    (isOpen_iff_prodGroupNorm G ν hν)
+    (fun x y e => Prod.ext
+      (by simpa [sub_eq_zero] using le_antisymm ((le_max_left ..).trans e.le) (abs_nonneg _))
+      (inv_mul_eq_one.1 ((map_eq_zero_iff_eq_one ν).1
+        (le_antisymm ((le_max_right ..).trans e.le) (apply_nonneg ν _)))))
+
+def ofGroupNorm (ν : GroupNorm G) (hν : Continuous ν) : Flow :=
+  letI := prodMetric G ν hν
+  { carrier := Multiplicative ℝ × G
+    proper := ⟨fun x r => isCompact_closedBall_prodGroupNorm G ν hν x r⟩
+    left := ⟨fun c => .of_dist_eq fun a b => by
+      change max |(c.1.toAdd + a.1.toAdd) - (c.1.toAdd + b.1.toAdd)|
+        (ν ((c.2 * a.2)⁻¹ * (c.2 * b.2))) = max |a.1.toAdd - b.1.toAdd| (ν (a.2⁻¹ * b.2))
+      simp [add_sub_add_left_eq_sub, mul_assoc]⟩
+    right := ⟨fun c => .of_dist_eq fun a b => by
+      change max |(a.1.toAdd + c.unop.1.toAdd) - (b.1.toAdd + c.unop.1.toAdd)|
+        (ν ((a.2 * c.unop.2)⁻¹ * (b.2 * c.unop.2))) =
+        max |a.1.toAdd - b.1.toAdd| (ν (a.2⁻¹ * b.2))
+      simp [add_sub_add_right_eq_sub, mul_comm, mul_left_comm, mul_assoc]⟩
+    pos := fun z => z.1.toAdd
+    pos_mul := fun _ _ => rfl
+    abs_pos_sub_le := fun _ _ => le_max_left ..
+    isCompact_ker := by
+      convert (isCompact_singleton (x := (1 : Multiplicative ℝ))).prod (isCompact_univ (X := G))
+      ext; simp
+    real := fun t => (.ofAdd t, 1)
+    real_add := by simp
+    pos_real := fun _ => rfl
+    real_comm := fun t z => Prod.ext (mul_comm ..) (by simp)
+    dist_real := fun s t => by
+      change max |s - t| (ν (1⁻¹ * 1)) = |s - t|
+      simp }
+
+instance (ν : GroupNorm G) (hν : Continuous ν) : IsMulCommutative (ofGroupNorm G ν hν) :=
+  inferInstanceAs (IsMulCommutative (Multiplicative ℝ × G))
+
+theorem exists_groupNorm [TopologicalSpace.MetrizableSpace G] :
+    ∃ ν : GroupNorm G, Continuous ν := by sorry
+
+def prod [TopologicalSpace.MetrizableSpace G] : Flow :=
+  ofGroupNorm G (exists_groupNorm G).choose (exists_groupNorm G).choose_spec
+
+instance [TopologicalSpace.MetrizableSpace G] : IsMulCommutative (prod G) :=
+  inferInstanceAs (IsMulCommutative (Multiplicative ℝ × G))
+
+end ProdFlow
+
+end Flow
+end GaussianFoundations

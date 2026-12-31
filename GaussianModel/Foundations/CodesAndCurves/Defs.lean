@@ -1,5 +1,5 @@
 import GaussianModel.Foundations.CodesAndCurves.Length
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations

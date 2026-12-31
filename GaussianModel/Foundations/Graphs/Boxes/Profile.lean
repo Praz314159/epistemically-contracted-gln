@@ -5,7 +5,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Separation.PerfectlyNormal
 import Mathlib.Topology.ContinuousMap.Lattice
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations

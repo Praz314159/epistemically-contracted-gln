@@ -1,5 +1,5 @@
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations.Orbits

@@ -1,10 +1,11 @@
+import Mathlib.Analysis.Complex.Circle
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import Mathlib.Topology.Algebra.RestrictedProduct.Units
-import GaussianModel.Foundations.Flow.Constructions
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations.Ideles
@@ -409,7 +410,7 @@ instance : CommGroup Class := inferInstance
 
 def flow : Flow := Flow.prod ZHatUnit
 
-def toFlow : Class ≃ₜ* flow := (Flow.prodEquiv ZHatUnit).symm
+def toFlow : Class ≃ₜ* flow := .refl _
 
 instance : IsMulCommutative flow := inferInstanceAs (IsMulCommutative (Flow.prod ZHatUnit))
 

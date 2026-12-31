@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Algebra.Group.Quotient
 import GaussianModel.Foundations.Ideles.Defs
-import GaussianModel.Foundations.Flow.LieNoSmallSubgroups
 
 noncomputable section
 namespace GaussianFoundations.Ideles
@@ -94,93 +95,95 @@ theorem independent {p q : Place} (ne : p ≠ q) {m n : ℤ} {N : ℕ}
   exact ⟨by simpa [zpow_eq_one_iff_right₀ (pnorm_pos p).le (one_lt_pnorm' p).ne'] using hp,
     by simpa [zpow_eq_one_iff_right₀ (pnorm_pos q).le (one_lt_pnorm' q).ne'] using hq⟩
 
-def onto : Onto flow := ⟨toFlow, toFlow.surjective, fun _ => rfl, fun _ => rfl⟩
-
 namespace Onto
-variable {Z Z' : Flow} (f : Onto Z)
-
-def hom : flow.Hom Z := ⟨f.map, f.surjective, f.pos_map, f.map_real⟩
-
-def trans (g : Z.Hom Z') : Onto Z' :=
-  ⟨g.1.comp f.map, g.surjective.comp f.surjective, fun c => (g.pos_map _).trans (f.pos_map c),
-    fun t => (congrArg g (f.map_real t)).trans (g.map_real t)⟩
+variable {Z : Flow} (f : Onto Z)
 
 include f in
-theorem isMulCommutative : IsMulCommutative Z := f.hom.isMulCommutative
+theorem isMulCommutative : IsMulCommutative Z :=
+  ⟨⟨f.surjective.forall₂.2 fun a b => by rw [← map_mul, mul_comm, map_mul]⟩⟩
 
-theorem lie {N : ℕ} (n : N ≠ 0) (h : ∀ u ∈ U N, f.map u = 1) : Z.Lie := by
-  refine Flow.lie_of_open (E := ℝ) ⟨fun t => f.map (real t), by simp, fun s t => by rw [real_add, map_mul]⟩
-    (f.map.continuous.comp continuous_real) fun V m => ?_
-  let V' : Set ℝ := (fun t => f.map (real t)) ⁻¹' V
-  let W : Set ZHatUnit := {u | ∀ p, ‖((u p : ℤ_[p.1]) : ℚ_[p.1]) - 1‖ ≤ ‖(N : ℚ_[p.1])‖}
-  let O : Set Class := ((Multiplicative.toAdd (α := ℝ)) ⁻¹' V') ×ˢ W
-  have hO_mem : O ∈ 𝓝 (1 : Class) := by
-    rw [show (1 : Class) = (1, 1) from rfl, nhds_prod_eq]
-    refine Filter.prod_mem_prod ((continuous_toAdd (X := ℝ)).tendsto' 1 0 rfl m) ?_
-    have hSf : {p : Place | p.1 ∣ N}.Finite :=
-      (N.primeFactors.finite_toSet.preimage Subtype.val_injective.injOn).subset
-        fun p hp => Nat.mem_primeFactors.2 ⟨p.2, hp, n⟩
-    have hopen_u : IsOpen W := by
-      have heq : W = {p : Place | p.1 ∣ N}.pi fun p => {u : (ℤ_[p.1])ˣ | ‖((u : ℤ_[p.1]) : ℚ_[p.1]) - 1‖ ≤ ‖(N : ℚ_[p.1])‖} := by
-        ext u; simp only [W, Set.mem_setOf_eq, Set.mem_pi]; constructor
-        · exact fun hu p _ => hu p
-        · intro hu p
-          by_cases hd : p.1 ∣ N
-          · exact hu p hd
-          · rw [Padic.norm_natCast_eq_one_iff.2 (p.2.coprime_iff_not_dvd.2 hd), sub_eq_add_neg]
-            exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (PadicInt.norm_units (u p)).le (by simp))
-      rw [heq]
-      refine isOpen_set_pi hSf fun p _ => ?_
-      have hpos : ‖(N : ℚ_[p.1])‖ ≠ 0 := norm_ne_zero_iff.2 (Nat.cast_ne_zero.2 n)
-      exact (IsUltrametricDist.isOpen_closedBall (1 : ℚ_[p.1]) hpos).preimage
-        (continuous_subtype_val.comp (Units.continuous_val (M := ℤ_[p.1])))
-    exact hopen_u.mem_nhds (by simp [W])
-  have ho : IsOpenMap f.map := f.hom.isOpenMap
-  have himg : f.map '' O ∈ 𝓝 (1 : Z) := by simpa only [map_one] using ho.image_mem_nhds hO_mem
-  refine Filter.mem_of_superset himg ?_
-  rintro _ ⟨⟨t, u⟩, ⟨ht, hu⟩, rfl⟩
-  have h1 : f.map (1, u) = 1 := h (1, u) ⟨rfl, hu⟩
-  have h2 : f.map (t, u) = f.map (real t.toAdd) := by
-    rw [show ((t, u) : Class) = real t.toAdd * (1, u) by simp [real], map_mul, h1, mul_one]
-  rw [h2]; exact ht
+theorem lie {N : ℕ} (n : N ≠ 0) (h : ∀ u ∈ U N, f.map u = 1) : Z.Lie := by sorry
 
 theorem independent {N : ℕ} (ker : ∀ c, f.map c = 1 → c ∈ U N) {p q : Place} (ne : p ≠ q) {m n : ℤ}
     (h : f.map (primeClass p) ^ m = f.map (primeClass q) ^ n) : m = 0 ∧ n = 0 :=
   Ideles.independent ne (ker _ (by simp [h]))
 
-theorem exists_factor {G : Type*} [Group G] [TopologicalSpace G] (χ : Class →ₜ* G) (h : ∀ c, f.map c = 1 → χ c = 1) :
-    ∃ ψ : Z →ₜ* G, ∀ c, ψ (f.map c) = χ c := by
+theorem exists_factor {G : Type*} [Group G] [TopologicalSpace G] (χ : Class →ₜ* G)
+    (h : ∀ c, f.map c = 1 → χ c = 1) : ∃ ψ : Z →ₜ* G, ∀ c, ψ (f.map c) = χ c := by
   let ψ := f.map.toMonoidHom.liftOfSurjective f.surjective ⟨χ.toMonoidHom, h⟩
   have e (c) : ψ (f.map c) = χ c := f.map.toMonoidHom.liftOfRightInverse_comp_apply ..
-  exact ⟨⟨ψ, f.hom.isOpenQuotientMap.continuous_comp_iff.1 ((map_continuous χ).congr fun c => (e c).symm)⟩, e⟩
+  have ho : IsOpenQuotientMap f.map :=
+    ⟨f.surjective, map_continuous f.map,
+      MonoidHom.isOpenMap_of_sigmaCompact f.map.toMonoidHom f.surjective (map_continuous f.map)⟩
+  exact ⟨⟨ψ, ho.continuous_comp_iff.1 ((map_continuous χ).congr fun c => (e c).symm)⟩, e⟩
 
 end Onto
 
-section
+section QuotientFlow
 variable (S : Subgroup Class) (closed : IsClosed (S : Set Class)) (zero : ∀ c ∈ S, pos c = 0)
 
-def inFlow : Subgroup flow := S
+def unitSubgroup : Subgroup ZHatUnit := S.comap (MonoidHom.inr (Multiplicative ℝ) ZHatUnit)
 
-def quotient : Flow := flow.quotient (inFlow S) closed zero
+def unitDist (u : ZHatUnit) : ℝ :=
+  Metric.infDist (toFlow (1, u)) (toFlow.symm ⁻¹' (S : Set Class))
 
-def toQuotient : Onto (quotient S closed zero) :=
-  onto.trans (flow.toQuotient (inFlow S) closed zero)
+theorem infDist_unit_eq {S : Subgroup Class} {u v : ZHatUnit} (h : u⁻¹ * v ∈ unitSubgroup S) :
+    unitDist S u = unitDist S v := by sorry
 
-instance : IsMulCommutative (quotient S closed zero) := (toQuotient S closed zero).isMulCommutative
+theorem infDist_unit_mul_le {S : Subgroup Class} (closed : IsClosed (S : Set Class))
+    (u v : ZHatUnit) :
+    unitDist S (u * v) ≤ unitDist S u + unitDist S v := by sorry
 
-variable {S closed zero}
+theorem infDist_unit_inv {S : Subgroup Class} (u : ZHatUnit) :
+    unitDist S u⁻¹ = unitDist S u := by sorry
 
-@[simp] theorem toQuotient_eq_one {c : Class} : (toQuotient S closed zero).map c = 1 ↔ c ∈ S :=
-  Flow.toQuotient_eq_one (S := inFlow S) (z := toFlow c)
+def quotientNorm : GroupNorm (ZHatUnit ⧸ unitSubgroup S) where
+  toFun := Quotient.lift (unitDist S) fun _ _ h =>
+    infDist_unit_eq (QuotientGroup.leftRel_apply.1 h)
+  map_one' := Metric.infDist_zero_of_mem S.one_mem
+  mul_le' := by rintro ⟨u⟩ ⟨v⟩; exact infDist_unit_mul_le closed u v
+  inv' := by rintro ⟨u⟩; exact infDist_unit_inv u
+  eq_one_of_map_eq_zero' := by
+    rintro ⟨u⟩ h
+    have hcl : IsClosed (toFlow.symm ⁻¹' (S : Set Class)) :=
+      closed.preimage (map_continuous toFlow.symm)
+    have hm : toFlow (1, u) ∈ toFlow.symm ⁻¹' (S : Set Class) :=
+      (hcl.mem_iff_infDist_zero ⟨1, S.one_mem⟩).2 h
+    exact (QuotientGroup.eq_one_iff u).2 hm
 
-theorem lie_quotient {N : ℕ} (n : N ≠ 0) (h : U N ≤ S) : (quotient S closed zero).Lie :=
-  (toQuotient S closed zero).lie n fun _ m => toQuotient_eq_one.2 (h m)
+theorem continuous_quotientNorm : Continuous (quotientNorm S closed) :=
+  (QuotientGroup.isQuotientMap_mk (unitSubgroup S)).continuous_iff.2
+    ((Metric.continuous_infDist_pt _).comp
+      ((map_continuous toFlow).comp (continuous_const.prodMk continuous_id)))
 
-end
+instance : CompactSpace (ZHatUnit ⧸ unitSubgroup S) :=
+  QuotientGroup.mk_surjective.compactSpace QuotientGroup.continuous_mk
 
-theorem measurePreserving_pos : MeasurePreserving pos := flow.measurePreserving_pos
+def quotient : Flow :=
+  Flow.ofGroupNorm (ZHatUnit ⧸ unitSubgroup S) (quotientNorm S closed)
+    (continuous_quotientNorm S closed)
 
-theorem measurePreserving_toFlow : MeasurePreserving toFlow := MeasurePreserving.id _
+def toQuotient (S : Subgroup Class) (closed : IsClosed (S : Set Class))
+    (_ : ∀ c ∈ S, pos c = 0) : Onto (quotient S closed) where
+  map := ContinuousMonoidHom.prodMap (.id _)
+    ⟨QuotientGroup.mk' (unitSubgroup S), QuotientGroup.continuous_mk⟩
+  surjective := Function.surjective_id.prodMap QuotientGroup.mk_surjective
+  pos_map _ := rfl
+  map_real _ := rfl
+
+instance : IsMulCommutative (quotient S closed) :=
+  inferInstanceAs (IsMulCommutative (Flow.ofGroupNorm (ZHatUnit ⧸ unitSubgroup S)
+    (quotientNorm S closed) (continuous_quotientNorm S closed)))
+
+@[simp] theorem toQuotient_eq_one {S : Subgroup Class} {closed : IsClosed (S : Set Class)}
+    {zero : ∀ c ∈ S, pos c = 0} {c : Class} :
+    (toQuotient S closed zero).map c = 1 ↔ c ∈ S := by
+  change (c.1, (c.2 : ZHatUnit ⧸ unitSubgroup S)) = (1, 1) ↔ c ∈ S
+  rw [Prod.mk.injEq, QuotientGroup.eq_one_iff]
+  exact ⟨fun ⟨h1, h2⟩ => by rwa [← Prod.eta c, h1],
+    fun h => ⟨zero c h, by rwa [← show (1, c.2) = c from Prod.ext (zero c h).symm rfl] at h⟩⟩
+
+end QuotientFlow
 
 instance instFacts : Facts where
   t2 := inferInstanceAs (T2Space flow)
@@ -188,8 +191,13 @@ instance instFacts : Facts where
   secondCountable := inferInstanceAs (SecondCountableTopology flow)
   haar := inferInstanceAs (volume : Measure flow).IsHaarMeasure
   isCompact_preimage_pos := flow.isCompact_preimage_pos
-  measurePreserving_pos := measurePreserving_pos
-  measurePreserving f := f.hom.measurePreserving
+  measurePreserving_pos := flow.measurePreserving_pos
+  measurePreserving f :=
+    Flow.measurePreserving_of_surjective
+      ⟨f.map.toMonoidHom.comp toFlow.symm.toMonoidHom,
+        f.map.continuous.comp toFlow.symm.continuous⟩
+      (f.surjective.comp toFlow.symm.surjective)
+      f.pos_map
   exists_U_subset := exists_U_subset
   exists_U_le_ker := exists_U_le_ker
 

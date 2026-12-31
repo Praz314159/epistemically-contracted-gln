@@ -3,7 +3,7 @@ import GaussianModel.Foundations.Places.Defs
 import GaussianModel.Foundations.Classes.Countable
 import GaussianModel.Foundations.Classes.Extension
 import GaussianModel.Foundations.Ultralimits.LinearEmbeddings
-import GaussianModel.Foundations.Flow.HaarVolume
+import GaussianModel.Foundations.Defs.Flow
 
 noncomputable section
 namespace GaussianFoundations
