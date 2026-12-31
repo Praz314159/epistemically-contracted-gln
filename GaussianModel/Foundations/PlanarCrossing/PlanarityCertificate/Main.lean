@@ -38,7 +38,90 @@ lemma isTour_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) : I
   ⟨(leg_of_passes hS hP hS.1).2.2 rfl, fun _ hd => (step_of_passes hS hP hd).1⟩
 
 theorem nested_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) : Nested b G μ := by
-  sorry
+  have hτ : IsTour b G μ := isTour_of_passes hS hP
+  have hchord : ∀ {d}, d ∈ allPorts G → Chord μ d → (μ d).time < (μ (mate d)).time →
+      (μ (mate d)).height = (μ d).height + 1 := fun {d} hd hc hlt => by
+    obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+    exact (hP v hv).2.2.2.1 d hdv hc hlt
+  have hheight : ∀ d ∈ allPorts G, (opened G μ (μ d).time).card = (μ d).height :=
+    tour_walk hS hτ (by simp [opened, hτ.1, (leg_of_passes hS hP hS.1).2.1]) fun c hc _ ih => by
+      have hsum := sum_opened_after hS hτ (fun _ => (1 : ℤ)) hc
+      have hst := (step_of_passes hS hP hc).2.1
+      simp only [Finset.sum_const, nsmul_eq_mul, mul_one, zsmul_eq_mul, Int.cast_id] at hsum
+      omega
+  let g (k : ℕ) (e : ℕ ⊕ E) : ℤ :=
+    if min (μ (e, false)).height (μ (e, true)).height = k then 1 else 0
+  have hg_open : ∀ {k c}, c ∈ allPorts G → Chord μ c → (μ c).time < (μ (mate c)).time →
+      g k c.1 = if (μ c).height = k then 1 else 0 := fun {k c} hc hch hlt => by
+    have hh := hchord hc hch hlt
+    obtain ⟨e, _ | _⟩ := c <;> simp [g, mate] at hh ⊢ <;> omega
+  have hsum_g : ∀ k, ∀ d ∈ allPorts G,
+      ∑ c ∈ opened G μ (μ d).time, g k c.1 = if k < (μ d).height then 1 else 0 := fun k =>
+    tour_walk hS hτ (by simp [opened, hτ.1, (leg_of_passes hS hP hS.1).2.1]) fun d hd _ ih => by
+      rw [sum_opened_after hS hτ (g k) hd, ih]
+      have hst := (step_of_passes hS hP hd).2.1
+      by_cases hch : Chord μ d
+      · by_cases hlt : (μ d).time < (μ (mate d)).time
+        · rw [hg_open hd hch hlt]
+          simp [rise, hch, hlt] at hst ⊢
+          split_ifs <;> omega
+        · have hmd : mate d ∈ allPorts G := hS.2.2.1 hd hch.1
+          have hch' : Chord μ (mate d) := ⟨hch.1, by simpa using hch.2⟩
+          have hlt' : (μ (mate d)).time < (μ d).time :=
+            lt_of_le_of_ne (not_lt.1 hlt) fun h => mate_ne d (time_inj hS hτ hmd hd h)
+          have hhm : (μ d).height = (μ (mate d)).height + 1 := by
+            simpa using hchord hmd hch' (by simpa using hlt')
+          rw [← mate_fst d, hg_open hmd hch' (by simpa using hlt')]
+          simp [rise, hch, hlt] at hst ⊢
+          split_ifs <;> omega
+      · simp [rise, hch] at hst ⊢
+        split_ifs <;> omega
+  have hopen_lt : ∀ {d c}, d ∈ allPorts G → c ∈ opened G μ (μ d).time →
+      (μ c).height < (μ d).height := fun {d c} hd hc => by
+    obtain ⟨hcG, hch, hlt1, hle2⟩ := mem_opened.1 hc
+    have hle := Finset.single_le_sum (f := fun x => g (μ c).height x.1)
+      (fun x _ => by simp only [g]; split_ifs <;> omega) hc
+    rw [hg_open hcG hch (hlt1.trans_le hle2), if_pos rfl, hsum_g _ d hd] at hle
+    split_ifs at hle <;> omega
+  have hseen : ∀ d ∈ allPorts G, (passed b μ (μ d).time).card % b = (μ d).seen :=
+    tour_walk hS hτ (by simp [passed, hτ.1, (leg_of_passes hS hP hS.1).1]) fun d hd _ ih => by
+      obtain ⟨hp1, hp2, hp3, _⟩ := passed_and_colour hS hτ
+      rw [hp1 (fun s => s.card % b) (by simp) d hd, (step_of_passes hS hP hd).2.2]
+      by_cases he : Edged d
+      · rw [if_pos he, hp2 d hd he, ih]
+      · obtain ⟨l, hl, rfl⟩ := eq_leg hS hd he
+        rw [if_neg he, hp3 l hl, Finset.card_insert_of_notMem (by simp), ← ih, Nat.mod_add_mod]
+  have hpass_card : ∀ {l}, l < b → (passed b μ (μ (leg l)).time).card = l := fun {l} hl => by
+    have hsub : passed b μ (μ (leg l)).time ⊂ range b :=
+      (Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).2 ⟨l, by simp [hl], by simp⟩
+    have hlt : (passed b μ (μ (leg l)).time).card < b := by simpa using Finset.card_lt_card hsub
+    rw [← Nat.mod_eq_of_lt hlt, hseen _ (hS.2.2.2.2 ⟨rfl, hl⟩), (leg_of_passes hS hP hl).1]
+  refine ⟨fun d hd hch hlt => (Finset.eq_of_subset_of_card_le ?_ ?_).symm,
+    fun l hl => Finset.card_eq_zero.1 ((hheight _ (hS.2.2.2.2 ⟨rfl, hl⟩)).trans
+      (leg_of_passes hS hP hl).2.1),
+    fun l hl => Finset.eq_of_subset_of_card_le (fun j hj => ?_) (by simp [hpass_card hl])⟩
+  · intro c hc
+    rcases Finset.mem_insert.1 hc with rfl | hc
+    · exact mem_opened.2 ⟨hd, hch, hlt, le_rfl⟩
+    · obtain ⟨hcG, hchc, hltc, hlec⟩ := mem_opened.1 hc
+      refine mem_opened.2 ⟨hcG, hchc, hltc.trans hlt, ?_⟩
+      by_contra hlt2
+      have hmc : mate c ∈ allPorts G := hS.2.2.1 hcG hchc.1
+      have hne : (μ d).time ≠ (μ (mate c)).time := fun h => by
+        have := congrArg (fun x => (μ (mate x)).time) (time_inj hS hτ hd hmc h)
+        simp at this; omega
+      have h1 := hopen_lt hd hc
+      have h2 := hopen_lt hmc (mem_opened.2 ⟨hd, hch, lt_of_le_of_ne hlec hne, (not_le.1 hlt2).le⟩)
+      have h3 := hchord hcG hchc (hltc.trans_le hlec)
+      omega
+  · rw [Finset.card_insert_of_notMem (by simp), hheight d hd,
+      hheight (mate d) (hS.2.2.1 hd hch.1), hchord hd hch hlt]
+  · obtain ⟨hj, hlt⟩ := mem_passed.1 hj
+    have hsub : passed b μ (μ (leg j)).time ⊂ passed b μ (μ (leg l)).time :=
+      (Finset.ssubset_iff_of_subset fun i hi => by
+        simp only [mem_passed] at hi ⊢; exact ⟨hi.1, hi.2.trans hlt⟩).2
+        ⟨j, by simp [hj, hlt], by simp⟩
+    exact Finset.mem_range.2 (by simpa [hpass_card hj, hpass_card hl] using Finset.card_lt_card hsub)
 
 theorem unique_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v)
     (hP' : ∀ v ∈ G, Passes b B μ' v) : ∀ d ∈ allPorts G, μ' d = μ d := by
