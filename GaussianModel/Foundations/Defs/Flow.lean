@@ -160,7 +160,12 @@ theorem volume_pos_mem_Icc (a b : ℝ) :
   (Z.volume_preimage_pos measurableSet_Icc).trans Real.volume_Icc
 
 theorem eq_volume (μ : Measure Z) [IsMulLeftInvariant μ]
-    (h : MeasurePreserving Z.pos μ) : μ = volume := by sorry
+    (h : MeasurePreserving Z.pos μ) : μ = volume := by
+  haveI : SigmaFinite μ := .of_map μ h.measurable.aemeasurable (h.map_eq.symm ▸ inferInstance)
+  refine ((haarMeasure_eq_iff Z.unitSlab μ).2 ?_).symm
+  change μ (Z.pos ⁻¹' Icc 0 1) = 1
+  rw [h.measure_preimage measurableSet_Icc.nullMeasurableSet, Real.volume_Icc]
+  norm_num
 
 theorem map_mul_right_volume (g : Z) :
     Measure.map (· * g) (volume : Measure Z) = volume := by sorry
