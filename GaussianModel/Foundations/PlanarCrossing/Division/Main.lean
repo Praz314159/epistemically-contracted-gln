@@ -50,7 +50,55 @@ lemma bind_pieces (h : Labels p G n f) (r : ℕ → ℕ → ℕ) :
 lemma exists_labels (hn : ∀ v ∈ G, ∀ j < 3, n v j ∈ G) (hG : ∀ v ∈ G, v < 2 ^ p.a)
     (hr : ∀ v ∈ G, ∀ t, r v t < 2 ^ p.d) :
     ∃ f, Labels p G n f ∧ ∀ v ∈ G, ∀ t ≤ p.s, p.own (f v) t = r v t := by
-  sorry
+  have hpack : ∀ m w (a : ℕ → ℕ), (∀ i < m, a i < 2 ^ w) →
+      (∑ i ∈ range m, a i * 2 ^ (w * i)) < 2 ^ (w * m) ∧
+      ∀ i < m, fld w (∑ k ∈ range m, a k * 2 ^ (w * k)) i = a i := by
+    intro m
+    induction m with
+    | zero => intro w a _; simp
+    | succ m ih =>
+      intro w a ha
+      obtain ⟨hlt, hfld⟩ := ih w (fun k => a (k + 1)) fun k hk => ha (k + 1) (Nat.succ_lt_succ hk)
+      set S := ∑ k ∈ range m, a (k + 1) * 2 ^ (w * k)
+      have hsum : (∑ k ∈ range (m + 1), a k * 2 ^ (w * k)) = a 0 + 2 ^ w * S := by
+        rw [Finset.sum_range_succ', mul_zero, pow_zero, mul_one, add_comm, Finset.mul_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [Nat.mul_succ, pow_add]
+        ring
+      have h0 : a 0 < 2 ^ w := ha 0 (Nat.zero_lt_succ m)
+      rw [hsum]
+      refine ⟨?_, fun i hi => ?_⟩
+      · calc a 0 + 2 ^ w * S < 2 ^ w * (S + 1) := by
+              rw [mul_add_one, add_comm]; exact Nat.add_lt_add_left h0 _
+          _ ≤ 2 ^ w * 2 ^ (w * m) := Nat.mul_le_mul_left _ hlt
+          _ = 2 ^ (w * (m + 1)) := by rw [← pow_add, Nat.mul_succ, add_comm]
+      · cases i with
+        | zero => simp [fld, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h0]
+        | succ i =>
+          rw [fld_succ, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt h0, zero_add]
+          exact hfld i (Nat.lt_of_succ_lt_succ hi)
+  let H (v : ℕ) : ℕ := ∑ t ∈ range (p.s + 1), r v t * 2 ^ (p.d * t)
+  have hH : ∀ v ∈ G, H v < 2 ^ p.hb ∧ ∀ t ≤ p.s, fld p.d (H v) t = r v t := fun v hv => by
+    obtain ⟨hlt, hfld⟩ := hpack (p.s + 1) p.d (r v) fun t _ => hr v hv t
+    exact ⟨hlt, fun t ht => hfld t (Nat.lt_succ_of_le ht)⟩
+  let field (v i : ℕ) : ℕ := if i < 3 then H (n v i) else if i = 3 then H v else v
+  let f (v : ℕ) : ℕ := ∑ i ∈ range 5, field v i * 2 ^ (p.hb * i)
+  have ha_le : p.a ≤ p.hb :=
+    le_trans (by dsimp [Par.d]; omega) (Nat.le_mul_of_pos_right p.d (Nat.succ_pos _))
+  have hf : ∀ v ∈ G, f v < 2 ^ (p.hb * 5) ∧ ∀ i < 5, fld p.hb (f v) i = field v i := fun v hv =>
+    hpack 5 p.hb (field v) fun i _ => by
+      dsimp only [field]
+      split_ifs with h1 h2
+      · exact (hH _ (hn v hv i h1)).1
+      · exact (hH v hv).1
+      · exact lt_of_lt_of_le (hG v hv) (Nat.pow_le_pow_right (by norm_num) ha_le)
+  refine ⟨f, ⟨fun v hv => (hf v hv).1, fun v hv => ?_, fun v hv j hj => ?_⟩, fun v hv t ht => ?_⟩
+  · simpa [Par.vert, field] using (hf v hv).2 4 (by omega)
+  · rw [(hf v hv).2 j (by omega), (hf (n v j) (hn v hv j hj)).2 3 (by omega)]
+    simp [field, hj]
+  · rw [Par.own, Par.nb, (hf v hv).2 3 (by omega)]
+    simpa [field] using (hH v hv).2 t ht
 
 lemma labels_step_iff (hn : ∀ v ∈ G, ∀ j < 3, n v j ∈ G) (h : Labels p G n f)
     (hr : ∀ v ∈ G, ∀ t ≤ p.s, p.own (f v) t = r v t) {X : Finset ℕ} (hX : X ⊆ G.image f)
