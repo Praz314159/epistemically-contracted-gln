@@ -377,7 +377,72 @@ class Ranked (L : Lin) where
 variable {L : Lin} [Ranked L] [Finite ι] [Finite κ]
 
 private theorem Ranked.rank_sup_add_inf (X Y : L.Sub ι) :
-    Ranked.rank (X ⊔ Y) + Ranked.rank (X ⊓ Y) = Ranked.rank X + Ranked.rank Y := by sorry
+    Ranked.rank (X ⊔ Y) + Ranked.rank (X ⊓ Y) = Ranked.rank X + Ranked.rank Y := by
+  have hbot : Ranked.rank (⊥ : L.Sub (ι ⊕ ι)) = 0 := by
+    simpa using Ranked.rank_exact (L := L) (1 : Mat (ι ⊕ ι) (ι ⊕ ι)) ⊥
+  let P : L.Sub (ι ⊕ ι) := X.prod Y
+  let K : L.Sub (ι ⊕ ι) := P ⊓ ker (Mat.fst + Mat.snd)
+  let Z : L.Sub (ι ⊕ ι) := P ⊓ ker Mat.fst
+  have hK_ker : K ⊓ ker Mat.fst = ⊥ := by
+    refine le_bot_iff.1 fun z ⟨⟨_, hsum⟩, hfst⟩ => ?_
+    have hfst' : (fun i => z (.inl i)) = 0 := by simpa [ker, Mat.fst] using hfst
+    have hsnd' : (fun i => z (.inr i)) = 0 := by
+      have h : (fun i => z (.inl i)) + (fun i => z (.inr i)) = 0 := by
+        simpa [ker, Mat.fst, Mat.snd] using hsum
+      simpa [hfst'] using h
+    funext s
+    cases s with
+    | inl i => exact congrFun hfst' i
+    | inr i => exact congrFun hsnd' i
+  have hK_map : K.map Mat.fst = X ⊓ Y := by
+    ext a
+    simp only [K, P, ker, mem_map, mem_inf, mem_prod, mem_comap, mem_bot, Mat.add_app, Mat.fst,
+      Mat.snd, Mat.pull_app]
+    constructor
+    · rintro ⟨z, ⟨⟨hx, hy⟩, hsum⟩, rfl⟩
+      refine ⟨hx, ?_⟩
+      have hneg : (fun i => z (.inl i)) = -(fun i => z (.inr i)) :=
+        eq_neg_of_add_eq_zero_left hsum
+      rw [hneg]
+      exact neg_mem hy
+    · rintro ⟨hx, hy⟩
+      refine ⟨Sum.elim a (-a), ⟨⟨hx, neg_mem hy⟩, ?_⟩, rfl⟩
+      ext i
+      simp
+  have hP_map : P.map Mat.fst = X := by
+    ext a
+    simp only [P, mem_map, mem_prod, Mat.fst, Mat.pull_app]
+    constructor
+    · rintro ⟨z, ⟨hx, _⟩, rfl⟩
+      exact hx
+    · intro ha
+      exact ⟨Sum.elim a 0, ⟨ha, zero_mem Y⟩, rfl⟩
+  have hZ_ker : Z ⊓ ker Mat.snd = ⊥ := by
+    refine le_bot_iff.1 fun z ⟨⟨_, hfst⟩, hsnd⟩ => ?_
+    have hfst' : (fun i => z (.inl i)) = 0 := by simpa [ker, Mat.fst] using hfst
+    have hsnd' : (fun i => z (.inr i)) = 0 := by simpa [ker, Mat.snd] using hsnd
+    funext s
+    cases s with
+    | inl i => exact congrFun hfst' i
+    | inr i => exact congrFun hsnd' i
+  have hZ_map : Z.map Mat.snd = Y := by
+    ext b
+    simp only [Z, P, ker, mem_map, mem_inf, mem_prod, mem_comap, mem_bot, Mat.fst, Mat.snd,
+      Mat.pull_app]
+    constructor
+    · rintro ⟨z, ⟨⟨_, hy⟩, _⟩, rfl⟩
+      exact hy
+    · intro hb
+      exact ⟨Sum.elim 0 b, ⟨⟨zero_mem X, hb⟩, rfl⟩, rfl⟩
+  have h1 := Ranked.rank_exact (L := L) (Mat.fst + Mat.snd) P
+  have h2 := Ranked.rank_exact (L := L) Mat.fst K
+  have h3 := Ranked.rank_exact (L := L) Mat.fst P
+  have h4 := Ranked.rank_exact (L := L) Mat.snd Z
+  rw [show P.map (Mat.fst + Mat.snd) = X ⊔ Y from (X.sup_eq_map Y).symm] at h1
+  rw [hK_ker, hK_map, hbot] at h2
+  rw [hP_map] at h3
+  rw [hZ_ker, hZ_map, hbot] at h4
+  linarith
 
 instance Ranked.instRankLatticeSub : RankLattice (L.Sub ι) where
   rk := Ranked.rank
