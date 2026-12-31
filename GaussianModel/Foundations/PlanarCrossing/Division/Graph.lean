@@ -396,7 +396,121 @@ lemma move_props (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.im
 lemma move_cut_le (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.image c, A < N)
     {γ Q : ℕ} (hs : Sparse G n c γ) (hQ : ∀ A, classMass G n g c A ≤ Q) :
     24 * (g * cut G n (π ∘ c)) ≤ 23 * (g * cut G n c) + (G.card + γ * Q) := by
-  sorry
+  let V := G.image c
+  let R := V.filter fun A => π A = A
+  let M := V.filter fun A => π A ≠ A
+  let L := link G n c
+  let m := classMass G n g c
+  let e A B := if A ≠ B ∧ 0 < L A B then 1 else 0
+  let P := ∑ A ∈ M, L A (π A)
+  let DM := ∑ A ∈ M, ∑ B ∈ V, if B ≠ A then L A B else 0
+  let CRR := ∑ A ∈ R, ∑ B ∈ R, if B ≠ A then L A B else 0
+  have hL : ∀ A B, L A B = L B A := link_comm h c
+  have hcut_eq : cut G n c = ∑ A ∈ V, ∑ B ∈ V, if B ≠ A then L A B else 0 := by
+    simpa [cut, V, L, mul_ite, ite_not] using sum_link h c (fun A B => if B = A then 0 else 1)
+  have hcut_pi : cut G n (π ∘ c) = ∑ A ∈ V, ∑ B ∈ V, if π B ≠ π A then L A B else 0 := by
+    simpa [cut, V, L, Function.comp, mul_ite, ite_not] using
+      sum_link h c (fun A B => if π B = π A then 0 else 1)
+  have hmass : ∑ A ∈ R, m A ≤ G.card + g * cut G n c := by
+    calc ∑ A ∈ R, m A
+        ≤ ∑ A ∈ V, m A := sum_le_sum_of_subset (filter_subset _ _)
+      _ = ∑ v ∈ G, (1 + g * ∑ j ∈ range 3, if c (n v j) = c v then 0 else 1) := by
+          simp only [m, classMass]
+          rw [sum_comm]
+          exact sum_congr rfl fun v hv => by simp [V, mem_image_of_mem c hv]
+      _ = G.card + g * cut G n c := by simp [cut, sum_add_distrib, mul_sum]
+  have hdrop : cut G n (π ∘ c) + 2 * P ≤ cut G n c := by
+    have hp1 : P = ∑ A ∈ V, ∑ B ∈ V, if π A ≠ A ∧ B = π A then L A B else 0 := by
+      simp only [P, M, sum_filter]
+      exact sum_congr rfl fun A hA => by by_cases hne : π A ≠ A <;> simp [hne, V, hm.1 A hA]
+    have hp2 : P = ∑ A ∈ V, ∑ B ∈ V, if π B ≠ B ∧ A = π B then L A B else 0 := by
+      rw [hp1, sum_comm]
+      exact sum_congr rfl fun A _ => sum_congr rfl fun B _ => by rw [hL B A]
+    rw [hcut_eq, hcut_pi, two_mul]
+    nth_rw 1 [hp1]
+    rw [hp2]
+    simp only [← sum_add_distrib]
+    refine sum_le_sum fun A hA => sum_le_sum fun B hB => ?_
+    have hAA := hm.2.1 A hA
+    have hBB := hm.2.1 B hB
+    split_ifs <;> grind
+  have hM : g * DM ≤ 12 * (g * P) := by
+    rw [← mul_assoc, mul_sum, mul_sum]
+    refine sum_le_sum fun A hA => ?_
+    obtain ⟨hAV, hne⟩ := mem_filter.1 hA
+    have hle : g * ∑ B ∈ V, (if B ≠ A then L A B else 0) ≤ m A := by
+      simp only [m, classMass_eq h g c hAV, V, L, ite_not]
+      exact Nat.le_add_left _ _
+    exact hle.trans (hm.2.2.1 A hAV hne)
+  have hdecomp : cut G n c ≤ CRR + 2 * DM := by
+    have hRM : (∑ A ∈ R, ∑ B ∈ M, if B ≠ A then L A B else 0) ≤ DM := by
+      rw [sum_comm]
+      refine sum_le_sum fun B _ => (sum_le_sum_of_subset (filter_subset _ _)).trans_eq ?_
+      exact sum_congr rfl fun A _ => by rw [hL A B]; split_ifs <;> simp_all
+    have hsplit : cut G n c = CRR + (∑ A ∈ R, ∑ B ∈ M, if B ≠ A then L A B else 0) + DM := by
+      rw [hcut_eq, ← sum_filter_add_sum_filter_not V (fun A => π A = A)]
+      congr 1
+      simp_rw [← sum_filter_add_sum_filter_not V (fun B => π B = B), sum_add_distrib]
+      rfl
+    omega
+  have hrange : ∀ k ≤ Q, (∑ i ∈ range Q, if i < k then 1 else 0) = k := fun k hk => by
+    rw [← card_filter, show (range Q).filter (· < k) = range k by
+      ext i; simp only [mem_filter, mem_range]; omega, card_range]
+  have hpair : ∀ A ∈ R, ∀ B ∈ R, A ≠ B → 12 * g * L A B ≤ min (m A) (m B) := by
+    have hdir : ∀ A ∈ R, ∀ B ∈ R, A ≠ B → rk G n g N c A ≤ rk G n g N c B →
+        12 * g * L A B ≤ min (m A) (m B) := by
+      intro A hA B hB hne hle
+      obtain ⟨hAV, hπA⟩ := mem_filter.1 hA
+      obtain ⟨hBV, hπB⟩ := mem_filter.1 hB
+      have h1 : 12 * g * L A B < m A := not_le.1 fun hmle => hne <| by
+        have := congrArg (· % N) (le_antisymm hle (hπA ▸ hm.2.2.2.2 A hAV B hBV hπB hmle))
+        rwa [rk_mod (hN A hAV), rk_mod (hN B hBV)] at this
+      have h2 : m A ≤ m B := Nat.le_of_lt_succ <| Nat.lt_of_mul_lt_mul_right <|
+        show m A * N < (m B + 1) * N by
+          have := hN B hBV
+          simp only [rk, m, add_mul, one_mul] at hle ⊢
+          omega
+      exact le_min h1.le (h1.le.trans h2)
+    intro A hA B hB hne
+    rcases le_total (rk G n g N c A) (rk G n g N c B) with hle | hle
+    · exact hdir A hA B hB hne hle
+    · rw [min_comm, hL A B]
+      exact hdir B hB A hA hne.symm hle
+  have hRR : 12 * (g * CRR) ≤ 6 * (∑ A ∈ R, m A + γ * Q) := by
+    calc 12 * (g * CRR)
+        = ∑ A ∈ R, ∑ B ∈ R, if B ≠ A then 12 * g * L A B else 0 := by
+          simp only [CRR, ← mul_assoc, mul_sum, mul_ite, mul_zero]
+      _ ≤ ∑ A ∈ R, ∑ B ∈ R, min (m A) (m B) * e A B := by
+          refine sum_le_sum fun A hA => sum_le_sum fun B hB => ?_
+          by_cases hBA : B = A
+          · simp [hBA]
+          · by_cases hpos : 0 < L A B
+            · simpa [e, hBA, Ne.symm hBA, hpos] using hpair A hA B hB (Ne.symm hBA)
+            · simp [hBA, show L A B = 0 by omega]
+      _ = ∑ A ∈ R, ∑ k ∈ range Q, ∑ B ∈ R, if k < m A ∧ k < m B then e A B else 0 := by
+          refine sum_congr rfl fun A _ => ?_
+          rw [sum_comm]
+          refine sum_congr rfl fun B _ => ?_
+          rw [← hrange (min (m A) (m B)) (le_trans (min_le_left _ _) (hQ A)), sum_mul]
+          exact sum_congr rfl fun k _ => by simp [lt_min_iff, ite_mul]
+      _ = ∑ k ∈ range Q, ∑ A ∈ R.filter (k < m ·), ∑ B ∈ R.filter (k < m ·), e A B := by
+          rw [sum_comm]
+          refine sum_congr rfl fun k _ => ?_
+          simp only [sum_filter]
+          exact sum_congr rfl fun A _ => by by_cases hk : k < m A <;> simp [hk, ite_and]
+      _ ≤ ∑ k ∈ range Q, 6 * ((R.filter (k < m ·)).card + γ) := sum_le_sum fun k _ => hs _
+      _ = 6 * ((∑ k ∈ range Q, (R.filter (k < m ·)).card) + γ * Q) := by
+          rw [← mul_sum, sum_add_distrib, sum_const, card_range, smul_eq_mul, mul_comm Q γ]
+      _ = 6 * (∑ A ∈ R, m A + γ * Q) := by
+          congr 2
+          simp_rw [card_filter]
+          rw [sum_comm]
+          exact sum_congr rfl fun A _ => hrange _ (hQ A)
+  have hdrop' : g * cut G n (π ∘ c) + 2 * (g * P) ≤ g * cut G n c := by
+    simpa [mul_add, mul_left_comm] using Nat.mul_le_mul_left g hdrop
+  have hdecomp' : g * cut G n c ≤ g * CRR + 2 * (g * DM) := by
+    simpa [mul_add, mul_left_comm] using Nat.mul_le_mul_left g hdecomp
+  omega
 
 theorem solves_unique (h : Symm3 G n) {p : Par} {r r' : ℕ → ℕ → ℕ}
     (hr : Solves G n p r) (hr' : Solves G n p r') :
