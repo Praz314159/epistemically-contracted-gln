@@ -340,7 +340,12 @@ theorem lipschitz_rk : LipschitzWith 1 (rk : α → ℝ) := .mk_one abs_rk_sub_l
 @[fun_prop] theorem continuous_rk : Continuous (rk : α → ℝ) := lipschitz_rk.continuous
 
 private theorem continuous_two {f : α → α → α} (h : ∀ a b c d, dist (f a b) (f c d) ≤ dist a c + dist b d) :
-    Continuous fun p : α × α => f p.1 p.2 := by sorry
+    Continuous fun p : α × α => f p.1 p.2 := by
+  refine (LipschitzWith.of_dist_le_mul (K := 2) fun p q => ?_).continuous
+  calc dist (f p.1 p.2) (f q.1 q.2)
+      ≤ dist p.1 q.1 + dist p.2 q.2 := h p.1 p.2 q.1 q.2
+    _ ≤ dist p q + dist p q := add_le_add (le_max_left _ _) (le_max_right _ _)
+    _ = 2 * dist p q := by ring
 
 instance (priority := 50) instTopologicalLattice_gaussianModel : TopologicalLattice α where
   continuous_inf := continuous_two dist_inf_inf
