@@ -667,7 +667,71 @@ lemma another_port (h : OnSurface ports G ls γ) {φ : Port (L ⊕ E) → ZMod 2
     (h1 : φ d ≠ φ (mate d)) (h2 : cl (mate d) ≠ cl d) :
     ∃ d' ∈ allPorts (G.val.map ports), d' ≠ d ∧ cl d' = cl d ∧ φ d' ≠ φ (mate d') ∧
       ¬ (mate d' ∈ allPorts (G.val.map ports) ∧ cl (mate d') = cl d') := by
-  sorry
+  have h11 : ∀ x : ZMod 2, x + x = 0 := fun x => by fin_cases x <;> rfl
+  have hadd_zero : ∀ x y : ZMod 2, x + y = 0 ↔ x = y := fun x y =>
+    ⟨fun h => by rw [← add_zero x, ← h11 y, ← add_assoc, h, zero_add], fun h => h ▸ h11 x⟩
+  have hturns : ∀ a b l, Turns φ a l b → (l.map fun x => φ x + φ (mate x)).sum = a + b := by
+    intro a b l
+    induction l generalizing a with
+    | nil => rintro rfl; exact (h11 a).symm
+    | cons x l ih =>
+      rintro ⟨rfl, hl⟩
+      simp only [List.map_cons, List.sum_cons, ih _ hl]
+      rw [add_assoc, ← add_assoc (φ (mate x)), h11, zero_add]
+  let f : Port (L ⊕ E) → ZMod 2 := fun x => φ x + φ (mate x)
+  let P : Finset (Port (L ⊕ E)) := ⟨allPorts (G.val.map ports), h.2.2.1⟩
+  let PA : Finset (Port (L ⊕ E)) := P.filter fun x => cl x = cl d
+  have hPA : ∑ x ∈ PA, f x = 0 := by
+    rw [sum_filter]
+    have hsum : ∑ x ∈ P, (if cl x = cl d then f x else 0) =
+        ∑ v ∈ G, ((ports v).map fun x => if cl x = cl d then f x else 0).sum := by
+      show ((allPorts (G.val.map ports)).map _).sum = (G.val.map _).sum
+      simp [allPorts, Multiset.map_bind, Multiset.sum_bind, Multiset.map_map]
+    rw [hsum]
+    refine sum_eq_zero fun v hv => ?_
+    by_cases hcv : c v = cl d
+    · obtain ⟨a, ha⟩ := hφ v hv
+      have hmap : ((ports v).map fun x => if cl x = cl d then f x else 0) = (ports v).map f :=
+        List.map_congr_left fun x hx => by simp [hcl v hv x hx, hcv]
+      rw [hmap, hturns a a _ ha, h11]
+    · exact List.sum_eq_zero fun y hy => by
+        obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
+        simp [hcl v hv x hx, hcv]
+  let I : Finset (Port (L ⊕ E)) := PA.filter fun x => mate x ∈ PA
+  let Out : Finset (Port (L ⊕ E)) := PA.filter fun x => mate x ∉ PA
+  have hI : ∑ x ∈ I, f x = 0 := by
+    rw [← sum_filter_add_sum_filter_not I (fun x => x.2 = true)]
+    have heq : ∑ x ∈ I.filter (fun x => x.2 = true), f x =
+        ∑ x ∈ I.filter (fun x => ¬ x.2 = true), f x :=
+      sum_bij (fun x _ => mate x)
+        (fun x hx => by
+          simp only [mem_filter, I] at hx ⊢
+          exact ⟨⟨hx.1.2, by simpa using hx.1.1⟩, by simp [hx.2]⟩)
+        (fun _ _ _ _ heq => mate_injective heq)
+        (fun x hx => ⟨mate x, by
+          simp only [mem_filter, I] at hx ⊢
+          exact ⟨⟨hx.1.2, by simpa using hx.1.1⟩, by cases h2 : x.2 <;> simp_all⟩,
+          mate_mate x⟩)
+        (fun x _ => by simp [f, add_comm])
+    rw [heq]
+    exact h11 _
+  have hOut : ∑ x ∈ Out, f x = 0 := by
+    have hsplit : ∑ x ∈ I, f x + ∑ x ∈ Out, f x = ∑ x ∈ PA, f x :=
+      sum_filter_add_sum_filter_not PA (fun x => mate x ∈ PA) f
+    rw [hI, zero_add, hPA] at hsplit
+    exact hsplit
+  have hdOut : d ∈ Out := by
+    simp [Out, PA, P, hd, h2]
+  have hne : ∑ x ∈ Out.erase d, f x ≠ 0 := by
+    intro h0
+    have hsum := add_sum_erase Out f hdOut
+    rw [h0, add_zero, hOut] at hsum
+    exact h1 ((hadd_zero _ _).1 hsum)
+  obtain ⟨d', hd', hfd'⟩ := exists_ne_zero_of_sum_ne_zero hne
+  simp only [mem_erase, Out, PA, P, mem_filter] at hd'
+  refine ⟨d', hd'.2.1.1, hd'.1, hd'.2.1.2, fun heq => hfd' ((hadd_zero _ _).2 heq), ?_⟩
+  rintro ⟨hm, hcl'⟩
+  exact hd'.2.2 ⟨hm, hcl'.trans hd'.2.1.2⟩
 
 lemma exists_pair_chain (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} (hw : Wire ports G n)
     {c : ℕ → ℕ} (hc : Conn G n c) {cl : Port (L ⊕ E) → ℕ}
