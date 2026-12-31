@@ -65,20 +65,25 @@ theorem exc_le_lenMod_and_lenMod_le (f : σ.Dom F) (r : C.Regular A J) {k : ℕ}
   have t := ((continuous_excess₃ (continuous_const (y := σ.Γw k w F)) continuous_id).tendsto _).comp (tendsto_pow d h k ι)
   simp only [Function.comp_def, id, e] at t
   have u x : Tendsto (fun n => H0 (F ⊓ (I n).pow ι) F x - H1 (F ⊓ (I n).pow ι) F x) atTop (𝓝 (lenMod J F)) := by
-    simpa [H0_sub_H1, rk_inf_pow (s _).symm.indep] using
+    dsimp only [H0, H1]
+    simp only [lattice.h0_sub_h1, neg_sub_neg]
+    simpa [rk_inf_pow (s _).symm.indep] using
       ((tendsto_height_inf h s).sub_const (height F)).add (((h.rk.const_mul (rk (sat F))).const_sub (rk (sat F))).const_mul x)
   constructor
   · refine ge_of_tendsto (by simpa using (tendsto_H1 (bot_le (a := F))).const_add (lenMod J F)) ((eventually_ge_atTop w).mono fun x l => ?_)
     refine le_of_tendsto_of_tendsto' t ((u x).add_const _) fun n => ?_
     have i : F ⊓ (I n).pow ι ≤ F := inf_le_left
-    linarith [H0_subadd bot_le i w, H0_mono i l, H1_quot_le bot_le i x]
+    linarith [lattice.h0_subadd (.of_true bot_le) (.of_true i) w, lattice.h0_mono (.of_true i) l,
+      lattice.h1_quot_le (.of_true bot_le) (.of_true i) x]
   have t' := t.add ((h.H1.const_mul (rk (sat F))).add (h.rk.mul_const (H1 ⊥ F (w - ∫ v, J v))))
   rw [mul_zero, zero_add, one_mul] at t'
   refine le_of_tendsto_of_tendsto' (u w) t' fun n => ?_
   have a := H1_product_le (I n) F (∫ v, J v) (w - ∫ v, J v)
   rw [add_sub_cancel, ← H1_smul] at a
-  rw [H0_sub_H1, H0_bot, H0_bot]
-  linarith [H1_le_of_sat_le bot_le (le_inf (smul_le_self (I n) F) (smul_le_pow ..)) (by simp [sat_smul (s n)]) w, H1_nonneg (bot_le (a := F)) w]
+  have h01 := lattice.h0_sub_h1 (F ⊓ (I n).pow ι) F w
+  rw [H0_bot, H0_bot]
+  linarith [H1_le_of_sat_le bot_le (le_inf (smul_le_self (I n) F) (smul_le_pow ..)) (by simp [sat_smul (s n)]) w,
+    lattice.h1_nonneg (.of_true (bot_le (a := F))) w]
 
 theorem excess_le_lenMod (f : σ.Dom F) (r : C.Regular A J) (k) : exc (σ.Γ k F) ((σ.van k J).left ι) ≤ lenMod J F := by
   simpa using (exc_le_lenMod_and_lenMod_le σ f r k.cast_nonneg le_rfl).1
@@ -101,7 +106,8 @@ theorem layer {B X : L.Sub ι} (f : σ.Dom (sheaf B)) (c : C X) (o : On σ.sites
   have i := r.choose_spec.2.integrable
   have x := σ.dom_const c o
   have e := lenMod_le σ x r k
-  rw [(above_of_height (height_neutral (C.neutral c)) ⊥).H1_eq bot_le (by linarith)] at e
+  have h0 : H1 ⊥ (sheaf X) (k - ∫ v, J v) = 0 := (above_of_height (height_neutral (C.neutral c)) ⊥).h1_eq (.of_true bot_le) (by linarith)
+  rw [h0] at e
   have t := ((continuous_excess₃ (continuous_const (y := σ.Γ k (sheaf B)) |>.inf continuous_id)
     (continuous_const (y := (σ.van k J).left ι ⊔ X.right (Fin k)))).tendsto _).comp (tendsto_pow d h k ι)
   have u := ((h.lenMod.const_mul (Nat.card ι : ℝ)).add_const (lenMod (J - J') (sheaf B ⊔ sheaf X))).sub

@@ -5,7 +5,7 @@ import GaussianModel.Foundations.Classes.DirectSums
 
 noncomputable section
 namespace GaussianFoundations.Sheaf
-open Lin.Sub MeasureTheory
+open Lin.Sub
 variable {L : Lin} [World L] {ι κ : Type} {β : Type*} [Finite ι] [Finite κ] {a b : ℝ}
 
 @[reducible] private def both (p : Pres L ι) (q : Pres L κ) : Pres L (ι × κ) :=
@@ -63,11 +63,11 @@ theorem saturated_quotProduct : F ⊠ G ⊓ sheaf (sat (F' ⊠ G ⊔ F ⊠ G')) 
 
 theorem height_quotProduct : height (F' ⊠ G ⊔ F ⊠ G') - height (F ⊠ G) =
     (rk (sat G) - rk (sat G')) * (height F' - height F) + (rk (sat F) - rk (sat F')) * (height G' - height G) := by
-  have e := height_product_sup ⟨S, hF, hG⟩ ⟨S, hF', hG⟩ ⟨S, hF, lies_sheaf (Lies.on_sat hG')⟩ ⟨S, hF', lies_sheaf (Lies.on_sat hG')⟩ (le_of_saturated s)
+  have e := height_product_sup ⟨S, hF, hG⟩ ⟨S, hF', hG⟩ ⟨S, hF, lies_sheaf (Lies.on_sat hG')⟩ ⟨S, hF', lies_sheaf (Lies.on_sat hG')⟩ (s.ge.trans inf_le_left)
   rw [t] at e
   rw [e, height_product ⟨S, hF, hG⟩, height_product ⟨S, hF', hG⟩, height_product ⟨S, hF, hG'⟩, height_product ⟨S, hF', hG'⟩]; ring
 
-private theorem adds : Law (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) = Law F' F ∗ Law G' G ∧ ∀ v w, H0 (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (v + w) ≤
+theorem H0_quotProduct_le (v w : ℝ) : H0 (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (v + w) ≤
     (rk (sat G) - rk (sat G')) * H0 F' F v + (rk (sat F) - rk (sat F')) * H0 G' G w := by
   obtain ⟨p, q, rfl, rfl, i, i₀, i₁, i₂⟩ : ∃ (p : Pres L ι) (q : Pres L κ), p.val = F ∧ q.val = G ∧
       Indep ((p.lift F').prod p.X) ((q.lift G').prod q.X) ∧ Indep p.X q.X ∧ Indep (p.lift F') q.X ∧ Indep p.X (q.lift G') := by
@@ -92,18 +92,12 @@ private theorem adds : Law (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) = Law F' F ∗ Law 
       rw [p.push_lift, s, (both p q).sat_push (Bdl.tens (p.bundle_lift F') q.bdl)] at e₁
       rw [q.push_lift, t, (both p q).sat_push (Bdl.tens p.bdl (q.bundle_lift G'))] at e₂
       rw [Lin.Sub.map_sup, Hom.map_sup]; exact sup_le_sup e₁.ge e₂.ge
-    · have r := rk_quotProduct hF' hF hG' hG (le_of_saturated s) (le_of_saturated t)
+    · have r := rk_quotProduct hF' hF hG' hG (s.ge.trans inf_le_left) (t.ge.trans inf_le_left)
       rw [rp, rq, ← A.rk_eq, k.rank_eq] at r; linarith
   rw [← z] at k
-  refine ⟨?_, fun v w => ?_⟩
-  · simp only [Law, k.law_eq, (p.alike s).law_eq, (q.alike t).law_eq, ENNReal.ofReal_one, one_smul]; exact A.law_eq
-  · have := A.h0_le_add (-v) (v + w)
-    simp only [H0_eq, k.h0_eq, (p.alike s).h0_eq, (q.alike t).h0_eq, rp, rq, neg_neg, neg_add_cancel_left] at this ⊢; linarith
-
-theorem Law_quotProduct : Law (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) = Law F' F ∗ Law G' G := (adds hF' hF hG' hG s t).1
-
-theorem H0_quotProduct_le (v w : ℝ) : H0 (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (v + w) ≤
-    (rk (sat G) - rk (sat G')) * H0 F' F v + (rk (sat F) - rk (sat F')) * H0 G' G w := (adds hF' hF hG' hG s t).2 v w
+  have := A.h0_le_add (-v) (v + w)
+  simp only [k.h0_eq, (p.alike s).h0_eq, (q.alike t).h0_eq, rp, rq, neg_neg, neg_add_cancel_left] at this ⊢
+  linarith
 
 omit s t
 
@@ -115,49 +109,68 @@ theorem H1_quotProduct_le (l : F' ≤ F) (l' : G' ≤ G) (v w : ℝ) : H1 (F' �
     exact ⟨_, Class.inf _ h (lies_sheaf (Lies.on_sat h')), le_inf l (le_sheaf_sat _), e, by rw [e]⟩
   obtain ⟨K, hK, m, e, s⟩ := closure hF' hF l
   obtain ⟨M, hM, m', e', t⟩ := closure hG' hG l'
-  have u := le_of_saturated s; have u' := le_of_saturated t
+  have u := s.ge.trans inf_le_left; have u' := t.ge.trans inf_le_left
   rw [← H1_quot_torsion m u e.le, ← H1_quot_torsion m' u' e'.le, ← e, ← e',
     ← H1_quot_torsion (sup_le_sup (product_mono_left ⟨S, hK, hG⟩ m) (product_mono_right ⟨S, hF, hM⟩ m')) (quotProduct_le hF hG u u')
       (by rw [sat_quotProduct hK hF hM hG, sat_quotProduct hF' hF hG' hG, e, e'])]
-  simp only [H1, rk_quotProduct hK hF hM hG u u', height_quotProduct hK hF hM hG s t]
-  linarith [H0_quotProduct_le hK hF hM hG s t v w]
+  dsimp only [H1, HarderNarasimhanLattice.h1]
+  have h0 := H0_quotProduct_le hK hF hM hG s t v w
+  dsimp only [H0] at h0
+  rw [neg_sub_neg, neg_sub_neg, neg_sub_neg, rk_quotProduct hK hF hM hG u u', height_quotProduct hK hF hM hG s t]
+  linarith
 
-theorem Below.quotProduct (l : F' ≤ F) (l' : G' ≤ G) (H : Below F' F a) (H' : Below G' G b) : Below (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (a + b) := by
-  rw [below_iff (quotProduct_le hF hG l l'), neg_add]
-  simpa [H.H0_eq l, H'.H0_eq l'] using H0_quotProduct_le hF' hF hG' hG (H.saturated l) (H'.saturated l') (-a) (-b)
-
-theorem Above.quotProduct (l : F' ≤ F) (l' : G' ≤ G) (H : Above F' F a) (H' : Above G' G b) : Above (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (a + b) := by
-  rw [above_iff (quotProduct_le hF hG l l'), neg_add]
-  simpa [H.H1_eq l, H'.H1_eq l'] using H1_quotProduct_le hF' hF hG' hG l l' (-a) (-b)
+theorem Below.quotProduct (l : F' ≤ F) (l' : G' ≤ G) (H : Below F' F a) (H' : Below G' G b) : Below (F' ⊠ G ⊔ F ⊠ G') (F ⊠ G) (a + b) :=
+  (lattice.le_iff (.of_true (quotProduct_le hF hG l l'))).2 <| by
+    rw [neg_add]
+    have h0 := H0_quotProduct_le hF' hF hG' hG (H.saturated l) (H'.saturated l') (-a) (-b)
+    have h1 : H0 F' F (-a) = 0 := H.h0_eq (.of_true l) (by linarith)
+    have h2 : H0 G' G (-b) = 0 := H'.h0_eq (.of_true l') (by linarith)
+    rw [h1, h2, mul_zero, mul_zero, add_zero] at h0
+    exact h0
 
 end
-
-theorem Law_product : Apart F G → Law ⊥ (F ⊠ G) = Law ⊥ F ∗ Law ⊥ G := fun ⟨_, h, h'⟩ => by
-  simpa using Law_quotProduct (Class.bot _) h (Class.bot _) h' (by simp) (by simp)
 
 theorem H0_product_le (F : L.Sheaf ι) (G : L.Sheaf κ) (v w : ℝ) : H0 ⊥ (F ⊠ G) (v + w) ≤ rk (sat G) * H0 ⊥ F v + rk (sat F) * H0 ⊥ G w := by
   by_cases h : Apart F G
   · obtain ⟨S, h, h'⟩ := h; simpa [rk_bot] using H0_quotProduct_le (Class.bot _) h (Class.bot _) h' (by simp) (by simp) v w
-  · rw [product_of_not_apart h, H0_self]; apply add_nonneg <;> exact mul_nonneg (rk_nonneg _) (H0_nonneg bot_le _)
+  · rw [product_of_not_apart h]
+    exact (lattice.h0_self trivial (v + w)).trans_le
+      (add_nonneg (mul_nonneg (rk_nonneg _) (lattice.h0_nonneg (.of_true bot_le) _))
+        (mul_nonneg (rk_nonneg _) (lattice.h0_nonneg (.of_true bot_le) _)))
 
 theorem H1_product_le (F : L.Sheaf ι) (G : L.Sheaf κ) (v w : ℝ) : H1 ⊥ (F ⊠ G) (v + w) ≤ rk (sat G) * H1 ⊥ F v + rk (sat F) * H1 ⊥ G w := by
   by_cases h : Apart F G
   · obtain ⟨S, h, h'⟩ := h; simpa [rk_bot] using H1_quotProduct_le (Class.bot _) h (Class.bot _) h' bot_le bot_le v w
-  · rw [product_of_not_apart h, H1_self]; apply add_nonneg <;> exact mul_nonneg (rk_nonneg _) (H1_nonneg bot_le _)
+  · rw [product_of_not_apart h]
+    exact (lattice.h1_self trivial (v + w)).trans_le
+      (add_nonneg (mul_nonneg (rk_nonneg _) (lattice.h1_nonneg (.of_true bot_le) _))
+        (mul_nonneg (rk_nonneg _) (lattice.h1_nonneg (.of_true bot_le) _)))
 
 theorem le_H0_product (h : Apart F G) (m : height G ≤ -a * rk (sat G)) (w : ℝ) : rk (sat G) * H0 ⊥ F (w + a) ≤ H0 ⊥ (F ⊠ G) w := by
   have k : Apart (Step ⊥ F (-(w + a))) G := h.imp fun _ h => ⟨Lies.Step (Class.bot _) h.1 _, h.2⟩
-  refine le_trans ?_ (le_H0 bot_le (product_mono_left h (Step_le bot_le (-(w + a)))) w)
-  have e := H0_Step (bot_le (a := F)) (-(w + a))
+  refine le_trans ?_ (lattice.le_h0 (.of_true bot_le) trivial bot_le (product_mono_left h (lattice.step_le (.of_true bot_le) (-(w + a)))) w)
+  have e := lattice.h0_step (.of_true (bot_le (a := F))) (-(w + a))
   rw [neg_neg] at e
   simp only [e, height_product k, rk_product k, height_bot, Lax.map_bot, rk_bot]
   linarith [mul_le_mul_of_nonneg_left m (rk_nonneg (sat (Step ⊥ F (-(w + a)))))]
 
-theorem Below.product (H : Below ⊥ F a) (H' : Below ⊥ G b) : Below ⊥ (F ⊠ G) (a + b) := by
-  rw [below_iff bot_le, neg_add]; simpa [H.H0_eq bot_le, H'.H0_eq bot_le] using H0_product_le F G (-a) (-b)
+theorem Below.product (H : Below ⊥ F a) (H' : Below ⊥ G b) : Below ⊥ (F ⊠ G) (a + b) :=
+  (lattice.le_iff (.of_true bot_le)).2 <| by
+    rw [neg_add]
+    have h0 := H0_product_le F G (-a) (-b)
+    have h1 : H0 ⊥ F (-a) = 0 := H.h0_eq (.of_true bot_le) (by linarith)
+    have h2 : H0 ⊥ G (-b) = 0 := H'.h0_eq (.of_true bot_le) (by linarith)
+    rw [h1, h2, mul_zero, mul_zero, add_zero] at h0
+    exact h0
 
-theorem Above.product (H : Above ⊥ F a) (H' : Above ⊥ G b) : Above ⊥ (F ⊠ G) (a + b) := by
-  rw [above_iff bot_le, neg_add]; simpa [H.H1_eq bot_le, H'.H1_eq bot_le] using H1_product_le F G (-a) (-b)
+theorem Above.product (H : Above ⊥ F a) (H' : Above ⊥ G b) : Above ⊥ (F ⊠ G) (a + b) :=
+  (lattice.ge_iff (.of_true bot_le)).2 <| by
+    rw [neg_add]
+    have h0 := H1_product_le F G (-a) (-b)
+    have h1 : H1 ⊥ F (-a) = 0 := H.h1_eq (.of_true bot_le) (by linarith)
+    have h2 : H1 ⊥ G (-b) = 0 := H'.h1_eq (.of_true bot_le) (by linarith)
+    rw [h1, h2, mul_zero, mul_zero, add_zero] at h0
+    exact h0
 
 theorem H0_smul (I : L.Sheaf Unit) (F : L.Sheaf ι) (w : ℝ) : H0 ⊥ (I • F) w = H0 ⊥ (I ⊠ F) w := by
   rw [← H0_reindex (.punitProd ι) (bot_le (a := I ⊠ F)), reindex_eq_map _ ⊥, Lin.Sub.map_bot, smul_def]
@@ -165,17 +178,11 @@ theorem H0_smul (I : L.Sheaf Unit) (F : L.Sheaf ι) (w : ℝ) : H0 ⊥ (I • F)
 theorem H1_smul (I : L.Sheaf Unit) (F : L.Sheaf ι) (w : ℝ) : H1 ⊥ (I • F) w = H1 ⊥ (I ⊠ F) w := by
   rw [← H1_reindex (.punitProd ι) (bot_le (a := I ⊠ F)), reindex_eq_map _ ⊥, Lin.Sub.map_bot, smul_def]
 
-theorem H0_quotSmul (h : Apart I F) (l : I' ≤ I) (l' : F' ≤ F) (w : ℝ) : H0 (I' • F ⊔ I • F') (I • F) w = H0 (I' ⊠ F ⊔ I ⊠ F') (I ⊠ F) w := by
-  simp only [← H0_reindex (.punitProd ι) (sup_le (product_mono_left h l) (product_mono_right h l')), smul_def, reindex_eq_map, Lin.Sub.map_sup]
+theorem Below.smul (H : Below ⊥ I a) (H' : Below ⊥ F b) : Below ⊥ (I • F) (a + b) :=
+  (lattice.le_iff (.of_true bot_le)).2 <| (H0_smul I F (-(a + b))).trans_le ((lattice.le_iff (.of_true bot_le)).1 (H.product H'))
 
-theorem H1_quotSmul (h : Apart I F) (l : I' ≤ I) (l' : F' ≤ F) (w : ℝ) : H1 (I' • F ⊔ I • F') (I • F) w = H1 (I' ⊠ F ⊔ I ⊠ F') (I ⊠ F) w := by
-  simp only [← H1_reindex (.punitProd ι) (sup_le (product_mono_left h l) (product_mono_right h l')), smul_def, reindex_eq_map, Lin.Sub.map_sup]
-
-theorem Below.smul (H : Below ⊥ I a) (H' : Below ⊥ F b) : Below ⊥ (I • F) (a + b) := by
-  rw [below_iff bot_le, H0_smul, ← below_iff bot_le]; exact H.product H'
-
-theorem Above.smul (H : Above ⊥ I a) (H' : Above ⊥ F b) : Above ⊥ (I • F) (a + b) := by
-  rw [above_iff bot_le, H1_smul, ← above_iff bot_le]; exact H.product H'
+theorem Above.smul (H : Above ⊥ I a) (H' : Above ⊥ F b) : Above ⊥ (I • F) (a + b) :=
+  (lattice.ge_iff (.of_true bot_le)).2 <| (H1_smul I F (-(a + b))).trans_le ((lattice.ge_iff (.of_true bot_le)).1 (H.product H'))
 
 theorem Below.finsetProd {s : Finset β} {I : β → L.Sheaf Unit} {a : β → ℝ} (H : ∀ k ∈ s, Below ⊥ (I k) (a k)) :
     Below ⊥ (∏ k ∈ s, I k) (∑ k ∈ s, a k) := by
@@ -186,23 +193,26 @@ theorem Below.finsetProd {s : Finset β} {I : β → L.Sheaf Unit} {a : β → �
 theorem Above.finsetProd {s : Finset β} {I : β → L.Sheaf Unit} {a : β → ℝ} (H : ∀ k ∈ s, Above ⊥ (I k) (a k)) :
     Above ⊥ (∏ k ∈ s, I k) (∑ k ∈ s, a k) := by
   induction s using Finset.cons_induction with
-  | empty => exact above_top _
+  | empty => exact above_of_height height_top _
   | cons k s _ ih => rw [Finset.forall_mem_cons] at H; rw [Finset.prod_cons, Finset.sum_cons]; exact H.1.smul (ih H.2)
 
 variable {V : L.Div} (hV : 0 ≤ V)
 include hV
 
-theorem below_ideal : Below ⊥ (ideal V) (-ddeg V) := fun G _ l => by
+theorem below_ideal : Below ⊥ (ideal V) (-ddeg V) := fun G _ _ l => by
   have := height_anti (le_inf (le_sheaf_sat G) (fun x h => mem_pow.2 fun _ => l h : G ≤ (ideal V).pow Unit)) (by simp)
   rw [height_inf_ideal hV (isBundle_sat G)] at this
   simp only [height_bot, Lax.map_bot, rk_bot]; linarith [ht_nonneg (isBundle_sat G)]
 
 theorem H0_ideal_smul (F : L.Sheaf ι) (w : ℝ) : H0 ⊥ (ideal V • F) w = H0 ⊥ F (w - ddeg V) := by
   rw [smul_eq_reindex, ← Lin.Sub.map_bot (.pull (Equiv.prodPUnit ι).symm), ← reindex_eq_map, H0_reindex _ bot_le]
-  exact le_antisymm (by simpa [(below_ideal hV).H0_eq bot_le] using H0_product_le F (ideal V) (w - ddeg V) (ddeg V))
+  exact le_antisymm (by simpa [(below_ideal hV).h0_eq (.of_true bot_le)] using H0_product_le F (ideal V) (w - ddeg V) (ddeg V))
     (by simpa [sub_eq_add_neg] using le_H0_product (F := F) (a := -ddeg V) (.ideal_right (V := V)) (by simp [height_ideal hV]) w)
 
 theorem H1_ideal_smul (F : L.Sheaf ι) (w : ℝ) : H1 ⊥ (ideal V • F) w = H1 ⊥ F (w - ddeg V) := by
-  simp only [H1, H0_ideal_smul hV, height_ideal_smul hV, sat_ideal_smul, Lax.map_bot, rk_bot]; ring
+  dsimp only [H1, HarderNarasimhanLattice.h1]
+  have e := H0_ideal_smul hV F w
+  dsimp only [H0] at e
+  rw [e, height_ideal_smul hV, sat_ideal_smul, height_bot, Lax.map_bot, rk_bot]; ring
 
 end GaussianFoundations.Sheaf

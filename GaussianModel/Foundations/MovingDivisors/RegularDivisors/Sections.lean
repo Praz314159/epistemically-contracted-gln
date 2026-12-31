@@ -8,8 +8,8 @@ variable {L : Lin} [World L] [Sheaves L] [Places L] {α : Type} {I I' : ℕ → 
 
 protected theorem Sheaf.TendsTo.H0 (h : TendsTo I J) (w) : Tendsto (fun n => H0 ⊥ (I n) w) atTop (𝓝 (max (w - ∫ v, J v) 0)) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using ((h.rk.const_mul w).sub h.height).max (tendsto_const_nhds (x := 0)))
-    (by simpa using h.lenMod.const_add (max (w - ∫ v, J v) 0)) (fun n => ?_) fun n => H0_le bot_le fun G _ l => ?_
-  · exact max_le (by linarith [H0_bot (I n) w, H1_nonneg (bot_le (a := I n)) w]) (H0_nonneg bot_le w)
+    (by simpa using h.lenMod.const_add (max (w - ∫ v, J v) 0)) (fun n => ?_) fun n => lattice.h0_le (.of_true bot_le) fun G _ _ l => ?_
+  · exact max_le (by linarith [H0_bot (I n) w, lattice.h1_nonneg (.of_true (bot_le (a := I n))) w]) (lattice.h0_nonneg (.of_true bot_le) w)
   simp only [height_bot, Lax.map_bot, rk_bot]
   nlinarith [add_le_height h.1 G, hiddenDegree_nonneg G, lenMod_mono h.1 l, rk_le_one (sat G), rk_nonneg (sat G), le_max_left (w - ∫ v, J v) 0,
     le_max_right (w - ∫ v, J v) 0]
