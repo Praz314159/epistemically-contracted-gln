@@ -392,7 +392,39 @@ theorem rk_map_eq {f : Mat ι κ} {X : L.Sub ι} (h : ∀ x ∈ X, f.app x = 0 �
   have : X ⊓ ker f = ⊥ := le_bot_iff.1 fun x hx => h x hx.1 hx.2
   simpa [this] using rk_exact f X
 
-@[simp] theorem rk_prod (X : L.Sub ι) (Y : L.Sub κ) : rk (X.prod Y) = rk X + rk Y := by sorry
+@[simp] theorem rk_prod (X : L.Sub ι) (Y : L.Sub κ) : rk (X.prod Y) = rk X + rk Y := by
+  have hker : (X.prod Y) ⊓ ker Mat.snd = X.map Mat.inl := by
+    ext z
+    simp only [mem_inf, mem_prod, mem_comap, mem_bot, mem_map]
+    constructor
+    · rintro ⟨⟨hx, _⟩, hsnd⟩
+      refine ⟨fun i => z (.inl i), hx, ?_⟩
+      ext (i | k)
+      · simp
+      · simpa using (congrFun hsnd k).symm
+    · rintro ⟨x, hx, rfl⟩
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · simpa using hx
+      · simpa using zero_mem Y
+      · ext k
+        simp
+  have hmap : (X.prod Y).map Mat.snd = Y := by
+    ext y
+    simp only [mem_map, mem_prod]
+    constructor
+    · rintro ⟨z, ⟨_, hy⟩, rfl⟩
+      simpa using hy
+    · intro hy
+      refine ⟨Sum.elim 0 y, ⟨?_, ?_⟩, ?_⟩
+      · simpa using zero_mem X
+      · simpa using hy
+      · ext k
+        simp
+  have hrx : rk (X.map (Mat.inl : Mat ι (ι ⊕ κ))) = rk X :=
+    rk_map_eq fun x _ h => funext fun i => by simpa using congrFun h (.inl i)
+  have hex := rk_exact (Mat.snd : Mat (ι ⊕ κ) κ) (X.prod Y)
+  rw [hker, hmap, hrx] at hex
+  exact hex.symm
 
 @[simp] theorem rk_reindex (e : ι ≃ κ) (X : L.Sub ι) : rk (X.reindex e) = rk X := by
   rw [reindex_eq_map]; exact rk_map_eq fun x _ h => funext fun i => by simpa using congrFun h (e i)
