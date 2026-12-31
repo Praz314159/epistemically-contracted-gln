@@ -843,7 +843,94 @@ lemma exists_pair_chain (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} 
       (∀ v ∈ G, ((ports v).map fun x => f x.1).sum = (if v = A then 1 else 0) + (if v = B then 1 else 0)) ∧
       ∀ x, ¬ (x ∈ allPorts (G.val.map ports) ∧ mate x ∈ allPorts (G.val.map ports) ∧ cl (mate x) = cl x) →
         f x.1 = if x.1 = d.1 then 1 else 0 := by
-  sorry
+  have h2 : ∀ a : ZMod 2, a + a = 0 := fun a => by fin_cases a <;> rfl
+  let bd (f : L ⊕ E → ZMod 2) (v : ℕ) : ZMod 2 := ((ports v).map fun x => f x.1).sum
+  let δ (p : Port (L ⊕ E)) : L ⊕ E → ZMod 2 := fun z => if z = p.1 then 1 else 0
+  have hbd_add : ∀ f₁ f₂ v, bd (f₁ + f₂) v = bd f₁ v + bd f₂ v := fun f₁ f₂ v => by
+    dsimp only [bd]
+    induction ports v with
+    | nil => simp
+    | cons a t ih =>
+      simp only [List.map_cons, List.sum_cons, ih]
+      rw [Pi.add_apply, add_add_add_comm]
+  have hfst : ∀ {x p : Port (L ⊕ E)}, x.1 = p.1 → x = p ∨ x = mate p := by
+    rintro ⟨x₁, x₂⟩ ⟨p₁, p₂⟩ rfl
+    cases x₂ <;> cases p₂ <;> simp [mate]
+  have hbd_edge : ∀ {p v₁ v₂}, v₁ ∈ G → v₂ ∈ G → p ∈ ports v₁ → mate p ∈ ports v₂ →
+      ∀ v ∈ G, bd (δ p) v = (if v = v₁ then 1 else 0) + (if v = v₂ then 1 else 0) := by
+    intro p v₁ v₂ hv₁ hv₂ hp₁ hp₂ v hv
+    have hlist : ∀ l : List (Port (L ⊕ E)), l.Nodup →
+        (l.map fun x => δ p x.1).sum =
+          (if p ∈ l then 1 else 0) + (if mate p ∈ l then 1 else 0) := by
+      intro l hl
+      induction l with
+      | nil => simp
+      | cons a t ih =>
+        obtain ⟨hat, ht⟩ := List.nodup_cons.1 hl
+        rw [List.map_cons, List.sum_cons, ih ht]
+        by_cases hap : a = p
+        · subst hap; simp [δ, hat, mate_ne]
+        · by_cases ham : a = mate p
+          · subst ham; simp [δ, hat, (mate_ne p).symm, add_comm]
+          · simp [δ, show a.1 ≠ p.1 from fun h1 => (hfst h1).elim hap ham,
+              hap, ham, Ne.symm hap, Ne.symm ham]
+    rw [show bd (δ p) v = _ from hlist (ports v) (nodup_ports h hv)]
+    simp [show p ∈ ports v ↔ v = v₁ from ⟨fun h' => port_owner h hv hv₁ h' hp₁, (· ▸ hp₁)⟩,
+      show mate p ∈ ports v ↔ v = v₂ from ⟨fun h' => port_owner h hv hv₂ h' hp₂, (· ▸ hp₂)⟩]
+  let IntPort (x : Port (L ⊕ E)) : Prop :=
+    x ∈ allPorts (G.val.map ports) ∧ mate x ∈ allPorts (G.val.map ports) ∧ cl (mate x) = cl x
+  let Reach (u w : ℕ) : Prop :=
+    ∃ g, (∀ v ∈ G, bd g v = (if v = u then 1 else 0) + (if v = w then 1 else 0)) ∧
+      ∀ x, ¬ IntPort x → g x.1 = 0
+  have hreach : ∀ u ∈ G, Reach u (c u) := fun u hu =>
+    (hc.2.2 (Reach u) (fun v hv j hj hcv => by
+      rcases wire_cases hw hv j with hself | ⟨e, b, he, hme⟩
+      · rw [hself]
+      · let p : Port (L ⊕ E) := (.inr e, b)
+        have hnv : n v j ∈ G := hw.1.1 v hv j hj
+        have hp1 : p ∈ ports v := List.mem_of_getElem? he
+        have hp2 : mate p ∈ ports (n v j) := hme
+        have hp_all := mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ hv, hp1⟩
+        have hmp_all := mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ hnv, hp2⟩
+        have hclp : cl (mate p) = cl p := by rw [hcl _ hnv _ hp2, hcl _ hv _ hp1, hcv]
+        have hδ : ∀ x, ¬ IntPort x → δ p x.1 = 0 := fun x hx =>
+          if_neg fun h1 => hx <| by
+            rcases hfst h1 with rfl | rfl
+            · exact ⟨hp_all, hmp_all, hclp⟩
+            · exact ⟨hmp_all, by simpa using hp_all, by simpa using hclp.symm⟩
+        have hstep : ∀ {a b'},
+            (∀ w ∈ G, bd (δ p) w = (if w = a then 1 else 0) + (if w = b' then 1 else 0)) →
+            Reach u a → Reach u b' := by
+          rintro a b' hbd ⟨g, hg, hgs⟩
+          refine ⟨g + δ p, fun w hwG => ?_, fun x hx => by simp [hgs x hx, hδ x hx]⟩
+          rw [hbd_add, hg w hwG, hbd w hwG, add_assoc,
+            ← add_assoc (if w = a then (1 : ZMod 2) else 0), h2, zero_add]
+        have hbd := hbd_edge hv hnv hp1 hp2
+        exact ⟨hstep hbd, hstep fun w hwG => (hbd w hwG).trans (add_comm _ _)⟩) u hu).1
+      ⟨0, fun v _ => by simp [bd, List.sum_eq_zero, h2], fun _ _ => rfl⟩
+  obtain ⟨u, hu, hju⟩ := exists_ne_zero_of_sum_ne_zero hpos.ne'
+  obtain ⟨j, hj, hne⟩ := exists_ne_zero_of_sum_ne_zero hju
+  obtain ⟨hcu, hcn⟩ := (ite_ne_right_iff.1 hne).1
+  have hnv : n u j ∈ G := hw.1.1 u hu j (mem_range.1 hj)
+  obtain ⟨e, b, he, hme⟩ :=
+    (wire_cases hw hu j).resolve_left fun heq => hlt.ne (hcu.symm.trans (heq ▸ hcn))
+  let d : Port (L ⊕ E) := (.inr e, b)
+  have hd1 : d ∈ ports u := List.mem_of_getElem? he
+  obtain ⟨g₁, hg₁, hg₁s⟩ := hreach u hu
+  obtain ⟨g₂, hg₂, hg₂s⟩ := hreach (n u j) hnv
+  refine ⟨d, δ d + g₁ + g₂,
+    mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ hu, hd1⟩,
+    mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ hnv, hme⟩,
+    (hcl u hu d hd1).trans hcu,
+    (hcl (n u j) hnv (mate d) hme).trans hcn,
+    fun v hv => ?_,
+    fun x hx => by simp [δ, hg₁s x hx, hg₂s x hx]⟩
+  change bd (δ d + g₁ + g₂) v = _
+  rw [hbd_add, hbd_add, hbd_edge hu hnv hd1 hme v hv, hg₁ v hv, hg₂ v hv, hcu, hcn]
+  have hcancel : ∀ x y a b : ZMod 2, ((x + y) + (x + a)) + (y + b) = a + b := fun x y a b => by
+    rw [show ((x + y) + (x + a)) + (y + b) = (x + x) + (y + y) + (a + b) by ac_rfl, h2, h2,
+      zero_add, zero_add]
+  exact hcancel ..
 
 /-- Elementary `ZMod 2` fiber-counting Euler bound: `2 ^ #P ≤ 2 ^ (#T + γ + #B)` with `3 * #B ≤ 2 * #P`. -/
 theorem sparse (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} (hw : Wire ports G n)
