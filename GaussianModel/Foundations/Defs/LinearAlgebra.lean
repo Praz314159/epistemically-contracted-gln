@@ -693,7 +693,54 @@ theorem sup_le : φ X ⊔ φ Y ≤ φ (X ⊔ Y) := _root_.sup_le (φ.mono le_sup
   le_antisymm (φ.comap_le ..) (by simp only [reindex_eq_map]; exact φ.map_le ..)
 
 @[simp] theorem map_sigma {ι : α → Type} [∀ a, Finite (ι a)] (X : ∀ a, L.Sub (ι a)) :
-    φ (sigma X) = sigma fun a => φ (X a) := by sorry
+    φ (sigma X) = sigma fun a => φ (X a) := by
+  apply le_antisymm
+  · intro z hz
+    rw [mem_sigma]
+    intro a
+    have hle : sigma X ≤ (X a).comap (.pull (Sigma.mk a)) := fun x hx => by
+      simpa using mem_sigma.1 hx a
+    simpa using φ.le_comap hle hz
+  · letI : Fintype α := Fintype.ofFinite α
+    intro z hz
+    rw [mem_sigma] at hz
+    have hmem : ∀ a : α, (Mat.extend (Sigma.mk a)).app (fun i => z ⟨a, i⟩) ∈ φ (sigma X) := by
+      intro a
+      have hmap_le : (X a).map (.extend (Sigma.mk a)) ≤ sigma X := by
+        rintro _ ⟨x, hx, rfl⟩
+        rw [mem_sigma]
+        intro b
+        by_cases hba : b = a
+        · subst hba
+          have hfun : (fun i => (Mat.extend (Sigma.mk b)).app x ⟨b, i⟩) = x := by
+            funext i
+            simp [Mat.extend_app, sigma_mk_injective.extend_apply]
+          rw [hfun]
+          exact hx
+        · have hfun : (fun i => (Mat.extend (Sigma.mk a)).app x ⟨b, i⟩) = 0 := by
+            funext i
+            have hnot : ¬ ∃ j : ι a, (⟨a, j⟩ : Σ c, ι c) = ⟨b, i⟩ := by
+              rintro ⟨j, hj⟩
+              exact hba (congrArg Sigma.fst hj).symm
+            simp [Mat.extend_app, Function.extend_apply' _ _ _ hnot]
+          rw [hfun]
+          exact zero_mem (X b)
+      have hstep : (φ (X a)).map (.extend (Sigma.mk a)) ≤ φ (sigma X) :=
+        (φ.map_le (X a) (.extend (Sigma.mk a))).trans (φ.mono hmap_le)
+      exact hstep ⟨fun i => z ⟨a, i⟩, hz a, rfl⟩
+    have hsum : (∑ a : α, (Mat.extend (Sigma.mk a)).app (fun i => z ⟨a, i⟩)) = z := by
+      funext ⟨b, i⟩
+      rw [Finset.sum_apply, Finset.sum_eq_single b]
+      · simp [Mat.extend_app, sigma_mk_injective.extend_apply]
+      · intro a _ hab
+        have hnot : ¬ ∃ j : ι a, (⟨a, j⟩ : Σ c, ι c) = ⟨b, i⟩ := by
+          rintro ⟨j, hj⟩
+          exact hab (congrArg Sigma.fst hj)
+        simp [Mat.extend_app, Function.extend_apply' _ _ _ hnot]
+      · intro hb
+        exact absurd (Finset.mem_univ b) hb
+    rw [← hsum]
+    exact sum_mem fun a _ => hmem a
 
 @[simp] theorem map_pi (X : α → L.Sub ι) : φ (pi X) = pi fun a => φ (X a) := by
   have e (L : Lin) (X : α → L.Sub ι) : pi X = (sigma fun a => X a).reindex (Equiv.sigmaEquivProd α ι) := by ext; simp
