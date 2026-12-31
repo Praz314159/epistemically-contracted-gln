@@ -1161,7 +1161,161 @@ lemma runs_char (x : ℕ → ℕ) (R : Finset ℕ) :
   exact (add_left_inj (R.val.bind M)).symm
 
 theorem system_value_eq (hS : SurfaceClaim) (hP : PiecesClaim) (x : ℕ → ℕ) :
-    F.system.value F.h x = F.P.value F.h F.w x := by sorry
+    F.system.value F.h x = F.P.value F.h F.w x := by
+  obtain ⟨hval, hsurf⟩ := F.surface_props hS x
+  let S : Set (Multiset ℕ) := {G ∈ F.graphs x | 0 ≤ F.graphCounter G}
+  have hQ_lt : F.par.Q < 2 ^ F.h ^ 4 := by
+    have h1 : 69 * (F.k + 2) < F.h := by have := F.k_le; omega
+    have h2 : F.h ≤ F.h ^ 4 := Nat.le_self_pow (by omega) F.h
+    exact Nat.pow_lt_pow_right (by omega) (lt_of_lt_of_le h1 h2)
+  have hhb_le : F.par.hb * 5 ≤ F.h ^ 4 := by
+    have hd : F.par.d ≤ 3 * F.h := by
+      have := F.k_le
+      dsimp only [Par.d, par]
+      omega
+    have hs : 4 * (F.par.s + 1) ≤ F.h := by
+      have := F.k_le
+      dsimp only [Par.s, par]
+      omega
+    have h4 : 4 * F.par.hb ≤ 3 * F.h ^ 2 := by
+      calc
+        4 * F.par.hb = F.par.d * (4 * (F.par.s + 1)) := by dsimp only [Par.hb]; ring
+        _ ≤ (3 * F.h) * F.h := Nat.mul_le_mul hd hs
+        _ = 3 * F.h ^ 2 := by ring
+    have hsq := F.sq_le.2
+    omega
+  have hpieces : ∀ G ∈ F.graphs x, ∃ H₀ : Finset (Finset ℕ),
+      (∀ H : Multiset (Finset ℕ),
+        ((∀ X ∈ H, F.par.Passes F.ports X) ∧
+          (H.bind Finset.val).map F.par.vert = G ∧
+          Paired (outerVertex (inputLegs F.h x) ::ₘ
+            (H.bind Finset.val).map (F.par.labelledPorts F.ports))) ↔ H = H₀.val) ∧
+      (∀ X ∈ H₀, X.card ≤ F.par.Q) ∧
+      (allPorts (G.map F.ports)).Nodup := by
+    intro G hG
+    obtain ⟨⟨G', rfl, hOS⟩, _, _⟩ := hsurf G hG
+    have hlt : ∀ v ∈ G', v < 2 ^ F.par.a := by
+      intro v hv
+      have hv1 : v / 2 ^ F.h < 2 ^ F.h :=
+        (hG.1 v hv).trans_le (F.size_le.trans (Nat.pow_le_pow_right (by omega) F.n_le))
+      have hv2 : v < 2 ^ F.h * 2 ^ F.h :=
+        (Nat.div_lt_iff_lt_mul (by positivity)).1 hv1
+      simpa [par, pow_add] using hv2
+    obtain ⟨H₀, huniq, hcard, _⟩ :=
+      hP (ℕ × ℕ × ℕ) F.Edge F.par F.ports G' (inputLegs F.h x) (2 ^ F.h * F.h) hOS hlt
+    exact ⟨H₀, huniq, fun X hX => (hcard X hX).1, hOS.nodup⟩
+  have hmaps : Set.MapsTo F.graph (F.system.runs F.h x) S := by
+    intro R hR
+    obtain ⟨hValid, hpos, hPaired⟩ := (F.runs_char x R).2.1 hR
+    have hY : ∀ y ∈ (R.val.map F.piece).bind Finset.val, F.idx y < F.size := by
+      intro y hy
+      rw [Multiset.mem_bind] at hy
+      rcases hy with ⟨X, hX, hyX⟩
+      rcases Multiset.mem_map.1 hX with ⟨a, ha, rfl⟩
+      exact (hValid a ha).2.2.2.1 y hyX
+    refine ⟨⟨?_, ?_⟩, hpos⟩
+    · intro v hv
+      rcases Multiset.mem_map.1 hv with ⟨y, hy, rfl⟩
+      exact hY y hy
+    · exact (F.net_props hY).2.1 (inputLegs F.h x) hPaired
+  have hinj : Set.InjOn F.graph (F.system.runs F.h x) := by
+    intro R₁ hR₁ R₂ hR₂ hEq
+    have hG : F.graph R₁ ∈ F.graphs x := (hmaps hR₁).1
+    obtain ⟨H₀, huniq, _, _⟩ := hpieces (F.graph R₁) hG
+    obtain ⟨hValid₁, _, hPaired₁⟩ := (F.runs_char x R₁).2.1 hR₁
+    obtain ⟨hValid₂, _, hPaired₂⟩ := (F.runs_char x R₂).2.1 hR₂
+    have hmap₁ : R₁.val.map F.piece = H₀.val := by
+      refine (huniq (R₁.val.map F.piece)).1 ⟨?_, rfl, hPaired₁⟩
+      intro X hX
+      rcases Multiset.mem_map.1 hX with ⟨a, ha, rfl⟩
+      exact (hValid₁ a ha).2.1
+    have hmap₂ : R₂.val.map F.piece = H₀.val := by
+      refine (huniq (R₂.val.map F.piece)).1 ⟨?_, hEq.symm, hPaired₂⟩
+      intro X hX
+      rcases Multiset.mem_map.1 hX with ⟨a, ha, rfl⟩
+      exact (hValid₂ a ha).2.1
+    have hmaps_eq : R₁.val.map F.piece = R₂.val.map F.piece := hmap₁.trans hmap₂.symm
+    ext a
+    constructor
+    · intro ha
+      have hmem : F.piece a ∈ R₂.val.map F.piece := by
+        rw [← hmaps_eq]
+        exact Multiset.mem_map_of_mem F.piece ha
+      rcases Multiset.mem_map.1 hmem with ⟨b, hb, hba⟩
+      have heq : b = a := (hValid₂ b hb).1.inj (hValid₁ a ha).1 hba
+      exact heq ▸ hb
+    · intro ha
+      have hmem : F.piece a ∈ R₁.val.map F.piece := by
+        rw [hmaps_eq]
+        exact Multiset.mem_map_of_mem F.piece ha
+      rcases Multiset.mem_map.1 hmem with ⟨b, hb, hba⟩
+      have heq : b = a := (hValid₁ b hb).1.inj (hValid₂ a ha).1 hba
+      exact heq ▸ hb
+  have hsurj : Set.SurjOn F.graph (F.system.runs F.h x) S := by
+    intro G ⟨hG, hpos⟩
+    obtain ⟨H₀, huniq, hcard, hnodup⟩ := hpieces G hG
+    obtain ⟨hPasses, hVert, hPaired⟩ := (huniq H₀.val).2 rfl
+    have hcode_ex : ∀ X ∈ H₀, ∃ a, IsCode (F.h ^ 4) F.par.Q a ∧ F.piece a = X := by
+      intro X hX
+      refine exists_code hQ_lt (hcard X hX) fun y hy => ?_
+      exact ((hPasses X hX).lt y hy).trans_le (Nat.pow_le_pow_right (by omega) hhb_le)
+    let enc : Finset ℕ → ℕ := fun X => if h : X ∈ H₀ then (hcode_ex X h).choose else 0
+    have henc_code : ∀ X ∈ H₀, IsCode (F.h ^ 4) F.par.Q (enc X) := fun X hX => by
+      dsimp only [enc]
+      rw [dif_pos hX]
+      exact (hcode_ex X hX).choose_spec.1
+    have henc_piece : ∀ X ∈ H₀, F.piece (enc X) = X := fun X hX => by
+      dsimp only [enc]
+      rw [dif_pos hX]
+      exact (hcode_ex X hX).choose_spec.2
+    have henc_inj : Set.InjOn enc H₀ := by
+      intro X₁ hX₁ X₂ hX₂ hEq
+      rw [← henc_piece X₁ hX₁, ← henc_piece X₂ hX₂, hEq]
+    let R : Finset ℕ := H₀.image enc
+    have hR_map : R.val.map F.piece = H₀.val := by
+      dsimp only [R]
+      rw [Finset.image_val_of_injOn henc_inj, Multiset.map_map]
+      simpa using Multiset.map_congr rfl fun X hX => henc_piece X hX
+    have hR_graph : F.graph R = G := by
+      unfold graph
+      rw [hR_map, hVert]
+    refine ⟨R, ?_, hR_graph⟩
+    rw [(F.runs_char x R).2]
+    refine ⟨?_, hR_graph ▸ hpos, ?_⟩
+    · intro a ha
+      rcases Finset.mem_image.1 ha with ⟨X, hX, rfl⟩
+      refine ⟨henc_code X hX, ?_⟩
+      rw [henc_piece X hX]
+      obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hX
+      have hG_split : G = X.val.map F.par.vert + (s.bind Finset.val).map F.par.vert := by
+        rw [← hVert, hs, Multiset.cons_bind, Multiset.map_add]
+      have hX_idx : ∀ y ∈ X, F.idx y < F.size := by
+        intro y hy
+        have hvy : F.par.vert y ∈ G := by
+          rw [hG_split]
+          exact Multiset.mem_add.2 (Or.inl (Multiset.mem_map_of_mem F.par.vert hy))
+        exact hG.1 (F.par.vert y) hvy
+      have hX_nodup : (allPorts ((X.val.map F.par.vert).map F.ports)).Nodup := by
+        have hall_le : allPorts ((X.val.map F.par.vert).map F.ports) ≤ allPorts (G.map F.ports) := by
+          rw [hG_split, Multiset.map_add, allPorts_add]
+          exact Multiset.le_add_right _ _
+        exact Multiset.nodup_of_le hall_le hnodup
+      exact ⟨hPasses X hX, hcard X hX, hX_idx, (F.net_props hX_idx).2.2 hX_nodup⟩
+    · rw [hR_map]
+      exact hPaired
+  have hbij : Set.BijOn F.graph (F.system.runs F.h x) S := ⟨hmaps, hinj, hsurj⟩
+  rw [System.value, hval]
+  calc
+    ∑ᶠ R ∈ F.system.runs F.h x, weight (F.system.systemCounterSum F.h x R)
+        = ∑ᶠ G ∈ S, weight (F.graphCounter G) :=
+          finsum_mem_eq_of_bijOn F.graph hbij fun R _ => by rw [(F.runs_char x R).1]
+    _ = ∑ᶠ G ∈ F.graphs x, weight (F.graphCounter G) := by
+          refine finsum_congr fun G => ?_
+          by_cases hG : G ∈ F.graphs x
+          · by_cases hpos : 0 ≤ F.graphCounter G
+            · simp [S, hG, hpos]
+            · simp [S, hG, hpos, weight]
+          · simp [S, hG]
 
 theorem system_small (hS : SurfaceClaim) (hP : PiecesClaim) {V V' : ℕ}
     (hV : F.P.Size F.h F.w (2 ^ F.k * V)) (h : 2 * (2 * V + F.h * F.par.Q + F.h ^ 3) ≤ V') (x : ℕ → ℕ) :
