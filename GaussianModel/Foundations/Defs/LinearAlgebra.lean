@@ -300,7 +300,13 @@ theorem excess_sup_right_le (a b c : α) : exc (a ⊔ c) (b ⊔ c) ≤ exc a b :
       = exc a (b ⊔ c) := by simp [exc, hsup]
     _ ≤ exc a b := excess_mono₃ le_rfl le_sup_left
 
-theorem excess_inf_right_le (a b c : α) : exc (a ⊓ c) (b ⊓ c) ≤ exc a b := by sorry
+theorem excess_inf_right_le (a b c : α) : exc (a ⊓ c) (b ⊓ c) ≤ exc a b := by
+  rw [excess_eq_rank_sub_rank_inf₂, excess_eq_rank_sub_rank_inf₂]
+  have hsup : rk ((a ⊓ c) ⊔ (a ⊓ b)) ≤ rk a :=
+    rk_mono (sup_le inf_le_left inf_le_left)
+  have hinf : rk ((a ⊓ c) ⊓ (a ⊓ b)) ≤ rk ((a ⊓ c) ⊓ (b ⊓ c)) :=
+    rk_mono (le_inf inf_le_left (le_inf (inf_le_right.trans inf_le_right) (inf_le_left.trans inf_le_right)))
+  linarith [rk_sup_add_inf (a ⊓ c) (a ⊓ b)]
 
 theorem excess_sup_sup (a b c d : α) : exc (a ⊔ b) (c ⊔ d) ≤ exc a c + exc b d :=
   (excess_triangle₄ _ (c ⊔ b) _).trans (add_le_add (excess_sup_right_le ..) (by simpa only [sup_comm c] using excess_sup_right_le b d c))
