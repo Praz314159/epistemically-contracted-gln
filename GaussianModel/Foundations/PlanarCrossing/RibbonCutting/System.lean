@@ -592,7 +592,150 @@ lemma net_eq (Y : Multiset ℕ) :
       cases s <;> simp [recode, code, codeOf, sideOf, wordOf, htoPort0, htoPort1]
 
 lemma item_ports_eq {a : ℕ} (h : IsCode (F.h ^ 4) F.par.Q a) :
-    (F.item.ports a : Multiset _) = loose (F.net (F.piece a).val) := by sorry
+    (F.item.ports a : Multiset _) = loose (F.net (F.piece a).val) := by
+  have htoPort_inj : Function.Injective toPort := by
+    intro c₁ c₂ heq
+    have h1 : c₁ / 2 = c₂ / 2 := congrArg Prod.fst heq
+    have h2 : decide (c₁ % 2 = 1) = decide (c₂ % 2 = 1) := congrArg Prod.snd heq
+    simp only [decide_eq_decide] at h2
+    omega
+  have htoPort_mate : ∀ c, toPort (c + 1 - 2 * (c % 2)) = mate (toPort c) := by
+    intro c
+    apply Prod.ext
+    · dsimp [toPort, mate]
+      omega
+    · rw [Bool.eq_iff_iff]
+      simp only [toPort, mate, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not]
+      omega
+  let active (m : ℕ) : Prop :=
+    m / 3 < fld (F.h ^ 4) a 0 ∧ m % 3 < F.len (F.elt a (m / 3))
+  have hrange3 : ∀ Q, List.range (3 * Q) =
+      (List.range Q).flatMap fun i => (List.range 3).map fun j => 3 * i + j := by
+    intro Q
+    induction Q with
+    | zero => rfl
+    | succ Q ih =>
+      rw [Nat.mul_succ, List.range_add, List.range_succ (n := Q),
+        List.flatMap_append, List.flatMap_singleton, ih]
+  have hfilter_map : ∀ {α β : Type} (f : α → β) (p : β → Bool) (l : List α),
+      (l.map f).filter p = (l.filter (p ∘ f)).map f := by
+    intro α β f p l
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      simp only [List.map_cons, List.filter_cons, Function.comp_apply]
+      by_cases hpx : p (f x) = true <;> simp [hpx, ih]
+  have hactive_list :
+      (List.range (3 * F.par.Q)).filter (fun m => decide (active m)) =
+        (List.range (fld (F.h ^ 4) a 0)).flatMap fun i =>
+          (List.range (F.len (F.elt a i))).map fun j => 3 * i + j := by
+    rw [hrange3, List.filter_flatMap]
+    have hsplit : List.range F.par.Q =
+        List.range (fld (F.h ^ 4) a 0) ++
+          (List.range (F.par.Q - fld (F.h ^ 4) a 0)).map (fld (F.h ^ 4) a 0 + ·) := by
+      have hadd := List.range_add (n := fld (F.h ^ 4) a 0) (m := F.par.Q - fld (F.h ^ 4) a 0)
+      rw [Nat.add_sub_of_le h.2.1] at hadd
+      exact hadd
+    rw [hsplit, List.flatMap_append]
+    have htail :
+        ((List.range (F.par.Q - fld (F.h ^ 4) a 0)).map (fld (F.h ^ 4) a 0 + ·)).flatMap
+          (fun i => ((List.range 3).map fun j => 3 * i + j).filter fun m => decide (active m)) = [] := by
+      rw [List.flatMap_eq_nil_iff]
+      intro i hi
+      rcases List.mem_map.1 hi with ⟨k, _, rfl⟩
+      rw [List.filter_eq_nil_iff]
+      intro m hm
+      rcases List.mem_map.1 hm with ⟨j, hj, rfl⟩
+      rw [List.mem_range] at hj
+      have hdiv : (3 * (fld (F.h ^ 4) a 0 + k) + j) / 3 = fld (F.h ^ 4) a 0 + k := by omega
+      simp [active, hdiv]
+    rw [htail, List.append_nil]
+    refine List.flatMap_congr fun i hi => ?_
+    rw [List.mem_range] at hi
+    rw [hfilter_map]
+    apply congrArg (List.map fun j => 3 * i + j)
+    have hlen : F.len (F.elt a i) ≤ 3 := F.length_raw_le_three _
+    have hpred : ∀ j ∈ List.range 3,
+        ((fun m => decide (active m)) ∘ fun j => 3 * i + j) j =
+          decide (j < F.len (F.elt a i)) := by
+      intro j hj
+      rw [List.mem_range] at hj
+      have hdiv : (3 * i + j) / 3 = i := by omega
+      have hmod : (3 * i + j) % 3 = j := by omega
+      simp [active, hdiv, hmod, hi]
+    rw [List.filter_congr hpred]
+    have hlt3 : ∀ k ≤ 3, (List.range 3).filter (fun j => decide (j < k)) = List.range k := by
+      intro k hk
+      match k with
+      | 0 | 1 | 2 | 3 => decide
+      | k + 4 => omega
+    exact hlt3 _ hlen
+  have hall_flat :
+      allPorts (F.net (F.piece a).val) =
+        (((List.range (fld (F.h ^ 4) a 0)).flatMap fun i =>
+          (List.range (F.len (F.elt a i))).map fun j => toPort (F.port (F.elt a i) j)) :
+          Multiset (Port ℕ)) := by
+    unfold allPorts
+    rw [F.net_eq, piece, h.val, Multiset.map_coe, Multiset.coe_bind]
+    apply congrArg ((↑) : List (Port ℕ) → Multiset (Port ℕ))
+    rw [List.flatMap_map, List.flatMap_map]
+    rfl
+  have hall_slots :
+      allPorts (F.net (F.piece a).val) =
+        (((List.range (3 * F.par.Q)).filter fun m => decide (active m)).map
+          (fun m => toPort (F.slotPort a m)) : Multiset (Port ℕ)) := by
+    rw [hall_flat, hactive_list, List.map_flatMap]
+    apply congrArg ((↑) : List (Port ℕ) → Multiset (Port ℕ))
+    refine List.flatMap_congr fun i _ => ?_
+    rw [List.map_map]
+    refine List.map_congr_left fun j hj => ?_
+    rw [List.mem_range] at hj
+    have hlen : F.len (F.elt a i) ≤ 3 := F.length_raw_le_three _
+    have hdiv : (3 * i + j) / 3 = i := by omega
+    have hmod : (3 * i + j) % 3 = j := by omega
+    simp [slotPort, hdiv, hmod]
+  have hshows : ∀ c, F.ShowsCode a c ↔ toPort c ∈ allPorts (F.net (F.piece a).val) := by
+    intro c
+    rw [hall_flat, Multiset.mem_coe, List.mem_flatMap]
+    constructor
+    · rintro ⟨i, _, hi0, j, hj, rfl⟩
+      exact ⟨i, List.mem_range.2 hi0, List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩⟩
+    · rintro ⟨i, hi, hmem⟩
+      rcases List.mem_map.1 hmem with ⟨j, hj, heq⟩
+      rw [List.mem_range] at hi hj
+      exact ⟨i, hi.trans_le h.2.1, hi, j, hj, htoPort_inj heq⟩
+  have hitem_list :
+      F.item.ports a =
+        ((List.range (3 * F.par.Q)).filter fun m => decide (F.isLoose a m)).map
+          fun m => toPort (F.slotPort a m) := by
+    have hports : F.item.ports a = ((List.range (F.item.deg a)).map (F.reportCode a)).map toPort := by
+      rw [Report.ports, List.map_map]
+      refine List.map_congr_left fun r _ => ?_
+      simp [item, toPort]
+    have hmap : (List.range (F.item.deg a)).map (F.reportCode a) =
+        ((List.range (3 * F.par.Q)).filter fun m => decide (F.isLoose a m)).map (F.slotPort a) := by
+      have hrank := (sum_rank_filter (3 * F.par.Q) (F.isLoose a) (F.slotPort a)).1
+      dsimp only [item, reportCode]
+      exact hrank
+    rw [hports, hmap, List.map_map]
+    rfl
+  have hloose :
+      loose (F.net (F.piece a).val) =
+        ((((List.range (3 * F.par.Q)).filter fun m => decide (active m)).map
+          fun m => toPort (F.slotPort a m)) : Multiset (Port ℕ)).filter
+          fun d => mate d ∉ allPorts (F.net (F.piece a).val) := by
+    ext d
+    simp only [loose, Multiset.count_filter]
+    by_cases hd : mate d ∉ allPorts (F.net (F.piece a).val)
+    · simp only [hd, ↓reduceIte, hall_slots]
+    · simp only [hd, ↓reduceIte]
+  rw [hitem_list, hloose, Multiset.filter_coe, hfilter_map, List.filter_filter]
+  apply congrArg ((↑) : List (Port ℕ) → Multiset (Port ℕ))
+  apply congrArg (List.map fun m => toPort (F.slotPort a m))
+  refine List.filter_congr fun m _ => ?_
+  rw [Bool.eq_iff_iff, Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq,
+    decide_eq_true_eq, decide_eq_true_eq, ← htoPort_mate, ← hshows]
+  exact ⟨fun ⟨h1, h2, h3⟩ => ⟨h3, h1, h2⟩, fun ⟨h3, h1, h2⟩ => ⟨h1, h2, h3⟩⟩
 
 lemma surface_props (hS : SurfaceClaim) (x : ℕ → ℕ) :
     F.P.value F.h F.w x = ∑ᶠ G ∈ F.graphs x, weight (F.graphCounter G) ∧
