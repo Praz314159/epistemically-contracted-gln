@@ -11,12 +11,295 @@ namespace GaussianFoundations.Seed.Circ
 
 /-! ### Circuits to plane networks and counted tile sets -/
 
+private lemma circuit_local {Ω : Type} {n : ℕ} {inp : Set (Ω → Bool)} {l : List (Ω → Bool)}
+    (hl : Circuit n inp l) :
+    ∀ r : Fin l.length,
+      l[r] ∈ inp ∨
+      ∃ S : Finset (Fin l.length), S.card ≤ n ∧ (∀ j ∈ S, r.1 < j.1) ∧
+        ∀ ω ω', (∀ j ∈ S, l[j] ω = l[j] ω') → l[r] ω = l[r] ω' := by
+  have shift : ∀ {f : Ω → Bool} {l : List (Ω → Bool)} {j : Fin l.length},
+      (l[j] ∈ inp ∨ ∃ S : Finset (Fin l.length), S.card ≤ n ∧ (∀ k ∈ S, j.1 < k.1) ∧
+        ∀ ω ω', (∀ k ∈ S, l[k] ω = l[k] ω') → l[j] ω = l[j] ω') →
+      (f :: l)[j.succ] ∈ inp ∨ ∃ S : Finset (Fin (l.length + 1)), S.card ≤ n ∧ (∀ k ∈ S, j.succ.1 < k.1) ∧
+        ∀ ω ω', (∀ k ∈ S, (f :: l)[k] ω = (f :: l)[k] ω') → (f :: l)[j.succ] ω = (f :: l)[j.succ] ω' := by
+    rintro f l j (h | ⟨S, hcard, hgt, hdep⟩)
+    · exact Or.inl h
+    · refine Or.inr ⟨S.map ⟨Fin.succ, Fin.succ_injective _⟩, by simpa using hcard, ?_, ?_⟩
+      · intro k hk
+        rcases Finset.mem_map.1 hk with ⟨k', hk', rfl⟩
+        exact Nat.succ_lt_succ (hgt k' hk')
+      · intro ω ω' h
+        exact hdep ω ω' fun k hk => h k.succ (Finset.mem_map.2 ⟨k, hk, rfl⟩)
+  induction hl with
+  | nil => intro r; exact Fin.elim0 r
+  | @input f l hf _ ih =>
+    intro r
+    exact Fin.cases (Or.inl hf) (fun j => shift (ih j)) r
+  | @gate f l args hsub hlen hdep _ ih =>
+    intro r
+    refine Fin.cases ?_ (fun j => shift (ih j)) r
+    let idx : {g // g ∈ args} → Fin (l.length + 1) := fun g =>
+      Fin.succ (Classical.choose (List.mem_iff_get.1 (hsub g.2)))
+    have hidx : ∀ g : {g // g ∈ args}, (f :: l)[idx g] = g.1 := fun g =>
+      Classical.choose_spec (List.mem_iff_get.1 (hsub g.2))
+    let S : Finset (Fin (l.length + 1)) := (args.attach.map idx).toFinset
+    refine Or.inr ⟨S, ?_, ?_, ?_⟩
+    · calc S.card ≤ (args.attach.map idx).length := List.toFinset_card_le _
+        _ = args.length := by simp
+        _ ≤ n := hlen
+    · intro k hk
+      rcases List.mem_map.1 (List.mem_toFinset.1 hk) with ⟨g, _, rfl⟩
+      exact Nat.succ_pos _
+    · intro ω ω' h
+      apply hdep
+      intro g hg
+      have hm : idx ⟨g, hg⟩ ∈ S :=
+        List.mem_toFinset.2 (List.mem_map.2 ⟨⟨g, hg⟩, List.mem_attach _ _, rfl⟩)
+      simpa only [hidx ⟨g, hg⟩] using h (idx ⟨g, hg⟩) hm
+
+private lemma circuit_wire_step {n L b : ℕ} {l : List ((Fin 3 → Fin (2 ^ L)) → Bool)}
+    (hl : Circuit n {g | ∃ i k, g = fun v : Fin 3 → Fin (2 ^ L) => (v i : ℕ).testBit k} l)
+    (r : Fin l.length) :
+    ∃ P : (Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) → ℕ) → Prop,
+      (∃ S : Finset (Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length)), S.card ≤ n + 2 ∧ DependsOn P S) ∧
+      ∃ D : Finset (Fin l.length), (∀ j ∈ D, r.1 < j.1) ∧
+        ∀ (ρ : Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) → ℕ) (v : Fin 3 → Fin (2 ^ L)),
+          (∀ k : Fin b, ρ (.inl k) = ((v 0 : ℕ).testBit k).toNat) →
+          (∀ k, b ≤ k → (v 0 : ℕ).testBit k = false) →
+          (∀ k : Fin L, ρ (.inr (.inl k)) = ((v 1 : ℕ).testBit k).toNat) →
+          (∀ k : Fin L, ρ (.inr (.inr (.inl k))) = ((v 2 : ℕ).testBit k).toNat) →
+          (∀ j ∈ D, ρ (.inr (.inr (.inr j))) = (l[j] v).toNat) →
+          (P ρ ↔ ρ (.inr (.inr (.inr r))) = (l[r] v).toNat) := by
+  let wPos : Fin l.length → Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) := fun j => .inr (.inr (.inr j))
+  rcases circuit_local hl r with ⟨i, k, hr⟩ | ⟨S, hcard, hgt, hdep⟩
+  · let pos : Option (Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length)) :=
+      match i with
+      | ⟨0, _⟩ => if hk : k < b then some (.inl ⟨k, hk⟩) else none
+      | ⟨1, _⟩ => if hk : k < L then some (.inr (.inl ⟨k, hk⟩)) else none
+      | ⟨2, _⟩ => if hk : k < L then some (.inr (.inr (.inl ⟨k, hk⟩))) else none
+    let val (ρ : Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) → ℕ) : ℕ :=
+      match pos with
+      | some p => ρ p
+      | none => 0
+    refine ⟨fun ρ => ρ (wPos r) = val ρ, ?_, ∅, by simp, ?_⟩
+    · cases hpos : pos with
+      | none =>
+        refine ⟨{wPos r}, by rw [Finset.card_singleton]; omega, fun ρ₁ ρ₂ h => ?_⟩
+        simp only [val, hpos, h (wPos r) (by simp)]
+      | some p =>
+        refine ⟨{wPos r, p}, Finset.card_le_two.trans (by omega), fun ρ₁ ρ₂ h => ?_⟩
+        simp only [val, hpos, h (wPos r) (by simp), h p (by simp)]
+    · intro ρ v hx₁ hx₂ ha hf _
+      have hval : val ρ = (l[r] v).toNat := by
+        rw [hr]
+        fin_cases i
+        · dsimp only [val, pos]
+          split_ifs with hk
+          · exact hx₁ ⟨k, hk⟩
+          · simp [hx₂ k (by omega)]
+        · dsimp only [val, pos]
+          split_ifs with hk
+          · exact ha ⟨k, hk⟩
+          · simp [Nat.testBit_eq_false_of_lt ((v 1).2.trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_lt hk)))]
+        · dsimp only [val, pos]
+          split_ifs with hk
+          · exact hf ⟨k, hk⟩
+          · simp [Nat.testBit_eq_false_of_lt ((v 2).2.trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_lt hk)))]
+      dsimp only
+      rw [hval]
+  · refine ⟨fun ρ => ∃ ω : Fin 3 → Fin (2 ^ L),
+        (∀ j ∈ S, (l[j] ω).toNat = ρ (wPos j)) ∧ (l[r] ω).toNat = ρ (wPos r),
+      ?_, S, hgt, ?_⟩
+    · refine ⟨insert (wPos r) (S.image wPos), ?_, fun ρ₁ ρ₂ h => ?_⟩
+      · calc (insert (wPos r) (S.image wPos)).card
+            ≤ (S.image wPos).card + 1 := Finset.card_insert_le _ _
+          _ ≤ S.card + 1 := Nat.add_le_add_right Finset.card_image_le 1
+          _ ≤ n + 2 := by omega
+      · have hw : ρ₁ (wPos r) = ρ₂ (wPos r) := h (wPos r) (Finset.mem_insert_self _ _)
+        have hS : ∀ j ∈ S, ρ₁ (wPos j) = ρ₂ (wPos j) := fun j hj =>
+          h (wPos j) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem wPos hj))
+        exact propext ⟨fun ⟨ω, h1, h2⟩ => ⟨ω, fun j hj => (h1 j hj).trans (hS j hj), h2.trans hw⟩,
+          fun ⟨ω, h1, h2⟩ => ⟨ω, fun j hj => (h1 j hj).trans (hS j hj).symm, h2.trans hw.symm⟩⟩
+    · intro ρ v _ _ _ _ hS
+      constructor
+      · rintro ⟨ω, h1, h2⟩
+        have heq : ∀ j ∈ S, l[j] ω = l[j] v := fun j hj => by
+          have := (h1 j hj).trans (hS j hj)
+          cases hω : l[j] ω <;> cases hv : l[j] v <;> simp_all
+        rw [← h2, hdep ω v heq]
+      · intro hr'
+        exact ⟨v, fun j hj => (hS j hj).symm, hr'.symm⟩
+
+private lemma circuit_tests {n L b : ℕ} {l : List ((Fin 3 → Fin (2 ^ L)) → Bool)}
+    (hl : Circuit n {g | ∃ i k, g = fun v : Fin 3 → Fin (2 ^ L) => (v i : ℕ).testBit k} l) :
+    ∃ wireTest : Fin l.length → (Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) → ℕ) → Prop,
+      (∀ r, ∃ S : Finset (Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length)),
+        S.card ≤ n + 2 ∧ DependsOn (wireTest r) S) ∧
+      ∀ (ρ : Fin b ⊕ (Fin L ⊕ Fin L ⊕ Fin l.length) → ℕ) (v : Fin 3 → Fin (2 ^ L)),
+        (∀ k : Fin b, ρ (.inl k) = ((v 0 : ℕ).testBit k).toNat) →
+        (∀ k, b ≤ k → (v 0 : ℕ).testBit k = false) →
+        (∀ k : Fin L, ρ (.inr (.inl k)) = ((v 1 : ℕ).testBit k).toNat) →
+        (∀ k : Fin L, ρ (.inr (.inr (.inl k))) = ((v 2 : ℕ).testBit k).toNat) →
+        ((∀ r, wireTest r ρ) ↔ ∀ r, ρ (.inr (.inr (.inr r))) = (l[r] v).toNat) := by
+  refine ⟨fun r => Classical.choose (circuit_wire_step (b := b) hl r),
+    fun r => (Classical.choose_spec (circuit_wire_step (b := b) hl r)).1, ?_⟩
+  intro ρ v hx₁ hx₂ ha hf
+  have hspec : ∀ r, ∃ D : Finset (Fin l.length), (∀ j ∈ D, r.1 < j.1) ∧
+      ((∀ j ∈ D, ρ (.inr (.inr (.inr j))) = (l[j] v).toNat) →
+        (Classical.choose (circuit_wire_step (b := b) hl r) ρ ↔ ρ (.inr (.inr (.inr r))) = (l[r] v).toNat)) := fun r => by
+    obtain ⟨D, hgt, hiff⟩ := (Classical.choose_spec (circuit_wire_step (b := b) hl r)).2
+    exact ⟨D, hgt, hiff ρ v hx₁ hx₂ ha hf⟩
+  constructor
+  · intro hw
+    have aux : ∀ d (r : Fin l.length), l.length - r.1 = d → ρ (.inr (.inr (.inr r))) = (l[r] v).toNat := by
+      intro d
+      induction d using Nat.strong_induction_on with
+      | _ d ih =>
+        intro r hr
+        obtain ⟨D, hgt, hiff⟩ := hspec r
+        exact (hiff fun j hj => ih (l.length - j.1) (by have := hgt j hj; omega) j rfl).1 (hw r)
+    exact fun r => aux (l.length - r.1) r rfl
+  · intro hw r
+    obtain ⟨D, _, hiff⟩ := hspec r
+    exact (hiff fun j _ => hw j).2 (hw r)
+
 lemma fast_plane {h n K L b : ℕ} {ok : ℕ → ℕ → ℕ → Prop} (H : Fast h n K fun X a f => if ok X a f then 1 else 0)
     (hh : h ≤ L) (h2 : 2 ≤ L) (hb : 1 ≤ b) (hL : b ≤ L) (hX : ∀ X a f, ok X a f → X < 2 ^ b) :
     ∃ F, Plane (2 ^ (n + 3)) (4 * (4 * L + L ^ K + 2) ^ 2) b F ∧ ∀ x : ℕ → Bool,
       F ((List.range b).map fun k => (x k).toNat) =
         ∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L), if ok (Nat.ofBits fun k : Fin b => x k) a f then 1 else 0 := by
-  sorry
+  obtain ⟨l, hl, hlen, hout⟩ := (H L hh h2).2 0
+  obtain ⟨r₀, hr₀⟩ := List.mem_iff_get.1 hout
+  obtain ⟨wireTest, hwireDep, hwireEq⟩ := circuit_tests (b := b) hl
+  let Q := Fin L ⊕ Fin L ⊕ Fin l.length
+  let q := Fintype.card Q
+  have hq : q = 2 * L + l.length := by simp [q, Q]; omega
+  let e : Q ≃ Fin q := Fintype.equivFin Q
+  let eV : Fin b ⊕ Q ≃ Fin b ⊕ Fin q := Equiv.sumCongr (.refl _) e
+  let test : Fin (l.length + 1) → (Fin b ⊕ Fin q → ℕ) → Prop :=
+    Fin.lastCases (fun α => (α ∘ eV) (.inr (.inr (.inr r₀))) = 1)
+      (fun r α => wireTest r (α ∘ eV))
+  have htestDep : ∀ c, ∃ S : Finset (Fin b ⊕ Fin q), S.card ≤ n + 2 ∧ DependsOn (test c) S := by
+    intro c
+    refine Fin.lastCases ?_ (fun r => ?_) c
+    · refine ⟨{eV (.inr (.inr (.inr r₀)))}, by rw [Finset.card_singleton]; omega, fun α₁ α₂ h => ?_⟩
+      simp only [test, Fin.lastCases_last, Function.comp_apply]
+      rw [h _ (by simp)]
+    · obtain ⟨S, hcard, hdep⟩ := hwireDep r
+      refine ⟨S.map eV.toEmbedding, by simpa using hcard, fun α₁ α₂ h => ?_⟩
+      simp only [test, Fin.lastCases_castSucc]
+      exact hdep fun u hu => h (eV u) (Finset.mem_map.2 ⟨u, hu, rfl⟩)
+  obtain ⟨F, hFplane, hFval⟩ := gridClaim 2 b q (l.length + 1) (n + 2) test (by omega) hb htestDep
+  have hk : 4 * (b + q + 1) * (l.length + 1 + 1) ≤ 4 * (4 * L + L ^ K + 2) ^ 2 := by
+    have h1 : b + q + 1 ≤ 4 * L + L ^ K + 2 := by omega
+    have h2' : l.length + 1 + 1 ≤ 4 * L + L ^ K + 2 := by omega
+    calc 4 * (b + q + 1) * (l.length + 1 + 1)
+        ≤ 4 * (4 * L + L ^ K + 2) * (4 * L + L ^ K + 2) := by gcongr
+      _ = 4 * (4 * L + L ^ K + 2) ^ 2 := by ring
+  refine ⟨F, hFplane.mono hk, fun x => ?_⟩
+  let ys : List ℕ := (List.range b).map fun k => (x k).toNat
+  have hys : Below 2 b ys :=
+    ⟨by simp [ys], fun y hy => by rcases List.mem_map.1 hy with ⟨k, _, rfl⟩; cases x k <;> simp⟩
+  rw [hFval ys hys]
+  let X : ℕ := Nat.ofBits fun k : Fin b => x k
+  let Xfin : Fin (2 ^ L) := ⟨X, (Nat.ofBits_lt_two_pow _).trans_le (Nat.pow_le_pow_right (by omega) hL)⟩
+  let decode : (Fin L → Fin 2) ≃ Fin (2 ^ L) :=
+    { toFun := fun g => ⟨Nat.ofBits fun k => decide ((g k).1 = 1), Nat.ofBits_lt_two_pow _⟩
+      invFun := fun a k => ⟨(a.1.testBit k.1).toNat, by cases a.1.testBit k.1 <;> simp⟩
+      left_inv := fun g => by
+        funext k
+        apply Fin.ext
+        simp only [Nat.testBit_ofBits, k.2, ↓reduceDIte, Fin.eta]
+        generalize g k = y
+        fin_cases y <;> rfl
+      right_inv := fun a => by
+        apply Fin.ext
+        have hdec : (fun k : Fin L => decide ((a.1.testBit k.1).toNat = 1)) =
+            (fun k : Fin L => a.1.testBit k.1) := by
+          funext k; cases a.1.testBit k.1 <;> rfl
+        simp only [hdec, Nat.ofBits_testBit, Nat.mod_eq_of_lt a.2] }
+  let vOf : Fin (2 ^ L) → Fin (2 ^ L) → Fin 3 → Fin (2 ^ L) := fun a f => ![Xfin, a, f]
+  have hassign_x : ∀ (z : Fin q → Fin 2) (k : Fin b),
+      (assign ys z ∘ eV) (.inl k) = ((Xfin : ℕ).testBit k).toNat := by
+    intro z k
+    have hlt : k.1 < ys.length := by simpa [ys] using k.2
+    simp only [Function.comp_apply, eV, Equiv.sumCongr_apply, Sum.map_inl, Equiv.refl_apply,
+      assign, Sum.elim_inl, List.getD_eq_getElem _ _ hlt, ys, List.getElem_map, List.getElem_range,
+      Xfin, X, Nat.testBit_ofBits, k.2, ↓reduceDIte]
+  have hX_hi : ∀ k, b ≤ k → (Xfin : ℕ).testBit k = false := fun k hk => by
+    simp [Xfin, X, Nat.testBit_ofBits, Nat.not_lt.2 hk]
+  have hok_iff : ∀ a f : Fin (2 ^ L), (l[r₀] (vOf a f)).toNat = 1 ↔ ok X a.1 f.1 := by
+    intro a f
+    have hget : l[r₀] = l.get r₀ := rfl
+    rw [hget, hr₀]
+    dsimp only [vOf, Xfin]
+    by_cases h : ok X a.1 f.1 <;> simp [h]
+  have hwire_of : ∀ (z : Fin q → Fin 2),
+      let a := decode fun k => z (e (.inl k))
+      let f := decode fun k => z (e (.inr (.inl k)))
+      (∀ c, test c (assign ys z)) ↔
+        (∀ r, (z (e (.inr (.inr r)))).1 = (l[r] (vOf a f)).toNat) ∧ ok X a.1 f.1 := by
+    intro z a f
+    have ha : ∀ k : Fin L, (assign ys z ∘ eV) (.inr (.inl k)) = ((vOf a f 1 : ℕ).testBit k).toNat := by
+      intro k
+      have := congrArg (fun g => (g k).1) (decode.left_inv fun k => z (e (.inl k)))
+      simpa [assign, eV, decode, a, vOf] using this.symm
+    have hf : ∀ k : Fin L, (assign ys z ∘ eV) (.inr (.inr (.inl k))) = ((vOf a f 2 : ℕ).testBit k).toNat := by
+      intro k
+      have := congrArg (fun g => (g k).1) (decode.left_inv fun k => z (e (.inr (.inl k))))
+      simpa [assign, eV, decode, f, vOf] using this.symm
+    have hwe := hwireEq (assign ys z ∘ eV) (vOf a f) (hassign_x z) hX_hi ha hf
+    constructor
+    · intro hz
+      have hw : ∀ r, (z (e (.inr (.inr r)))).1 = (l[r] (vOf a f)).toNat := by
+        simpa [assign, eV] using hwe.1 fun r => by simpa [test] using hz r.castSucc
+      refine ⟨hw, (hok_iff a f).1 ?_⟩
+      have hlast : (z (e (.inr (.inr r₀)))).1 = 1 := by simpa [test, assign, eV] using hz (Fin.last l.length)
+      rw [← hw r₀, hlast]
+    · rintro ⟨hw, hok⟩ c
+      refine Fin.lastCases ?_ (fun r => ?_) c
+      · simp only [test, Fin.lastCases_last, Function.comp_apply, eV, Equiv.sumCongr_apply,
+          Sum.map_inr, assign, Sum.elim_inr]
+        rw [hw r₀, (hok_iff a f).2 hok]
+      · simp only [test, Fin.lastCases_castSucc]
+        exact hwe.2 (by simpa [assign, eV] using hw) r
+  let φ : {z : Fin q → Fin 2 // ∀ c, test c (assign ys z)} ≃
+      {p : Fin (2 ^ L) × Fin (2 ^ L) // ok X p.2.1 p.1.1} :=
+    { toFun := fun ⟨z, hz⟩ =>
+        ⟨(decode fun k => z (e (.inr (.inl k))), decode fun k => z (e (.inl k))),
+          ((hwire_of z).1 hz).2⟩
+      invFun := fun ⟨⟨f, a⟩, hok⟩ =>
+        let z0 : Q → Fin 2 := fun u =>
+          match u with
+          | .inl k => decode.symm a k
+          | .inr (.inl k) => decode.symm f k
+          | .inr (.inr r) => ⟨(l[r] (vOf a f)).toNat, by cases l[r] (vOf a f) <;> simp⟩
+        ⟨z0 ∘ e.symm, by
+          refine (hwire_of (z0 ∘ e.symm)).2 ?_
+          have ha' : decode (fun k => (z0 ∘ e.symm) (e (.inl k))) = a := by
+            simpa [z0] using decode.apply_symm_apply a
+          have hf' : decode (fun k => (z0 ∘ e.symm) (e (.inr (.inl k)))) = f := by
+            simpa [z0] using decode.apply_symm_apply f
+          rw [ha', hf']
+          exact ⟨fun r => by simp [z0], hok⟩⟩
+      left_inv := fun ⟨z, hz⟩ => by
+        apply Subtype.ext
+        funext j
+        obtain ⟨u, rfl⟩ := e.surjective j
+        rcases u with k | k | r
+        · simpa using congrFun (decode.left_inv fun k => z (e (.inl k))) k
+        · simpa using congrFun (decode.left_inv fun k => z (e (.inr (.inl k)))) k
+        · apply Fin.ext
+          simpa using (((hwire_of z).1 hz).1 r).symm
+      right_inv := fun ⟨⟨f, a⟩, hok⟩ => by
+        apply Subtype.ext
+        apply Prod.ext
+        · simpa using decode.apply_symm_apply f
+        · simpa using decode.apply_symm_apply a }
+  rw [Nat.card_congr φ, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp only [Finset.card_filter, Fintype.sum_prod_type]
+  rw [Fin.sum_univ_eq_sum_range (fun f => ∑ a : Fin (2 ^ L), if ok X a.1 f then 1 else 0)]
+  exact Finset.sum_congr rfl fun f _ => Fin.sum_univ_eq_sum_range (fun a => if ok X a f then 1 else 0) (2 ^ L)
 
 def single (b : ℕ) : Box ℕ where
   Edge := Empty
