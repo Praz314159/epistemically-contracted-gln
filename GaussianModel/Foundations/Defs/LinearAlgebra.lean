@@ -283,7 +283,15 @@ theorem rk_le_rk_add_excess (a b : α) : rk a ≤ rk b + exc a b := by linarith 
   calc exc a b ≤ exc c b := by unfold exc; gcongr
     _ ≤ exc c d := by rw [excess_eq_rank_sub_rank_inf₂, excess_eq_rank_sub_rank_inf₂]; gcongr
 
-theorem excess_triangle₄ (a b c : α) : exc a c ≤ exc a b + exc b c := by sorry
+theorem excess_triangle₄ (a b c : α) : exc a c ≤ exc a b + exc b c := by
+  have h₁ : rk (a ⊔ c) ≤ rk ((a ⊔ b) ⊔ (b ⊔ c)) :=
+    rk_mono (sup_le (le_sup_left.trans le_sup_left) (le_sup_right.trans le_sup_right))
+  have h₂ : rk b ≤ rk ((a ⊔ b) ⊓ (b ⊔ c)) :=
+    rk_mono (le_inf le_sup_right le_sup_left)
+  have h₃ : rk ((a ⊔ b) ⊔ (b ⊔ c)) + rk ((a ⊔ b) ⊓ (b ⊔ c)) = rk (a ⊔ b) + rk (b ⊔ c) :=
+    rk_sup_add_inf (a ⊔ b) (b ⊔ c)
+  unfold exc
+  linarith
 
 theorem excess_sup_right_le (a b c : α) : exc (a ⊔ c) (b ⊔ c) ≤ exc a b := by
   have hsup : (a ⊔ c) ⊔ (b ⊔ c) = a ⊔ (b ⊔ c) := by
