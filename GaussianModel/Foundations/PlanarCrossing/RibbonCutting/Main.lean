@@ -20,7 +20,65 @@ lemma Framed.sound_iff (F : Framed) (X : Finset ℕ) :
       (∀ y ∈ X, ∀ t < F.par.s, Step (2 ^ F.par.k) (2 ^ F.par.a) X F.par.own F.par.nb t y) ∧
       (∀ y ∈ X, ∀ t ≤ F.par.s, ∃ y' ∈ X, F.par.vert y' = F.par.own y t % 2 ^ F.par.a) ∧
       (∀ y ∈ X, F.par.own y F.par.s < 2 ^ F.par.a) ∧
-      ∀ y ∈ X, ∀ y' ∈ X, F.par.own y' F.par.s = F.par.own y F.par.s := by sorry
+      ∀ y ∈ X, ∀ y' ∈ X, F.par.own y' F.par.s = F.par.own y F.par.s := by
+  have h_nodup : (allPorts (F.net X.val)).Nodup ↔
+      ∀ y ∈ X, ∀ j < F.len y, ∀ y' ∈ X, ∀ j' < F.len y', F.port y j = F.port y' j' → y = y' ∧ j = j' := by
+    let S : Finset (Σ _ : ℕ, ℕ) := X.sigma fun y => Finset.range (F.len y)
+    have hall : allPorts (F.net X.val) = S.val.map fun p => toPort (F.port p.1 p.2) := by
+      rw [F.net_eq, allPorts, Multiset.bind_map]
+      simp only [S, Finset.sigma, Multiset.sigma, Multiset.map_bind, Multiset.map_map,
+        Finset.range_val]
+      rfl
+    have hto : Function.Injective toPort := fun a b h => by
+      have h1 : a / 2 = b / 2 := congrArg Prod.fst h
+      have h2 : (a % 2 = 1) ↔ (b % 2 = 1) := by simpa [toPort] using congrArg Prod.snd h
+      omega
+    rw [hall, Multiset.nodup_map_iff_inj_on S.nodup]
+    constructor
+    · intro h y hy j hj y' hy' j' hj' heq
+      have hp : (⟨y, j⟩ : Σ _ : ℕ, ℕ) = ⟨y', j'⟩ :=
+        h ⟨y, j⟩ (by simp [S, hy, hj]) ⟨y', j'⟩ (by simp [S, hy', hj']) (by simp [heq])
+      simpa using hp
+    · intro h p hp q hq heq
+      simp only [S, Finset.mem_val, Finset.mem_sigma, Finset.mem_range] at hp hq
+      obtain ⟨h1, h2⟩ := h p.1 hp.1 p.2 hp.2 q.1 hq.1 q.2 hq.2 (hto heq)
+      exact Sigma.ext h1 (heq_of_eq h2)
+  have h_idle : ∀ y, F.idx y < F.size → ∀ j,
+      (∀ e b, (F.ports (F.par.vert y))[j]? ≠ some (.inr e, b)) ↔
+        F.kind (F.idx y) j < 2 ∧ F.place (F.idx y) j < F.h ^ 3 := by
+    intro y hi j
+    have hh : 0 < F.h := by
+      have := F.k_le
+      omega
+    rw [Framed.ports, globalPorts, List.getElem?_map, ← Framed.idx]
+    cases hr : (F.raw (F.idx y))[j]? with
+    | none =>
+      simp [Framed.kind, Framed.place, hr, pow_pos hh]
+    | some d =>
+      have hmem : d ∈ F.P.ports (F.tile ⟨F.idx y, hi⟩).1 := by
+        have := List.mem_of_getElem? hr
+        simpa [Framed.raw, hi] using this
+      rcases d with ⟨⟨k, z⟩ | e, b⟩
+      · have hz : z < 2 := ((F.tile ⟨F.idx y, hi⟩).2 k z b hmem).2
+        by_cases hk : k < F.h ^ 3
+        · simp [Framed.kind, Framed.place, hr, hk, hz]
+        · simp only [Option.map_some, hk, ↓reduceIte, Framed.kind, Framed.place, hr,
+            Option.elim_some, Sum.elim_inl, and_false, iff_false, not_forall, not_not]
+          split_ifs <;> exact ⟨_, _, rfl⟩
+      · simp [Framed.kind, hr]
+        omega
+  simp only [Framed.Sound, Finset.sum_const, smul_eq_mul, mul_one, h_nodup]
+  constructor
+  · rintro ⟨hp, hcard, hidx, hport⟩
+    refine ⟨Finset.card_pos.2 hp.nonempty, hcard, hport, hidx, hp.lt, ?_, hp.first, hp.step,
+      hp.inside, hp.last, hp.one⟩
+    intro y hy j hj hkp
+    exact hp.idle y hy j hj ((h_idle y (hidx y hy) j).2 hkp)
+  · rintro ⟨hpos, hcard, hport, hidx, hlt, hidle, hfirst, hstep, hinside, hlast, hone⟩
+    refine ⟨⟨Finset.card_pos.1 hpos, hlt, ?_, hfirst, hstep, hinside, hlast, hone⟩,
+      hcard, hidx, hport⟩
+    intro y hy j hj hne
+    exact hidle y hy j hj ((h_idle y (hidx y hy) j).1 hne)
 
 /-! ### Polynomial-size circuit computability -/
 
