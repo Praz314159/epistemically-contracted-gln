@@ -86,7 +86,16 @@ theorem exp_pos (z : Z) : 0 < Z.exp z := Real.exp_pos _
 def Lie : Prop := ∃ V ∈ 𝓝 (1 : Z), ∀ S : Subgroup Z, (S : Set Z) ⊆ V → S = ⊥
 
 theorem lie_of_real_image {V : Set Z} (hV : V ∈ 𝓝 (1 : Z))
-    (hsub : ∀ z ∈ V, |Z.pos z| < 1 ∧ z = Z.real (Z.pos z)) : Z.Lie := by sorry
+    (hsub : ∀ z ∈ V, |Z.pos z| < 1 ∧ z = Z.real (Z.pos z)) : Z.Lie := by
+  refine ⟨V, hV, fun S hS => (Subgroup.eq_bot_iff_forall S).2 fun z hz => ?_⟩
+  have hpos : Z.pos z = 0 := by
+    by_contra hne
+    obtain ⟨n, hn⟩ := Archimedean.arch (1 : ℝ) (abs_pos.2 hne)
+    have hlt := (hsub _ (hS (S.pow_mem hz n))).1
+    rw [Z.pos_pow, abs_mul, Nat.abs_cast] at hlt
+    rw [nsmul_eq_mul] at hn
+    linarith
+  simpa [hpos] using (hsub z (hS hz)).2
 
 theorem isCompact_preimage_pos {s : Set ℝ} (h : IsCompact s) : IsCompact (Z.pos ⁻¹' s) := by sorry
 
