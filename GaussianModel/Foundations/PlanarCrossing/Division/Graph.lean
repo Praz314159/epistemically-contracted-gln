@@ -1,0 +1,181 @@
+import GaussianModel.Foundations.PlanarCrossing.Division.Defs
+
+open Finset Classical
+
+namespace GaussianFoundations.Seed.Division
+
+/-! ### Surface wiring -/
+
+section Wire
+
+variable {L E : Type} {ports : ℕ → List (Port (L ⊕ E))} {G : Finset ℕ} {ls : List L} {γ : ℕ}
+
+def Symm3 (G : Finset ℕ) (n : ℕ → ℕ → ℕ) : Prop :=
+  (∀ v ∈ G, ∀ j < 3, n v j ∈ G) ∧
+  ∀ F : ℕ → ℕ → ℕ, ∑ v ∈ G, ∑ j ∈ range 3, F v (n v j) = ∑ v ∈ G, ∑ j ∈ range 3, F (n v j) v
+
+def Wire (ports : ℕ → List (Port (L ⊕ E))) (G : Finset ℕ) (n : ℕ → ℕ → ℕ) : Prop :=
+  Symm3 G n ∧
+  (∀ v ∈ G, ∀ j e b, (ports v)[j]? = some (.inr e, b) → (.inr e, !b) ∈ ports (n v j)) ∧
+  ∀ v ∈ G, ∀ j, (∀ e b, (ports v)[j]? ≠ some (.inr e, b)) → n v j = v
+
+lemma edge_mate {N : Net (L ⊕ E)} (h : Paired (outerVertex ls ::ₘ N)) {e : E} {b : Bool}
+    (hd : (.inr e, b) ∈ allPorts N) : (.inr e, !b) ∈ allPorts N := by
+  have hm : mate (.inr e, b) ∈ allPorts (outerVertex ls ::ₘ N) :=
+    h ▸ Multiset.mem_map_of_mem _ (by simp [hd])
+  simpa [outerVertex] using hm
+
+lemma nodup_ports (h : OnSurface ports G ls γ) {v : ℕ} (hv : v ∈ G) : (ports v).Nodup :=
+  (Multiset.nodup_bind.1 h.2.2.1).1 _ (Multiset.mem_map_of_mem _ hv)
+
+lemma port_owner (h : OnSurface ports G ls γ) {u v : ℕ} (hu : u ∈ G) (hv : v ∈ G) {d}
+    (du : d ∈ ports u) (dv : d ∈ ports v) : u = v := by
+  by_contra ne
+  have hnd := h.2.2.1
+  rw [← Multiset.cons_erase (s := G.val) hv, Multiset.map_cons, allPorts_cons, Multiset.nodup_add] at hnd
+  exact Multiset.disjoint_left.1 hnd.2.2 (Multiset.mem_coe.2 dv)
+    (mem_allPorts.2 ⟨_, Multiset.mem_map_of_mem _ (mem_erase.2 ⟨ne, hu⟩), du⟩)
+
+lemma wire_cases {n : ℕ → ℕ → ℕ} (hw : Wire ports G n) {v : ℕ} (hv : v ∈ G) (j : ℕ) :
+    n v j = v ∨ ∃ e b, (ports v)[j]? = some (.inr e, b) ∧ (.inr e, !b) ∈ ports (n v j) := by
+  by_cases! ex : ∃ e b, (ports v)[j]? = some (.inr e, b)
+  · obtain ⟨e, b, he⟩ := ex
+    exact .inr ⟨e, b, he, hw.2.1 v hv j e b he⟩
+  · exact .inl (hw.2.2 v hv j ex)
+
+theorem exists_wire (h : OnSurface ports G ls γ) : ∃ n, Wire ports G n := by
+  sorry
+
+end Wire
+
+/-! ### Contraction rounds and rank histories -/
+
+section Contraction
+
+variable (G : Finset ℕ) (n : ℕ → ℕ → ℕ)
+
+def link (c : ℕ → ℕ) (A B : ℕ) : ℕ :=
+  ∑ v ∈ G, ∑ j ∈ range 3, if c v = A ∧ c (n v j) = B then 1 else 0
+
+def classMass (g : ℕ) (c : ℕ → ℕ) (A : ℕ) : ℕ :=
+  ∑ v ∈ G, if c v = A then 1 + g * ∑ j ∈ range 3, (if c (n v j) = A then 0 else 1) else 0
+
+def rk (g N : ℕ) (c : ℕ → ℕ) (A : ℕ) : ℕ := classMass G n g c A * N + A
+
+def cut (c : ℕ → ℕ) : ℕ :=
+  ∑ v ∈ G, ∑ j ∈ range 3, if c (n v j) = c v then 0 else 1
+
+def Conn (c : ℕ → ℕ) : Prop :=
+  (∀ v ∈ G, c v ∈ G) ∧
+  (∀ v ∈ G, c (c v) = c v) ∧
+  ∀ P : ℕ → Prop, (∀ v ∈ G, ∀ j < 3, c (n v j) = c v → (P v ↔ P (n v j))) → ∀ v ∈ G, P v ↔ P (c v)
+
+def Sparse (c : ℕ → ℕ) (γ : ℕ) : Prop :=
+  ∀ T : Finset ℕ, ∑ A ∈ T, ∑ B ∈ T, (if A ≠ B ∧ 0 < link G n c A B then 1 else 0) ≤ 6 * (T.card + γ)
+
+def IsMove (g N : ℕ) (c π : ℕ → ℕ) : Prop :=
+  (∀ A ∈ G.image c, π A ∈ G.image c) ∧
+  (∀ A ∈ G.image c, π (π A) = π A) ∧
+  (∀ A ∈ G.image c, π A ≠ A → classMass G n g c A ≤ 12 * g * link G n c A (π A)) ∧
+  (∀ A ∈ G.image c, rk G n g N c A ≤ rk G n g N c (π A)) ∧
+  ∀ A ∈ G.image c, ∀ B ∈ G.image c, π B = B → classMass G n g c A ≤ 12 * g * link G n c A B →
+    rk G n g N c B ≤ rk G n g N c (π A)
+
+def Solves (p : Par) (r : ℕ → ℕ → ℕ) : Prop :=
+  (∀ v ∈ G, r v 0 % 2 ^ p.a = v) ∧
+  (∀ t < p.s, ∀ v ∈ G, Step (2 ^ p.k) (2 ^ p.a) G r (fun v j => r (n v j)) t v) ∧
+  ∀ v ∈ G, r v p.s < 2 ^ p.a
+
+variable {G n} {g N : ℕ} {c π : ℕ → ℕ}
+
+lemma link_comm (h : Symm3 G n) (c : ℕ → ℕ) (A B : ℕ) : link G n c A B = link G n c B A := by
+  rw [link, h.2 fun u v => if c u = A ∧ c v = B then 1 else 0]
+  simp only [link, and_comm]
+
+lemma rk_mod {A : ℕ} (hA : A < N) : rk G n g N c A % N = A := by
+  simp [rk, Nat.mod_eq_of_lt hA]
+
+lemma sum_link (h : Symm3 G n) (c : ℕ → ℕ) (F : ℕ → ℕ → ℕ) :
+    ∑ v ∈ G, ∑ j ∈ range 3, F (c v) (c (n v j)) =
+      ∑ A ∈ G.image c, ∑ B ∈ G.image c, link G n c A B * F A B := by
+  sorry
+
+lemma classMass_eq (h : Symm3 G n) (g : ℕ) (c : ℕ → ℕ) {A : ℕ} (hA : A ∈ G.image c) :
+    classMass G n g c A =
+      #{v ∈ G | c v = A} + g * ∑ B ∈ G.image c, if B = A then 0 else link G n c A B := by
+  sorry
+
+lemma exists_move (hN : ∀ A ∈ G.image c, A < N) : ∃ π, IsMove G n g N c π := by
+  sorry
+
+lemma move_props (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.image c, A < N) :
+    (Conn G n c → Conn G n (π ∘ c)) ∧
+    (∀ B, classMass G n g (π ∘ c) B ≤ 13 * classMass G n g c B) ∧
+    ∀ {t : ℕ} {r : ℕ → ℕ → ℕ}, (∀ v, r v t = rk G n g N c (c v)) →
+      (∀ v ∈ G, r v (t + 1) % N = π (c v)) →
+      ∀ v ∈ G, Step g N G r (fun v j => r (n v j)) t v := by
+  sorry
+
+lemma move_cut_le (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.image c, A < N)
+    {γ Q : ℕ} (hs : Sparse G n c γ) (hQ : ∀ A, classMass G n g c A ≤ Q) :
+    24 * (g * cut G n (π ∘ c)) ≤ 23 * (g * cut G n c) + (G.card + γ * Q) := by
+  sorry
+
+theorem solves_unique (h : Symm3 G n) {p : Par} {r r' : ℕ → ℕ → ℕ}
+    (hr : Solves G n p r) (hr' : Solves G n p r') :
+    ∀ v ∈ G, ∀ t ≤ p.s, r v t = r' v t := by
+  sorry
+
+theorem exists_history (h : Symm3 G n) {p : Par} {γ : ℕ}
+    (hG : ∀ v ∈ G, v < 2 ^ p.a) (hs : ∀ c, Conn G n c → Sparse G n c γ) :
+    ∃ r, Solves G n p r ∧
+      (∀ v ∈ G, ∀ t, r v t < 2 ^ p.d) ∧
+      (∀ v ∈ G, ∀ t ≤ p.s, r v t % 2 ^ p.a ∈ G ∧ r (r v t % 2 ^ p.a) p.s = r v p.s) ∧
+      Conn G n (r · p.s) ∧
+      (∀ A, #{v ∈ G | r v p.s = A} ≤ p.Q) ∧
+      2 ^ p.k * cut G n (r · p.s) ≤ 2 * G.card + γ * p.Q := by
+  sorry
+
+end Contraction
+
+/-! ### Elementary `ZMod 2` Euler sparsity -/
+
+section Euler
+
+variable {L E : Type} {ports : ℕ → List (Port (L ⊕ E))} {G : Finset ℕ} {ls : List L} {γ : ℕ}
+
+lemma exists_small_span {σ M : Type} [Fintype σ] [AddCommGroup M] (h2 : ∀ m : M, m + m = 0)
+    (Φ : Set (σ → ZMod 2))
+    (hΦ : ∀ op : ZMod 2 → ZMod 2 → ZMod 2, ∀ φ ∈ Φ, ∀ ψ ∈ Φ, (fun i => op (φ i) (ψ i)) ∈ Φ)
+    (δ : (σ → ZMod 2) →+ M) (h3 : ∀ φ ∈ Φ, δ φ ≠ 0 → 3 ≤ #{i | φ i ≠ 0}) (U : Finset σ) :
+    ∃ B : Finset M, 3 * #B ≤ #U ∧
+      ∀ φ ∈ Φ, (∀ i, φ i ≠ 0 → i ∈ U) → ∃ S ⊆ B, δ φ = ∑ b ∈ S, b := by
+  sorry
+
+lemma another_port (h : OnSurface ports G ls γ) {φ : Port (L ⊕ E) → ZMod 2}
+    (hφ : ∀ v ∈ G, ∃ a, Turns φ a (ports v) a) {c : ℕ → ℕ} {cl : Port (L ⊕ E) → ℕ}
+    (hcl : ∀ v ∈ G, ∀ d ∈ ports v, cl d = c v) {d} (hd : d ∈ allPorts (G.val.map ports))
+    (h1 : φ d ≠ φ (mate d)) (h2 : cl (mate d) ≠ cl d) :
+    ∃ d' ∈ allPorts (G.val.map ports), d' ≠ d ∧ cl d' = cl d ∧ φ d' ≠ φ (mate d') ∧
+      ¬ (mate d' ∈ allPorts (G.val.map ports) ∧ cl (mate d') = cl d') := by
+  sorry
+
+lemma exists_pair_chain (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} (hw : Wire ports G n)
+    {c : ℕ → ℕ} (hc : Conn G n c) {cl : Port (L ⊕ E) → ℕ}
+    (hcl : ∀ v ∈ G, ∀ d ∈ ports v, cl d = c v) {A B : ℕ} (hlt : A < B) (hpos : 0 < link G n c A B) :
+    ∃ (d : Port (L ⊕ E)) (f : L ⊕ E → ZMod 2),
+      d ∈ allPorts (G.val.map ports) ∧ mate d ∈ allPorts (G.val.map ports) ∧
+      cl d = A ∧ cl (mate d) = B ∧
+      (∀ v ∈ G, ((ports v).map fun x => f x.1).sum = (if v = A then 1 else 0) + (if v = B then 1 else 0)) ∧
+      ∀ x, ¬ (x ∈ allPorts (G.val.map ports) ∧ mate x ∈ allPorts (G.val.map ports) ∧ cl (mate x) = cl x) →
+        f x.1 = if x.1 = d.1 then 1 else 0 := by
+  sorry
+
+/-- Elementary `ZMod 2` fiber-counting Euler bound: `2 ^ #P ≤ 2 ^ (#T + γ + #B)` with `3 * #B ≤ 2 * #P`. -/
+theorem sparse (h : OnSurface ports G ls γ) {n : ℕ → ℕ → ℕ} (hw : Wire ports G n)
+    (c : ℕ → ℕ) (hc : Conn G n c) : Sparse G n c γ := by
+  sorry
+
+end Euler
+
+end GaussianFoundations.Seed.Division

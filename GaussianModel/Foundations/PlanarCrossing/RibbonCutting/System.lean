@@ -621,7 +621,7 @@ theorem system_value_eq (hS : SurfaceClaim) (hP : PiecesClaim) (x : ℕ → ℕ)
       have hQ_lt : F.par.Q < 2 ^ F.h ^ 4 := Nat.pow_lt_pow_right one_lt_two
         ((show 69 * (F.k + 2) < F.h by linarith [F.k_le]).trans_le (Nat.le_self_pow (by decide) F.h))
       have hmem_im : (H₀ : Set (Finset ℕ)) ⊆ F.piece '' {a | F.Valid a} := fun X hX => by
-        obtain ⟨a, hc, hp⟩ := exists_code hQ_lt (hcard X hX) fun y hy => ((hPasses X hX).lt y hy).trans_le
+        obtain ⟨a, hc, hp⟩ := exists_code hQ_lt (hcard X hX) fun y hy => ((hPasses X hX).2.1 y hy).trans_le
           (Nat.pow_le_pow_right two_pos (by linarith [F.hb_le, F.sq_le.2]))
         obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hX
         have hG_split : G = X.val.map F.par.vert + (s.bind Finset.val).map F.par.vert := by
@@ -660,7 +660,7 @@ theorem system_small (hS : SurfaceClaim) (hP : PiecesClaim) {V V' : ℕ}
     rw [h0', zero_add] at eB
     have hp := (F.net_props hsound.2.2.1).2.1 []
       (((F.net_props hsound.2.2.1).1 []).1 (by simpa [outerVertex, eB] using hB))
-    exact hsound.1.nonempty.ne_empty (by
+    exact hsound.1.1.ne_empty (by
       simpa using hClosed _ (Multiset.map_le_map (Multiset.le_bind _ (Multiset.mem_map_of_mem _ ha)))
         (by simpa [Paired, outerVertex] using hp))
   constructor

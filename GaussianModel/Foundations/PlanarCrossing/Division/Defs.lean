@@ -51,24 +51,24 @@ def labelledPorts (y : ℕ) : List (Port (L ⊕ E × ℕ × ℕ)) :=
   (ports (p.vert y)).mapIdx fun j d =>
     (d.1.map id (·, if d.2 then (fld p.hb y 3, fld p.hb y j) else (fld p.hb y j, fld p.hb y 3)), d.2)
 
-structure Passes (X : Finset ℕ) : Prop where
-  nonempty : X.Nonempty
-  lt : ∀ y ∈ X, y < 2 ^ (p.hb * 5)
-  idle : ∀ y ∈ X, ∀ j < 3, (∀ e b, (ports (p.vert y))[j]? ≠ some (.inr e, b)) → fld p.hb y j = fld p.hb y 3
-  first : ∀ y ∈ X, p.own y 0 % 2 ^ p.a = p.vert y
-  step : ∀ y ∈ X, ∀ t < p.s, Step (2 ^ p.k) (2 ^ p.a) X p.own p.nb t y
-  inside : ∀ y ∈ X, ∀ t ≤ p.s, ∃ y' ∈ X, p.vert y' = p.own y t % 2 ^ p.a
-  last : ∀ y ∈ X, p.own y p.s < 2 ^ p.a
-  one : ∀ y ∈ X, ∀ y' ∈ X, p.own y' p.s = p.own y p.s
+def Passes (X : Finset ℕ) : Prop :=
+  X.Nonempty ∧
+  (∀ y ∈ X, y < 2 ^ (p.hb * 5)) ∧
+  (∀ y ∈ X, ∀ j < 3, (∀ e b, (ports (p.vert y))[j]? ≠ some (.inr e, b)) → fld p.hb y j = fld p.hb y 3) ∧
+  (∀ y ∈ X, p.own y 0 % 2 ^ p.a = p.vert y) ∧
+  (∀ y ∈ X, ∀ t < p.s, Step (2 ^ p.k) (2 ^ p.a) X p.own p.nb t y) ∧
+  (∀ y ∈ X, ∀ t ≤ p.s, ∃ y' ∈ X, p.vert y' = p.own y t % 2 ^ p.a) ∧
+  (∀ y ∈ X, p.own y p.s < 2 ^ p.a) ∧
+  (∀ y ∈ X, ∀ y' ∈ X, p.own y' p.s = p.own y p.s)
 
 end Par
 
-structure OnSurface {L E : Type} (ports : ℕ → List (Port (L ⊕ E))) (G : Finset ℕ) (ls : List L) (γ : ℕ) : Prop where
-  deg : ∀ v ∈ G, (ports v).length ≤ 3
-  legs : ∀ v ∈ G, ∀ l, (.inl l, false) ∉ ports v
-  nodup : (allPorts (G.val.map ports)).Nodup
-  paired : Paired (outerVertex ls ::ₘ G.val.map ports)
-  handles : Handles γ (G.val.map ports)
+def OnSurface {L E : Type} (ports : ℕ → List (Port (L ⊕ E))) (G : Finset ℕ) (ls : List L) (γ : ℕ) : Prop :=
+  (∀ v ∈ G, (ports v).length ≤ 3) ∧
+  (∀ v ∈ G, ∀ l, (.inl l, false) ∉ ports v) ∧
+  (allPorts (G.val.map ports)).Nodup ∧
+  Paired (outerVertex ls ::ₘ G.val.map ports) ∧
+  Handles γ (G.val.map ports)
 
 def PiecesClaim : Prop :=
   ∀ (L E : Type) (p : Par) (ports : ℕ → List (Port (L ⊕ E))) (G : Finset ℕ) (ls : List L) (γ : ℕ),
