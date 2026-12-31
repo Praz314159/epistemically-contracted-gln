@@ -344,7 +344,69 @@ abbrev relabel (f : E → E') (d : Port (ℕ ⊕ E)) : Port (ℕ ⊕ E') := (d.1
 lemma passes_relabel (f : E → E') {μ' : Port (ℕ ⊕ E') → Mark}
     (h : ∀ d, d ∈ v ∨ Edged d → μ' (relabel f d) = μ d) :
     Passes b B μ' (rename f v) ↔ Passes b B μ v := by
-  sorry
+  have hrename : rename f v = v.map (relabel f) := rfl
+  have hed : ∀ d, Edged (relabel f d) ↔ Edged d := fun d => by obtain ⟨_ | _, _⟩ := d <;> rfl
+  have hleg : ∀ d l s, relabel f d = (.inl l, s) ↔ d = (.inl l, s) := fun d l s => by
+    obtain ⟨_ | _, _⟩ := d <;> simp [relabel]
+  have hmem_leg : ∀ l s, (.inl l, s) ∈ rename f v ↔ (.inl l, s) ∈ v := fun l s => by
+    simp [hrename, hleg]
+  have hμ_mate : ∀ d, Edged d → μ' (mate (relabel f d)) = μ (mate d) := fun d he => h (mate d) (.inr he)
+  have hdown : ∀ d, Down μ' (relabel f d) ↔ Down μ d := fun d =>
+    if he : Edged d then by simp only [Down, hed, he, h d (.inr he), hμ_mate d he]
+    else by simp [Down, hed, he]
+  have hbranch : ∀ d, Branch μ' (relabel f d) ↔ Branch μ d := fun d =>
+    if he : Edged d then by simp only [Branch, hed, he, h d (.inr he), hμ_mate d he]
+    else by simp [Branch, hed, he]
+  have hchord : ∀ d, Chord μ' (relabel f d) ↔ Chord μ d := fun d => by simp only [Chord, hed, hbranch]
+  have hcross : ∀ d, cross μ' (relabel f d) = relabel f (cross μ d) := fun d => by
+    by_cases hb : Branch μ d <;> simp [cross, hbranch, hb]
+  have hrise : ∀ d, rise μ' (relabel f d) = rise μ d := fun d => by
+    by_cases hc : Chord μ d
+    · simp only [rise, hchord, hc, h d (.inr hc.1), hμ_mate d hc.1]
+    · simp [rise, hchord, hc]
+  have hcorners : corners (rename f v) = (corners v).map fun p => (relabel f p.1, relabel f p.2) := by
+    simp [corners, hrename, ← List.map_rotate, List.zip_map]
+  have hstep : ∀ p ∈ corners v,
+      Step b μ' (cross μ' (relabel f p.1)) (relabel f p.2) ↔ Step b μ (cross μ p.1) p.2 := by
+    intro p hp
+    have hmem := mem_of_corner hp
+    have hc : cross μ p.1 ∈ v ∨ Edged (cross μ p.1) := by
+      by_cases hb : Branch μ p.1
+      · exact .inr (by rw [cross, if_pos hb]; exact hb.1)
+      · exact .inl (by rw [cross, if_neg hb]; exact hmem.1)
+    simp [Step, hcross, h _ hc, h _ (.inl hmem.2), hleg, hrise, hed]
+  unfold Passes
+  refine and_congr ?_ (and_congr ?_ (and_congr ?_ (and_congr ?_ ?_)))
+  · unfold TreeAt
+    refine and_congr ?_ (and_congr ?_ (and_congr ?_ (and_congr ?_ ?_)))
+    · simp only [hrename, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+      exact forall₂_congr fun d hd => forall₂_congr fun d' hd' => by
+        rw [h d (.inl hd), h d' (.inl hd')]
+    · simp only [hmem_leg]
+      exact imp_congr_right fun h0 => by
+        rw [show (leg 0 : Port (ℕ ⊕ E')) = relabel f (leg 0) from rfl, h _ (.inl h0)]
+    · simp only [hrename, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hed]
+      exact forall₂_congr fun d hd => imp_congr_right fun he => by
+        rw [h d (.inl hd), hμ_mate d he]
+    · simp only [hrename, List.length_map, List.getElem_map]
+      exact forall₂_congr fun i hi => by
+        simp only [h _ (.inl (List.getElem_mem hi)), hdown]
+    · rw [hmem_leg]
+      refine or_congr_right ?_
+      simp only [hrename, List.mem_map, exists_exists_and_eq_and]
+      exact exists_congr fun d => and_congr_right fun hd => by rw [h d (.inl hd)]
+  · simp only [hcorners, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    exact forall₂_congr hstep
+  · simp only [hmem_leg]
+    refine forall₂_congr fun l s => imp_congr_right fun hl => and_congr_right ?_
+    rintro rfl
+    rw [show (leg l : Port (ℕ ⊕ E')) = relabel f (leg l) from rfl, h _ (.inl hl)]
+  · simp only [hrename, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hchord]
+    exact forall₂_congr fun d hd => imp_congr_right fun hc => by
+      rw [h d (.inl hd), hμ_mate d hc.1]
+  · simp only [hrename, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hed]
+    exact forall₂_congr fun d hd => and_congr (by rw [h d (.inl hd)])
+      (imp_congr_right fun he => by rw [hμ_mate d he])
 
 def Locally (b B : ℕ) (μ : Port (ℕ ⊕ E) → Mark) (v : List (Port (ℕ ⊕ E))) : Prop :=
   ∃ ν : Port (ℕ ⊕ E) → Mark, (∀ d, Edged d → ν d = μ d) ∧ Passes b B ν v
