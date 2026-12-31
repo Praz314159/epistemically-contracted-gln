@@ -282,7 +282,116 @@ lemma move_props (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.im
     ∀ {t : ℕ} {r : ℕ → ℕ → ℕ}, (∀ v, r v t = rk G n g N c (c v)) →
       (∀ v ∈ G, r v (t + 1) % N = π (c v)) →
       ∀ v ∈ G, Step g N G r (fun v j => r (n v j)) t v := by
-  sorry
+  obtain ⟨hπ_mem, hπ_idem, hπ_ne, hπ_le, hπ_max⟩ := hm
+  have hpos : ∀ A ∈ G.image c, 1 ≤ classMass G n g c A := fun A hA => by
+    obtain ⟨v, hv, rfl⟩ := mem_image.1 hA
+    rw [classMass]
+    exact le_trans (by simp) (single_le_sum (fun _ _ => Nat.zero_le _) hv)
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨hc1, hc2, hc3⟩
+    refine ⟨fun v hv => ?_, fun v hv => ?_, fun P hP v hv => ?_⟩
+    · obtain ⟨w, hw, hw'⟩ := mem_image.1 (hπ_mem _ (mem_image_of_mem c hv))
+      simpa [← hw'] using hc1 w hw
+    · obtain ⟨w, hw, hw'⟩ := mem_image.1 (hπ_mem _ (mem_image_of_mem c hv))
+      simp only [Function.comp_apply]
+      rw [← hw', hc2 w hw, hw', hπ_idem _ (mem_image_of_mem c hv)]
+    · have hPc : ∀ u ∈ G, P u ↔ P (c u) :=
+        hc3 P fun u hu j hj heq => hP u hu j hj (by simp [heq])
+      have hcv : c v ∈ G.image c := mem_image_of_mem c hv
+      by_cases hfix : π (c v) = c v
+      · simpa [hfix] using hPc v hv
+      · have hlink : link G n c (c v) (π (c v)) ≠ 0 := fun h0 => by
+          simpa [h0] using (hpos _ hcv).trans (hπ_ne _ hcv hfix)
+        obtain ⟨u, hu, hju⟩ := exists_ne_zero_of_sum_ne_zero hlink
+        obtain ⟨j, hj, hne⟩ := exists_ne_zero_of_sum_ne_zero hju
+        obtain ⟨hcu, hcn⟩ := (ite_ne_right_iff.1 hne).1
+        have hstep := hP u hu j (mem_range.1 hj) (by simp [hcu, hcn, hπ_idem _ hcv])
+        have hnu := hPc _ (h.1 u hu j (mem_range.1 hj))
+        have hu' := hPc u hu
+        have hv' := hPc v hv
+        simp only [Function.comp_apply, hcu, hcn] at hu' hnu ⊢
+        tauto
+  · intro B
+    by_cases hB : B ∈ G.image (π ∘ c)
+    swap
+    · have : classMass G n g (π ∘ c) B = 0 :=
+        sum_eq_zero fun v hv => if_neg fun heq => hB (mem_image.2 ⟨v, hv, heq⟩)
+      omega
+    obtain ⟨v₀, hv₀, hv₀B⟩ := mem_image.1 hB
+    have hB_mem : B ∈ G.image c := hv₀B ▸ hπ_mem _ (mem_image_of_mem c hv₀)
+    have hπB : π B = B := hv₀B ▸ hπ_idem _ (mem_image_of_mem c hv₀)
+    calc classMass G n g (π ∘ c) B
+        ≤ ∑ v ∈ G, ∑ A ∈ G.image c, if c v = A then
+            (if π A = B then 1 + g * ∑ j ∈ range 3, (if c (n v j) = A then 0 else 1) else 0)
+          else 0 := by
+          refine sum_le_sum fun v hv => ?_
+          simp only [sum_ite_eq, mem_image_of_mem c hv, ↓reduceIte, Function.comp_apply]
+          split_ifs with hcv
+          · gcongr with j _
+            split_ifs <;> simp_all
+          · exact le_rfl
+      _ = ∑ A ∈ G.image c, if π A = B then classMass G n g c A else 0 := by
+          rw [sum_comm]
+          exact sum_congr rfl fun A _ => by by_cases hA : π A = B <;> simp [hA, classMass]
+      _ ≤ ∑ A ∈ G.image c, ((if A = B then classMass G n g c B else 0) +
+            12 * g * (if A = B then 0 else link G n c B A)) := by
+          refine sum_le_sum fun A hA => ?_
+          by_cases hAB : A = B
+          · subst hAB; simp [hπB]
+          · by_cases hπA : π A = B
+            · simpa [hAB, hπA, link_comm h c A B] using
+                hπ_ne A hA fun heq => hAB (heq.symm.trans hπA)
+            · simp [hAB, hπA]
+      _ = classMass G n g c B +
+            12 * (g * ∑ A ∈ G.image c, if A = B then 0 else link G n c B A) := by
+          rw [sum_add_distrib, ← mul_sum, mul_assoc]
+          simp [hB_mem]
+      _ ≤ 13 * classMass G n g c B := by
+          have := classMass_eq h g c hB_mem
+          omega
+  · intro t r ht ht1 v hv
+    have hmod : ∀ u ∈ G, r u t % N = c u := fun u hu => by
+      rw [ht, rk_mod (hN _ (mem_image_of_mem c hu))]
+    have hmass : ∀ A, mass g N G r (fun u j => r (n u j)) t A = classMass G n g c A := fun A =>
+      sum_congr rfl fun u hu => by
+        rw [hmod u hu, sum_congr rfl fun j hj => by rw [hmod _ (h.1 u hu j (mem_range.1 hj))]]
+    have hpull : ∀ A C, C ∈ G.image c → π C = C →
+        pull N G r (fun u j => r (n u j)) t A (rk G n g N c C) = link G n c A C :=
+      fun A C hC hπC => sum_congr rfl fun u hu => by
+        rw [hmod u hu]
+        by_cases hcu : c u = A
+        · simp only [hcu, ↓reduceIte, true_and]
+          refine sum_congr rfl fun j hj => if_congr ⟨fun ⟨heq, _⟩ => ?_, fun heq => ?_⟩ rfl rfl
+          · have := congrArg (· % N) heq
+            rwa [hmod _ (h.1 u hu j (mem_range.1 hj)), rk_mod (hN C hC)] at this
+          · exact ⟨by rw [ht, heq],
+              by rw [ht1 _ (h.1 u hu j (mem_range.1 hj)), heq, hπC, rk_mod (hN C hC)]⟩
+        · simp [hcu]
+    have hcv : c v ∈ G.image c := mem_image_of_mem c hv
+    have hπcv : π (c v) ∈ G.image c := hπ_mem _ hcv
+    refine ⟨?_, rk G n g N c (π (c v)), ?_, by rw [ht1 v hv, rk_mod (hN _ hπcv)], ?_⟩
+    · rw [hmass, hmod v hv, ht v, rk, add_comm,
+        Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt (hN _ hcv)),
+        Nat.div_eq_of_lt (hN _ hcv), zero_add]
+    · by_cases hfix : π (c v) = c v
+      · exact Or.inl (by rw [ht v, hfix])
+      · rw [Choice, hmass, hmod v hv, hpull _ _ hπcv (hπ_idem _ hcv)]
+        exact Or.inr (hπ_ne _ hcv hfix)
+    · rintro B' (rfl | hch)
+      · rw [ht v]; exact hπ_le _ hcv
+      · rw [hmass, hmod v hv] at hch
+        have hne0 : pull N G r (fun u j => r (n u j)) t (c v) B' ≠ 0 := fun h0 => by
+          simpa [h0] using (hpos _ hcv).trans hch
+        obtain ⟨u, hu, hju⟩ := exists_ne_zero_of_sum_ne_zero hne0
+        obtain ⟨j, hj, hne⟩ := exists_ne_zero_of_sum_ne_zero (ite_ne_right_iff.1 hju).2
+        obtain ⟨hB', hB'mod⟩ := (ite_ne_right_iff.1 hne).1
+        have hnu : n u j ∈ G := h.1 u hu j (mem_range.1 hj)
+        have hC' : c (n u j) ∈ G.image c := mem_image_of_mem c hnu
+        have hB'eq : B' = rk G n g N c (c (n u j)) := hB'.symm.trans (ht _)
+        have hπC' : π (c (n u j)) = c (n u j) := by
+          rw [← ht1 _ hnu, hB'mod, hB'eq, rk_mod (hN _ hC')]
+        rw [hB'eq, hpull _ _ hC' hπC'] at hch
+        exact hB'eq ▸ hπ_max _ hcv _ hC' hπC' hch
 
 lemma move_cut_le (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.image c, A < N)
     {γ Q : ℕ} (hs : Sparse G n c γ) (hQ : ∀ A, classMass G n g c A ≤ Q) :
