@@ -89,8 +89,90 @@ lemma IsCode.inj {W Q a b : ℕ} (ha : IsCode W Q a) (hb : IsCode W Q b) (h : de
       rw [← Nat.div_add_mod x (2 ^ W), ← Nat.div_add_mod y (2 ^ W), hdiv, hmod]
   exact hrec (Q + 1) a b ha.1 hb.1 hfld
 
+private lemma sum_digits_lt {W : ℕ} (f : ℕ → ℕ) :
+    ∀ n, (∀ k < n, f k < 2 ^ W) → ∑ k ∈ range n, f k * 2 ^ (W * k) < 2 ^ (W * n)
+  | 0, _ => by simp
+  | n + 1, hf => by
+    rw [Finset.sum_range_succ]
+    have h1 : ∑ k ∈ range n, f k * 2 ^ (W * k) < 2 ^ (W * n) :=
+      sum_digits_lt f n fun k hk => hf k (Nat.lt_succ_of_lt hk)
+    have h2 : f n + 1 ≤ 2 ^ W := hf n (Nat.lt_succ_self n)
+    calc
+      ∑ k ∈ range n, f k * 2 ^ (W * k) + f n * 2 ^ (W * n)
+          < 2 ^ (W * n) + f n * 2 ^ (W * n) := Nat.add_lt_add_right h1 _
+      _ = (f n + 1) * 2 ^ (W * n) := by ring
+      _ ≤ 2 ^ W * 2 ^ (W * n) := Nat.mul_le_mul_right _ h2
+      _ = 2 ^ (W * (n + 1)) := by rw [Nat.mul_succ, pow_add, mul_comm]
+
+private lemma fld_sum_digits {W n m : ℕ} {f : ℕ → ℕ}
+    (hf : ∀ k < n, f k < 2 ^ W) (hm : m < n) :
+    fld W (∑ k ∈ range n, f k * 2 ^ (W * k)) m = f m := by
+  have hsplit : n = (m + 1) + (n - (m + 1)) := by omega
+  let low := ∑ k ∈ range m, f k * 2 ^ (W * k)
+  let high := ∑ j ∈ range (n - (m + 1)), f (m + 1 + j) * 2 ^ (W * j)
+  have hsum : ∑ k ∈ range n, f k * 2 ^ (W * k) = low + (f m + 2 ^ W * high) * 2 ^ (W * m) := by
+    conv_lhs => rw [hsplit, Finset.sum_range_add, Finset.sum_range_succ]
+    have hhi : ∑ j ∈ range (n - (m + 1)), f (m + 1 + j) * 2 ^ (W * (m + 1 + j)) =
+        2 ^ W * high * 2 ^ (W * m) := by
+      simp only [high, Finset.mul_sum, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hexp : 2 ^ (W * (m + 1 + j)) = 2 ^ W * 2 ^ (W * j) * 2 ^ (W * m) := by
+        rw [show W * (m + 1 + j) = W + W * j + W * m by ring, pow_add, pow_add]
+      rw [hexp]; ring
+    rw [hhi]; dsimp [low]; ring
+  have hlow : low < 2 ^ (W * m) := sum_digits_lt f m fun k hk => hf k (hk.trans hm)
+  unfold fld
+  rw [hsum, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlow, zero_add,
+    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hf m hm)]
+
 lemma exists_code {W Q : ℕ} (hQ : Q < 2 ^ W) {X : Finset ℕ} (hX : X.card ≤ Q) (h : ∀ x ∈ X, x < 2 ^ W) :
-    ∃ a, IsCode W Q a ∧ decode W Q a = X := by sorry
+    ∃ a, IsCode W Q a ∧ decode W Q a = X := by
+  let L : List ℕ := (List.range (2 ^ W)).filter fun x => decide (x ∈ X)
+  have hL_pw : L.Pairwise (· < ·) := List.pairwise_lt_range.filter _
+  have hL_mem : ∀ x, x ∈ L ↔ x ∈ X := fun x => by
+    simp only [L, List.mem_filter, List.mem_range, decide_eq_true_eq]
+    exact ⟨And.right, fun hx => ⟨h x hx, hx⟩⟩
+  have hL_toFinset : L.toFinset = X := by
+    ext x
+    simp [hL_mem]
+  have hL_len : L.length = X.card := by
+    rw [← hL_toFinset, List.toFinset_card_of_nodup (hL_pw.imp ne_of_lt)]
+  let f : ℕ → ℕ
+    | 0 => L.length
+    | i + 1 => if hi : i < L.length then L[i] else 0
+  have hf : ∀ k < Q + 1, f k < 2 ^ W := by
+    rintro (_ | i) hk
+    · dsimp [f]; omega
+    · dsimp [f]
+      split_ifs with hi
+      · exact h _ ((hL_mem _).1 (List.getElem_mem hi))
+      · positivity
+  let a : ℕ := ∑ k ∈ range (Q + 1), f k * 2 ^ (W * k)
+  have hfld : ∀ k < Q + 1, fld W a k = f k := fun k hk => fld_sum_digits hf hk
+  have hfld0 : fld W a 0 = L.length := hfld 0 (Nat.zero_lt_succ Q)
+  have hcode : IsCode W Q a := by
+    refine ⟨sum_digits_lt f (Q + 1) hf, ?_, ?_, ?_⟩
+    · rw [hfld0, hL_len]; exact hX
+    · intro i hi j hj hji hi0
+      rw [hfld0] at hi0
+      have hj0 : j < L.length := hji.trans hi0
+      rw [hfld (j + 1) (by omega), hfld (i + 1) (by omega)]
+      simp only [f, hj0, hi0, ↓reduceDIte]
+      exact (List.pairwise_iff_getElem.1 hL_pw) j i hj0 hi0 hji
+    · intro i hi hi0
+      rw [hfld0] at hi0
+      rw [hfld (i + 1) (by omega)]
+      simp only [f, not_lt.2 hi0, ↓reduceDIte]
+  refine ⟨a, hcode, ?_⟩
+  rw [decode, if_pos hcode]
+  have hmap : ((List.range (fld W a 0)).map fun i => fld W a (i + 1)) = L := by
+    rw [hfld0]
+    refine List.ext_getElem (by simp) fun i hi _ => ?_
+    simp only [List.getElem_map, List.getElem_range]
+    have hiL : i < L.length := by simpa using hi
+    rw [hfld (i + 1) (by omega)]
+    simp [f, hiL]
+  rw [hmap, hL_toFinset]
 
 lemma mem_decode {W Q a x : ℕ} :
     x ∈ decode W Q a ↔ ∃ i < Q, (IsCode W Q a ∧ i < fld W a 0) ∧ fld W a (i + 1) = x := by
