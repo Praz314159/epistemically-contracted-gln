@@ -428,7 +428,117 @@ lemma place_le (i j : ℕ) : F.place i j ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ F
       have hs : s.toNat ≤ 1 := by cases s <;> decide
       omega
 
-lemma port_lt (y j : ℕ) : F.port y j < 2 ^ F.h ^ 4 := by sorry
+lemma port_lt (y j : ℕ) : F.port y j < 2 ^ F.h ^ 4 := by
+  let i := F.par.vert y % 2 ^ F.h
+  let k := F.place (F.idx y) j
+  let c := F.kind (F.idx y) j
+  let own := fld F.par.hb y 3
+  let nb := fld F.par.hb y j
+  let A := if sideOf F.h F.w k c = 1 then Nat.pair own nb else Nat.pair nb own
+  let M := F.h ^ 2 * 2
+  have hpk : k ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ c < 4 := by
+    dsimp only [k, c, place, kind]
+    cases hget : (F.raw (F.idx y))[j]? with
+    | none => simp
+    | some d =>
+      simp only [Option.elim_some]
+      have hmem : d ∈ F.raw (F.idx y) := List.mem_of_getElem? hget
+      have hidx : F.idx y < F.size := by
+        by_contra hlt
+        simp [raw, hlt] at hmem
+      have hmem' : d ∈ F.P.ports (F.tile ⟨F.idx y, hidx⟩).1 := by
+        simpa [raw, hidx] using hmem
+      rcases d with ⟨⟨k₀, y₀⟩ | e, s⟩
+      · have hty := (F.tile ⟨F.idx y, hidx⟩).2 k₀ y₀ s hmem'
+        simp only [Sum.elim_inl]
+        omega
+      · simp only [Sum.elim_inr]
+        refine ⟨?_, by cases s <;> simp⟩
+        have hwords : F.words.length ≤ 2 ^ F.h * 3 := by
+          calc
+            F.words.length
+                = ((List.range F.size).map fun r => ((F.raw r).map Prod.fst).length).sum := by
+                  simp [words, List.length_flatMap]
+            _ ≤ ((List.range F.size).map fun r => ((F.raw r).map Prod.fst).length).length * 3 := by
+                  refine List.sum_le_card_nsmul _ 3 fun x hx => ?_
+                  rcases List.mem_map.1 hx with ⟨r, _, rfl⟩
+                  simpa using F.length_raw_le_three r
+            _ = F.size * 3 := by simp
+            _ ≤ 2 ^ F.n * 3 := Nat.mul_le_mul_right 3 F.size_le
+            _ ≤ 2 ^ F.h * 3 := Nat.mul_le_mul_right 3 (Nat.pow_le_pow_right (by omega) F.n_le)
+        have hedge : F.edge e ≤ F.words.length := @List.idxOf_le_length _ instBEqOfDecidableEq _ _ _
+        omega
+  have hhb : F.par.hb * 2 + 2 ≤ M := by
+    have hd : F.par.d ≤ 3 * F.h := by
+      have := F.k_le
+      dsimp only [Par.d, par]
+      omega
+    have hs : 4 * (F.par.s + 1) ≤ F.h := by
+      have := F.k_le
+      dsimp only [Par.s, par]
+      omega
+    have h4 : 4 * F.par.hb ≤ 3 * F.h ^ 2 := by
+      calc
+        4 * F.par.hb = F.par.d * (4 * (F.par.s + 1)) := by dsimp only [Par.hb]; ring
+        _ ≤ (3 * F.h) * F.h := Nat.mul_le_mul hd hs
+        _ = 3 * F.h ^ 2 := by ring
+    have hsq := F.sq_le.1
+    dsimp only [M]
+    omega
+  have hA : A < 2 ^ (F.par.hb * 2) := by
+    dsimp only [A]
+    split_ifs
+    · exact pair_lt (fld_lt _ _ _) (fld_lt _ _ _)
+    · exact pair_lt (fld_lt _ _ _) (fld_lt _ _ _)
+  have hA2 : 2 * A + 2 < 2 ^ M := by
+    calc
+      2 * A + 2 = 2 * (A + 1) := by ring
+      _ ≤ 2 * 2 ^ (F.par.hb * 2) := Nat.mul_le_mul_left 2 hA
+      _ = 2 ^ (F.par.hb * 2 + 1) := by rw [pow_succ, mul_comm]
+      _ < 2 ^ (F.par.hb * 2 + 2) := Nat.pow_lt_pow_right (by omega) (by omega)
+      _ ≤ 2 ^ M := Nat.pow_le_pow_right (by omega) hhb
+  have hmod : ∀ x, x % 2 ^ F.h < 2 ^ M := fun x =>
+    (Nat.mod_lt x (by positivity)).trans_le
+      (Nat.pow_le_pow_right (by omega) (by have := F.sq_le.1; dsimp only [M]; omega))
+  have hk : k < 2 ^ M := by
+    calc
+      k ≤ numLegs F.h F.w + 2 ^ F.h * 3 := hpk.1
+      _ ≤ 2 ^ F.h + 2 ^ F.h * 3 := Nat.add_le_add_right F.legs _
+      _ = 2 ^ (F.h + 2) := by rw [pow_add]; ring
+      _ < 2 ^ (F.h + 3) := Nat.pow_lt_pow_right (by omega) (by omega)
+      _ ≤ 2 ^ M := Nat.pow_le_pow_right (by omega) (by have := F.sq_le.1; dsimp only [M]; omega)
+  have hc : c < 2 ^ M := by
+    calc
+      c < 2 ^ 2 := hpk.2
+      _ ≤ 2 ^ M := Nat.pow_le_pow_right (by omega) (by have := F.sq_le.1; dsimp only [M]; omega)
+  have hquad : ∀ a b c' d, a < 2 ^ M → b < 2 ^ M → c' < 2 ^ M → d < 2 ^ M →
+      quad a b c' d < 2 ^ (M * 2 * 2) := fun a b c' d ha hb hc' hd =>
+    pair_lt (pair_lt ha hb) (pair_lt hc' hd)
+  have hword : wordOf F.h F.w i k c A < 2 ^ (M * 2 * 2) := by
+    unfold wordOf
+    split_ifs with h1 h2 h3
+    · exact hquad _ _ _ _ hA2 (hmod _) hk (by positivity)
+    · exact hquad _ _ _ _ (by positivity) (hmod _) hk hc
+    · exact hquad _ _ _ _ (by omega) (hmod _) hk hc
+    · have hk' :
+          F.h ^ 3 + 2 * F.w * ((k - F.h ^ 3) / (2 * F.w)) +
+            (2 * F.w - 1 - (k - F.h ^ 3) % (2 * F.w)) < 2 ^ M := by
+        have hdm := Nat.div_add_mod (k - F.h ^ 3) (2 * F.w)
+        omega
+      exact hquad _ _ _ _ (by omega) (hmod _) hk' hc
+  have hside : sideOf F.h F.w k c < 2 := by
+    unfold sideOf
+    split_ifs <;> omega
+  have hexp : M * 2 * 2 + 1 ≤ F.h ^ 4 := by
+    have h1 := F.sq_le.1
+    have h2 := F.sq_le.2
+    dsimp only [M]
+    omega
+  calc
+    F.port y j = 2 * wordOf F.h F.w i k c A + sideOf F.h F.w k c := rfl
+    _ < 2 * 2 ^ (M * 2 * 2) := by omega
+    _ = 2 ^ (M * 2 * 2 + 1) := by rw [pow_succ, mul_comm]
+    _ ≤ 2 ^ F.h ^ 4 := Nat.pow_le_pow_right (by omega) hexp
 
 /-! ### Ribbon-cutting correspondence and size bound -/
 
