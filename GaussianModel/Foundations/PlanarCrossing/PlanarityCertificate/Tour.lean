@@ -92,7 +92,30 @@ lemma Simple.of_paired (hb : 0 < b) (h : Paired (outerVertex (List.range b) ::�
 lemma nx_spec (hS : Simple b G) (hv : v ∈ G) :
     v.rotate 1 = v.map (nx G) ∧
     ∀ {φ : Port (ℕ ⊕ E) → ZMod 2}, (∃ a, Turns φ a v a) ↔ ∀ d ∈ v, φ (nx G d) = φ (mate d) := by
-  sorry
+  have hnd : v.Nodup := by
+    obtain ⟨G', rfl⟩ := Multiset.exists_cons_of_mem hv
+    exact Multiset.coe_nodup.1 (Multiset.nodup_add.1 (by simpa [allPorts_cons] using hS.2.1)).1
+  have hrot : v.rotate 1 = v.map (nx G) := by
+    have : LawfulBEq (ℕ ⊕ E) :=
+      { rfl := fun {a} => by cases a <;> simp [BEq.beq, Sum.instBEq.beq]
+        eq_of_beq := fun {a b} h => by cases a <;> cases b <;> simp_all [BEq.beq, Sum.instBEq.beq] }
+    refine List.ext_getElem (by simp) fun i hi₁ _ => ?_
+    have hi : i < v.length := by simpa using hi₁
+    have hm : (i + 1) % v.length < v.length := Nat.mod_lt _ (by omega)
+    simp [nx, vx_eq hS hv (List.getElem_mem hi), hnd.idxOf_getElem i hi, hm]
+  have hturns : ∀ (φ : Port (ℕ ⊕ E) → ZMod 2) (d₀ x : Port (ℕ ⊕ E)) (t : List (Port (ℕ ⊕ E))),
+      Turns φ (φ (mate x)) t (φ d₀) ↔ ∀ p ∈ (x :: t).zip (t ++ [d₀]), φ p.2 = φ (mate p.1) := by
+    intro φ d₀ x t
+    induction t generalizing x with
+    | nil => simp [Turns, eq_comm]
+    | cons y t ih => simp [Turns, ih]
+  refine ⟨hrot, fun {φ} => ?_⟩
+  cases v with
+  | nil => simp [Turns]
+  | cons d₀ t =>
+    simp only [Turns, exists_eq_left', hturns]
+    rw [show t ++ [d₀] = (d₀ :: t).map (nx G) by simpa using hrot,
+      ← List.map_prod_left_eq_zip, List.forall_mem_map]
 
 lemma forall_corners (hS : Simple b G) (hv : v ∈ G) {R : Port (ℕ ⊕ E) × Port (ℕ ⊕ E) → Prop} :
     (∀ p ∈ corners v, R p) ↔ ∀ d ∈ v, R (d, nx G d) := by
