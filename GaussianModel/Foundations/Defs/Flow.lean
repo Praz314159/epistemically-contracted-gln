@@ -43,7 +43,14 @@ variable (Z : Flow)
 theorem dist_mul_mul_le (a b a' b' : Z) : dist (a * b) (a' * b') ≤ dist a a' + dist b b' := by
   simpa using dist_triangle (a * b) (a' * b) (a' * b')
 
-theorem uniformContinuous_div : UniformContinuous fun p : Z × Z => p.1 / p.2 := by sorry
+theorem uniformContinuous_div : UniformContinuous fun p : Z × Z => p.1 / p.2 := by
+  refine (LipschitzWith.of_dist_le_mul (K := 2) fun p q => ?_).uniformContinuous
+  calc dist (p.1 / p.2) (q.1 / q.2)
+      = dist (p.1 * p.2⁻¹) (q.1 * q.2⁻¹) := by simp [div_eq_mul_inv]
+    _ ≤ dist p.1 q.1 + dist p.2⁻¹ q.2⁻¹ := Z.dist_mul_mul_le _ _ _ _
+    _ = dist p.1 q.1 + dist p.2 q.2 := by rw [dist_inv_inv]
+    _ ≤ dist p q + dist p q := add_le_add (le_max_left _ _) (le_max_right _ _)
+    _ = ↑(2 : NNReal) * dist p q := by simp [two_mul]
 
 instance : IsUniformGroup Z := ⟨Z.uniformContinuous_div⟩
 
