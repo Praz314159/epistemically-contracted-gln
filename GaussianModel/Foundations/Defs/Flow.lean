@@ -192,7 +192,12 @@ theorem map_mul_right_volume (g : Z) :
 instance : IsMulRightInvariant (volume : Measure Z) := ⟨Z.map_mul_right_volume⟩
 
 theorem inv_volume :
-    (volume : Measure Z).inv = volume := by sorry
+    (volume : Measure Z).inv = volume := by
+  refine Z.eq_volume _ ⟨Z.measurable_pos, ?_⟩
+  have hcomp : Z.pos ∘ Inv.inv = Neg.neg ∘ Z.pos := by ext z; simp
+  rw [Measure.inv_def, Measure.map_map Z.measurable_pos measurable_inv, hcomp,
+    ← Measure.map_map measurable_neg Z.measurable_pos, Z.measurePreserving_pos.map_eq,
+    Measure.map_neg_eq_self]
 
 instance : IsInvInvariant (volume : Measure Z) := ⟨Z.inv_volume⟩
 
