@@ -141,7 +141,21 @@ def unitDist (u : ZHatUnit) : ℝ :=
   Metric.infDist (toFlow (1, u)) (toFlow.symm ⁻¹' (S : Set Class))
 
 theorem infDist_unit_eq {S : Subgroup Class} {u v : ZHatUnit} (h : u⁻¹ * v ∈ unitSubgroup S) :
-    unitDist S u = unitDist S v := by sorry
+    unitDist S u = unitDist S v := by
+  let g : flow := toFlow (1, u⁻¹ * v)
+  have hg : toFlow (1, v) = toFlow (1, u) * g := by
+    rw [← map_mul]; simp
+  have himg : (· * g) '' (toFlow.symm ⁻¹' (S : Set Class)) = toFlow.symm ⁻¹' (S : Set Class) := by
+    ext x
+    refine ⟨?_, fun hx => ⟨x * g⁻¹, ?_, by simp⟩⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [mem_preimage, map_mul, ContinuousMulEquiv.symm_apply_apply]
+      exact S.mul_mem hy h
+    · rw [mem_preimage, map_mul, map_inv, ContinuousMulEquiv.symm_apply_apply]
+      exact S.mul_mem hx (S.inv_mem h)
+  have hiso : Isometry (· * g) := Isometry.of_dist_eq fun _ _ => by simp
+  simpa [unitDist, hg, himg] using (Metric.infDist_image (x := toFlow (1, u))
+    (t := toFlow.symm ⁻¹' (S : Set Class)) hiso).symm
 
 theorem infDist_unit_mul_le {S : Subgroup Class} (closed : IsClosed (S : Set Class))
     (u v : ZHatUnit) :
