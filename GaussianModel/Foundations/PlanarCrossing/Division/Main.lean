@@ -507,7 +507,192 @@ theorem piecesClaim : PiecesClaim := by
       _ = 2 ^ p.k * cut G n (r · p.s) + 2 ^ p.k * ls.length := Nat.mul_add ..
       _ ≤ 2 * G.card + γ * p.Q + 2 ^ p.k * ls.length := Nat.add_le_add_right hcut _
 
+private lemma isDisc_nodup_handles {E : Type} {ls : List ℕ} {G : Net (ℕ ⊕ E)} (hD : IsDisc ls G) :
+    G.Nodup ∧ Handles 0 G := by
+  refine ⟨Multiset.nodup_iff_count_le_one.2 fun v => ?_, 0, fun f hf _ => ?_⟩
+  · by_contra hlt
+    have hv : v ∈ G := Multiset.count_pos.1 (by omega)
+    have hv' : v ∈ G.erase v := Multiset.count_pos.1 (by rw [Multiset.count_erase_self]; omega)
+    obtain ⟨d, _, hd⟩ := List.exists_cons_of_ne_nil (hD.linked.ne v hv)
+    have hdm : d ∈ v := hd ▸ List.mem_cons_self
+    have hnd := hD.nodup
+    rw [← Multiset.cons_erase hv, allPorts_cons, Multiset.nodup_add] at hnd
+    exact Multiset.disjoint_left.1 hnd.2.2 (Multiset.mem_coe.2 hdm) (mem_allPorts.2 ⟨v, hv', hdm⟩)
+  · have hcyc : IsCycle (outerVertex ls ::ₘ G) f := by
+      refine ⟨fun v hv => ?_, fun d hd => hf.supp d fun h => hd (by simp [h])⟩
+      rcases Multiset.mem_cons.1 hv with rfl | hv
+      · refine List.sum_eq_zero fun x hx => ?_
+        obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hx
+        obtain ⟨l, _, rfl⟩ := List.mem_map.1 hd
+        exact hf.supp (.inl l, false) (hD.legs l)
+      · exact hf.even v hv
+    obtain ⟨φ, hφ1, hφ2⟩ := hD.plane f hcyc
+    exact ⟨φ, fun d hd => hφ1 d (by simp [hd]), fun v hv => hφ2 v (by simp [hv])⟩
+
+private lemma card_nonempty_subsets_le {M q : ℕ} (S : Finset (Finset ℕ))
+    (hS : ∀ X ∈ S, X.Nonempty ∧ X.card ≤ q ∧ ∀ y ∈ X, y < M) : S.card ≤ M ^ q := by
+  let mk (f : Fin q → Fin M) : Finset ℕ := univ.image fun i => (f i).1
+  calc S.card ≤ (univ.image mk).card := card_le_card fun X hX => by
+        obtain ⟨⟨y₀, hy₀⟩, hcard, hM⟩ := hS X hX
+        let e := X.equivFin
+        refine mem_image.2 ⟨fun i => if hi : i.1 < X.card then
+          ⟨(e.symm ⟨i.1, hi⟩).1, hM _ (e.symm ⟨i.1, hi⟩).2⟩ else ⟨y₀, hM y₀ hy₀⟩, mem_univ _, ?_⟩
+        ext y
+        simp only [mk, mem_image, mem_univ, true_and]
+        refine ⟨fun ⟨i, hi⟩ => ?_, fun hy =>
+          ⟨⟨(e ⟨y, hy⟩).1, lt_of_lt_of_le (e ⟨y, hy⟩).2 hcard⟩, by simp⟩⟩
+        split_ifs at hi with h
+        · exact hi ▸ (e.symm ⟨i.1, h⟩).2
+        · exact hi ▸ hy₀
+    _ ≤ (univ : Finset (Fin q → Fin M)).card := card_image_le
+    _ = M ^ q := by simp
+
+private lemma multiset_map_injOn {α β : Type} {S : Set α} {f : α → β} (hf : Set.InjOn f S)
+    {M₁ M₂ : Multiset α} (h₁ : ∀ x ∈ M₁, x ∈ S) (h₂ : ∀ x ∈ M₂, x ∈ S)
+    (heq : M₁.map f = M₂.map f) : M₁ = M₂ := by
+  ext x
+  by_cases hx : x ∈ S
+  · have hcnt : ∀ {M : Multiset α}, (∀ y ∈ M, y ∈ S) → M.count x = (M.map f).count (f x) :=
+      fun {M} hM => by
+        rw [Multiset.count_map, Multiset.count_eq_card_filter_eq]
+        congr 1
+        exact Multiset.filter_congr fun y hy => ⟨congrArg f, hf hx (hM y hy)⟩
+    rw [hcnt h₁, hcnt h₂, heq]
+  · rw [Multiset.count_eq_zero.2 fun h => hx (h₁ x h),
+        Multiset.count_eq_zero.2 fun h => hx (h₂ x h)]
+
 theorem divisionClaim : DivisionClaim := by
-  sorry
+  intro g
+  let p₀ : Par := ⟨g + 1, 0⟩
+  let c := 69 * (p₀.k + 2) + 1
+  let R := (p₀.s + 1) * 5 * p₀.Q
+  refine ⟨(c + 2) * R, fun E N hN => ?_⟩
+  let a := Nat.log 2 (N.card + 1) + 1
+  let p : Par := ⟨g + 1, a⟩
+  have hQ : p.Q = p₀.Q := by simp only [Par.Q, p, p₀]
+  have hs : p.s = p₀.s := by simp only [Par.s, p, p₀]
+  have hd : p.d = a + c := by dsimp only [Par.d, p, p₀, c]; omega
+  let e := N.equivFin
+  let ports (i : ℕ) : List (Port (ℕ ⊕ E)) := if hi : i < N.card then (e.symm ⟨i, hi⟩).1 else []
+  let Φ (X : Finset ℕ) : Net (ℕ ⊕ E × (ℕ × ℕ)) := X.val.map (p.labelledPorts ports)
+  let Xs : Finset (Finset ℕ) := (range (2 ^ (p.hb * 5))).powerset.filter fun X =>
+    p.Passes ports X ∧ X.card ≤ p.Q ∧ Linked (Φ X) ∧ ∀ y ∈ X, p.vert y < N.card
+  let Ps := Xs.image Φ
+  have hports_mem : ∀ i < N.card, ports i ∈ N := fun i hi => by
+    simpa [ports, hi] using (e.symm ⟨i, hi⟩).2
+  have hports_inj : Set.InjOn ports (range N.card) := fun i hi j hj heq => by
+    simp only [ports, mem_range.1 hi, mem_range.1 hj, ↓reduceDIte] at heq
+    exact congrArg Fin.val (e.symm.injective (Subtype.ext heq))
+  have hren : ∀ y, rename Prod.fst (p.labelledPorts ports y) = ports (p.vert y) := fun y => by
+    refine List.ext_getElem (by simp [rename, Par.labelledPorts]) fun j hj _ => ?_
+    simp only [rename, Par.labelledPorts, List.getElem_map, List.getElem_mapIdx]
+    rcases (ports (p.vert y))[j] with ⟨_ | _, _⟩ <;> rfl
+  have hjoin : ∀ H : Multiset (Finset ℕ),
+      (H.map Φ).join = (H.bind Finset.val).map (p.labelledPorts ports) := fun H => by
+    rw [Multiset.map_bind]; rfl
+  have hcard : Ps.card ≤ (N.card + 2) ^ ((c + 2) * R) := by
+    have ha : 2 ^ a ≤ (N.card + 2) ^ 2 := by
+      have : 2 ^ a = 2 * 2 ^ Nat.log 2 (N.card + 1) := pow_succ' 2 _
+      nlinarith [Nat.pow_log_le_self 2 (Nat.succ_ne_zero N.card)]
+    calc Ps.card ≤ Xs.card := card_image_le
+      _ ≤ (2 ^ (p.hb * 5)) ^ p.Q := card_nonempty_subsets_le Xs fun X hX => by
+          obtain ⟨hP, hQ', _⟩ := (mem_filter.1 hX).2
+          exact ⟨hP.1, hQ', hP.2.1⟩
+      _ = (2 ^ a * 2 ^ c) ^ R := by
+          rw [← pow_mul, ← pow_add, ← pow_mul]
+          refine congrArg (2 ^ ·) ?_
+          rw [Par.hb, hd, hs, hQ]
+          dsimp only [R]
+          rw [Nat.mul_assoc (a + c), Nat.mul_assoc (a + c)]
+      _ ≤ ((N.card + 2) ^ 2 * (N.card + 2) ^ c) ^ R :=
+          Nat.pow_le_pow_left (Nat.mul_le_mul ha (Nat.pow_le_pow_left (by omega) c)) R
+      _ = (N.card + 2) ^ ((c + 2) * R) := by rw [← pow_add, ← pow_mul, add_comm 2 c]
+  refine ⟨ℕ × ℕ, Ps, hcard, fun q hq => ?_, fun ls G hD hGN => ?_⟩
+  · obtain ⟨X, hX, rfl⟩ := mem_image.1 hq
+    obtain ⟨hP, hQ', hL, hV⟩ := (mem_filter.1 hX).2
+    refine ⟨Multiset.map_eq_zero.not.2 (Finset.val_eq_zero.not.2 hP.1.ne_empty), ?_, hL, fun v hv => ?_⟩
+    · calc (Φ X).card = X.card := by simp [Φ]
+        _ ≤ p.Q := hQ'
+        _ ≤ (c + 2) * R := by
+            rw [hQ]
+            dsimp only [R]
+            rw [← Nat.mul_assoc]
+            exact Nat.le_mul_of_pos_left _
+              (Nat.mul_pos (Nat.succ_pos _) (Nat.mul_pos (Nat.succ_pos _) (by decide)))
+    · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hv
+      rw [hren y]
+      exact hports_mem _ (hV y hy)
+  · obtain ⟨hGnd, hGhan⟩ := isDisc_nodup_handles hD
+    let G' : Finset ℕ := (range N.card).filter fun i => ports i ∈ G
+    have hG'eq : G'.val.map ports = G := by
+      refine (Multiset.Nodup.ext
+        (G'.nodup.map_on fun i hi j hj =>
+          hports_inj (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hj).1)
+        hGnd).2 fun v => ⟨fun hv => ?_, fun hv => ?_⟩
+      · obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 hv
+        have hi' : i ∈ G' := hi
+        exact (mem_filter.1 hi').2
+      · let j := e ⟨v, hGN v hv⟩
+        have hpj : ports j.1 = v := by simp [ports, j, j.2]
+        exact Multiset.mem_map.2 ⟨j.1, mem_filter.2 ⟨mem_range.2 j.2, hpj.symm ▸ hv⟩, hpj⟩
+    have hOS : OnSurface ports G' ls 0 :=
+      ⟨fun v hv => hN _ (hports_mem v (mem_range.1 (mem_filter.1 hv).1)),
+       fun v hv l hl => hD.legs l (mem_allPorts.2 ⟨ports v, (mem_filter.1 hv).2, hl⟩),
+       hG'eq ▸ hD.nodup, hG'eq ▸ hD.paired, hG'eq ▸ hGhan⟩
+    have hG'lt : ∀ v ∈ G', v < 2 ^ p.a := fun v hv =>
+      lt_trans (lt_trans (mem_range.1 (mem_filter.1 hv).1) (Nat.lt_succ_self _))
+        (Nat.lt_pow_succ_log_self (by omega : 1 < 2) (N.card + 1))
+    obtain ⟨H₀X, hUniq, hProps, hLoose⟩ := piecesClaim ℕ E p ports G' ls 0 hOS hG'lt
+    obtain ⟨h0Pass, h0Vert, h0Pair⟩ := (hUniq H₀X.val).2 rfl
+    have h0Xs : ∀ X ∈ H₀X, X ∈ Xs := fun X hX => by
+      have hP := h0Pass X hX
+      refine mem_filter.2 ⟨mem_powerset.2 fun y hy => mem_range.2 (hP.2.1 y hy),
+        hP, (hProps X hX).1, (hProps X hX).2 fun v hv => hD.linked.ne _ (mem_filter.1 hv).2,
+        fun y hy => ?_⟩
+      have : p.vert y ∈ G' := by
+        rw [← mem_val, ← h0Vert]
+        exact Multiset.mem_map_of_mem _ (Multiset.mem_bind.2 ⟨X, hX, hy⟩)
+      exact mem_range.1 (mem_filter.1 this).1
+    refine ⟨H₀X.val.map Φ, ?_, fun H => ⟨fun ⟨hHPs, hHjoin, hHpair⟩ => ?_, fun hH => ?_⟩⟩
+    · have hGcard : G'.card = G.card := by simpa [← hG'eq] using (Multiset.card_map ports G'.val).symm
+      rw [Multiset.map_map]
+      change g * ∑ X ∈ H₀X, (loose (Φ X)).card ≤ _
+      set S := ∑ X ∈ H₀X, (loose (Φ X)).card
+      have h2 : 2 ^ g * S ≤ G.card + 2 ^ g * ls.length := by
+        have hp : 2 ^ p.k = 2 * 2 ^ g := pow_succ' 2 g
+        rw [hp, mul_assoc, mul_assoc, hGcard, zero_mul, add_zero] at hLoose
+        omega
+      rcases le_total S ls.length with hle | hle <;> nlinarith [Nat.lt_two_pow_self (n := g)]
+    · let lift (q : Net (ℕ ⊕ E × (ℕ × ℕ))) : Finset ℕ :=
+        if hq : ∃ X ∈ Xs, Φ X = q then hq.choose else ∅
+      have hlift : ∀ q ∈ H, lift q ∈ Xs ∧ Φ (lift q) = q := fun q hq => by
+        have hex : ∃ X ∈ Xs, Φ X = q := mem_image.1 (hHPs q hq)
+        rw [show lift q = hex.choose from dif_pos hex]
+        exact hex.choose_spec
+      let HX := H.map lift
+      have hHXs : ∀ X ∈ HX, X ∈ Xs := fun X hX => by
+        obtain ⟨q, hq, rfl⟩ := Multiset.mem_map.1 hX
+        exact (hlift q hq).1
+      have hHmap : HX.map Φ = H := by
+        rw [Multiset.map_map]
+        refine (Multiset.map_congr rfl fun q hq => ?_).trans (Multiset.map_id' H)
+        dsimp only [Function.comp_apply, id]
+        exact (hlift q hq).2
+      have hvert : (HX.bind Finset.val).map p.vert = G'.val := by
+        refine multiset_map_injOn hports_inj (fun i hi => ?_) (fun i hi => (mem_filter.1 hi).1) ?_
+        · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hi
+          obtain ⟨X, hX, hyX⟩ := Multiset.mem_bind.1 hy
+          exact mem_range.2 ((mem_filter.1 (hHXs X hX)).2.2.2.2 y hyX)
+        · rw [hG'eq, ← hHjoin, ← hHmap, hjoin, Multiset.map_map, Multiset.map_map]
+          exact Multiset.map_congr rfl fun y _ => (hren y).symm
+      have hHXeq : HX = H₀X.val := (hUniq HX).1
+        ⟨fun X hX => (mem_filter.1 (hHXs X hX)).2.1, hvert, by rwa [← hjoin, hHmap]⟩
+      rw [← hHmap, hHXeq]
+    · subst hH
+      refine ⟨fun q hq => ?_, ?_, by rwa [hjoin]⟩
+      · obtain ⟨X, hX, rfl⟩ := Multiset.mem_map.1 hq
+        exact mem_image_of_mem Φ (h0Xs X hX)
+      · rw [hjoin, Multiset.map_map, ← hG'eq, ← h0Vert, Multiset.map_map]
+        exact Multiset.map_congr rfl fun y _ => hren y
 
 end GaussianFoundations.Seed.Division
