@@ -98,7 +98,28 @@ lemma rk_mod {A : ℕ} (hA : A < N) : rk G n g N c A % N = A := by
 lemma sum_link (h : Symm3 G n) (c : ℕ → ℕ) (F : ℕ → ℕ → ℕ) :
     ∑ v ∈ G, ∑ j ∈ range 3, F (c v) (c (n v j)) =
       ∑ A ∈ G.image c, ∑ B ∈ G.image c, link G n c A B * F A B := by
-  sorry
+  calc
+    ∑ v ∈ G, ∑ j ∈ range 3, F (c v) (c (n v j))
+      = ∑ v ∈ G, ∑ j ∈ range 3, ∑ A ∈ G.image c, ∑ B ∈ G.image c,
+          if c v = A ∧ c (n v j) = B then F A B else 0 := by
+        refine sum_congr rfl fun v hv => sum_congr rfl fun j hj => ?_
+        have hv' : c v ∈ G.image c := mem_image_of_mem c hv
+        have hn' : c (n v j) ∈ G.image c := mem_image_of_mem c (h.1 v hv j (mem_range.1 hj))
+        have hB : ∀ A, (∑ B ∈ G.image c, if c v = A ∧ c (n v j) = B then F A B else 0) =
+            if c v = A then F A (c (n v j)) else 0 := fun A => by
+          by_cases hA : c v = A <;> simp [hA, hn']
+        simp [hB, hv']
+    _ = ∑ v ∈ G, ∑ A ∈ G.image c, ∑ B ∈ G.image c, ∑ j ∈ range 3,
+          if c v = A ∧ c (n v j) = B then F A B else 0 := by
+        refine sum_congr rfl fun v _ => ?_
+        rw [sum_comm]
+        exact sum_congr rfl fun A _ => sum_comm
+    _ = ∑ A ∈ G.image c, ∑ B ∈ G.image c, ∑ v ∈ G, ∑ j ∈ range 3,
+          if c v = A ∧ c (n v j) = B then F A B else 0 := by
+        rw [sum_comm]
+        exact sum_congr rfl fun A _ => sum_comm
+    _ = ∑ A ∈ G.image c, ∑ B ∈ G.image c, link G n c A B * F A B := by
+        simp only [link, sum_mul, ite_mul, one_mul, zero_mul]
 
 lemma classMass_eq (h : Symm3 G n) (g : ℕ) (c : ℕ → ℕ) {A : ℕ} (hA : A ∈ G.image c) :
     classMass G n g c A =
