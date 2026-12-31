@@ -102,7 +102,20 @@ include f in
 theorem isMulCommutative : IsMulCommutative Z :=
   ⟨⟨f.surjective.forall₂.2 fun a b => by rw [← map_mul, mul_comm, map_mul]⟩⟩
 
-theorem lie {N : ℕ} (n : N ≠ 0) (h : ∀ u ∈ U N, f.map u = 1) : Z.Lie := by sorry
+theorem lie {N : ℕ} (n : N ≠ 0) (h : ∀ u ∈ U N, f.map u = 1) : Z.Lie := by
+  let W : Set Class := {c | |pos c| < 1 ∧ (ofClass c).1 - 1 ∈ multiples N}
+  have hW_open : IsOpen W :=
+    (isOpen_Iio.preimage continuous_pos.abs).inter
+      ((isOpen_multiples n).preimage
+        ((Units.continuous_val.comp (map_continuous ofClass)).sub continuous_const))
+  have h1W : (1 : Class) ∈ W := ⟨by simp, by simp⟩
+  have hopen : IsOpenMap f.map :=
+    MonoidHom.isOpenMap_of_sigmaCompact f.map.toMonoidHom f.surjective (map_continuous f.map)
+  refine Z.lie_of_real_image ((hopen W hW_open).mem_nhds ⟨1, h1W, map_one f.map⟩) ?_
+  rintro _ ⟨c, ⟨hpos, hmul⟩, rfl⟩
+  have hu : ((1, c.2) : Class) ∈ U N := ⟨rfl, fun p => by simpa [ev_ofClass] using hmul p⟩
+  have hc : c = real (pos c) * (1, c.2) := Prod.ext (by simp [real, pos]) (by simp [real])
+  exact ⟨by simpa using hpos, by simpa [h _ hu] using congrArg f.map hc⟩
 
 theorem independent {N : ℕ} (ker : ∀ c, f.map c = 1 → c ∈ U N) {p q : Place} (ne : p ≠ q) {m n : ℤ}
     (h : f.map (primeClass p) ^ m = f.map (primeClass q) ^ n) : m = 0 ∧ n = 0 :=
