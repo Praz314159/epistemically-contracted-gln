@@ -253,7 +253,12 @@ theorem isOpen_iff_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
 theorem isCompact_closedBall_prodGroupNorm (ν : GroupNorm G) (hν : Continuous ν)
     (x : Multiplicative ℝ × G) (r : ℝ) :
     IsCompact {y : Multiplicative ℝ × G |
-      max |y.1.toAdd - x.1.toAdd| (ν (y.2⁻¹ * x.2)) ≤ r} := by sorry
+      max |y.1.toAdd - x.1.toAdd| (ν (y.2⁻¹ * x.2)) ≤ r} := by
+  have h2 : IsClosed {g : G | ν (g⁻¹ * x.2) ≤ r} :=
+    isClosed_le (hν.comp (continuous_inv.mul continuous_const)) continuous_const
+  convert (isCompact_closedBall x.1 r).prod h2.isCompact
+  ext y
+  simp [← dist_toAdd, Real.dist_eq, max_le_iff]
 
 abbrev prodMetric (ν : GroupNorm G) (hν : Continuous ν) :
     MetricSpace (Multiplicative ℝ × G) :=
