@@ -427,7 +427,82 @@ lemma allCorners_snd : (allCorners G).map Prod.snd = allPorts G := by
 
 theorem tight (h : ∀ v ∈ G, Locally b B μ v) (hp : Paired (outerVertex ls ::ₘ G))
     (h0 : ls.count 0 = 1) : ls.Perm (List.range b) := by
-  sorry
+  let seen (d : Port (ℕ ⊕ E)) : ℕ := d.1.elim id fun _ => (μ d).seen
+  let step (d : Port (ℕ ⊕ E)) : ℕ := if Edged d then seen d else (seen d + 1) % b
+  have hcorner : ∀ p ∈ allCorners G, seen p.2 = step (cross μ p.1) := by
+    intro p hpc
+    obtain ⟨v, hv, hpc⟩ := Multiset.mem_bind.1 hpc
+    obtain ⟨ν, hν, hP⟩ := h v hv
+    have hbr : Branch ν p.1 ↔ Branch μ p.1 :=
+      and_congr_right fun he => by rw [hν p.1 he, hν (mate p.1) he]
+    have hcross : cross ν p.1 = cross μ p.1 := by simp only [cross, hbr]
+    have hseen : ∀ d, d ∈ v ∨ Edged d → (ν d).seen = seen d := by
+      rintro ⟨l | e, s⟩ hde
+      · obtain ⟨rfl, _, hs, _⟩ := hP.2.2.1 l s (hde.resolve_right (by simp [Edged]))
+        exact hs
+      · rw [hν _ rfl]; rfl
+    have hst := (hP.2.1 p hpc).2.2
+    rw [hcross] at hst
+    have h1 : (ν p.2).seen = seen p.2 := hseen p.2 (Or.inl (mem_of_corner hpc).2)
+    have h2 : (ν (cross μ p.1)).seen = seen (cross μ p.1) := hseen _ <| by
+      by_cases he : Edged p.1
+      · exact Or.inr (by unfold cross; split_ifs <;> exact he)
+      · simp [cross, Branch, he, (mem_of_corner hpc).1]
+    rw [← h1, hst, h2]
+  have hmap : (allPorts G).map seen = (allPorts G).map step :=
+    calc (allPorts G).map seen
+      _ = (allCorners G).map (seen ∘ Prod.snd) := by rw [← allCorners_snd, Multiset.map_map]
+      _ = (allCorners G).map ((step ∘ cross μ) ∘ Prod.fst) := Multiset.map_congr rfl hcorner
+      _ = ((allPorts G).map (cross μ)).map step := by
+        rw [← Multiset.map_map, allCorners_fst, Multiset.map_map]
+      _ = (allPorts G).map step := by rw [map_cross (paired_counts hp).1]
+  let L := (allPorts G).filter fun d => ¬ Edged d
+  have hL_eq : L.map seen = (L.map seen).map fun l => (l + 1) % b := by
+    have hsplit : (allPorts G).filter Edged + L = allPorts G := Multiset.filter_add_not Edged _
+    rw [← hsplit, Multiset.map_add, Multiset.map_add] at hmap
+    have he : ((allPorts G).filter Edged).map step = ((allPorts G).filter Edged).map seen :=
+      Multiset.map_congr rfl fun d hd => if_pos (Multiset.mem_filter.1 hd).2
+    have hl : L.map step = (L.map seen).map fun l => (l + 1) % b := by
+      rw [Multiset.map_map]
+      exact Multiset.map_congr rfl fun d hd => if_neg (Multiset.mem_filter.1 hd).2
+    rw [he, hl] at hmap
+    exact add_left_cancel hmap
+  have hL : L = (ls : Multiset ℕ).map leg := by
+    ext ⟨l | e, s⟩
+    · cases s
+      · simp [L, no_false_leg h l, Multiset.count_eq_zero]
+      · rw [Multiset.count_filter_of_pos (by simp [Edged]), (paired_counts hp).2 (no_false_leg h) l,
+          Multiset.count_map_eq_count' leg _ (fun _ _ e => by simpa [leg] using e)]
+        exact (Multiset.coe_count l ls).symm
+    · simp [L, Edged, Multiset.count_eq_zero]
+  have hperm : ls.Perm (ls.map fun l => (l + 1) % b) := by
+    rw [← Multiset.coe_eq_coe, ← Multiset.map_coe]
+    simpa [hL, Multiset.map_map, Function.comp_def, seen] using hL_eq
+  have hlt : ∀ l ∈ ls, l < b := fun l hl => by
+    have hpos : 0 < (allPorts G).count (leg l) := by
+      rw [(paired_counts hp).2 (no_false_leg h) l]
+      exact List.count_pos_iff.2 hl
+    obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 (Multiset.count_pos.1 hpos)
+    exact ((h v hv).choose_spec.2.2.2.1 l true hdv).2.1
+  have hsucc : ∀ k, k + 1 < b → ls.count (k + 1) = ls.count k := fun k hk => by
+    rw [hperm.count_eq, List.count_eq_countP, List.countP_map, List.count_eq_countP]
+    refine List.countP_congr fun x hx => ?_
+    have hxb := hlt x hx
+    by_cases h1 : x + 1 < b
+    · simp [Nat.mod_eq_of_lt h1]
+    · simp [show x + 1 = b by omega, Nat.mod_self, show x ≠ k by omega]
+  have hcnt : ∀ k < b, ls.count k = 1 := by
+    intro k hk
+    induction k with
+    | zero => exact h0
+    | succ k ih => rw [hsucc k hk, ih (by omega)]
+  rw [List.perm_iff_count]
+  intro k
+  by_cases hk : k < b
+  · rw [hcnt k hk, List.Nodup.count List.nodup_range]
+    simp [hk]
+  · rw [List.count_eq_zero.2 fun h => hk (hlt k h), List.count_eq_zero.2]
+    simp [hk]
 
 theorem sound (hb : 0 < b) (h : ∀ v ∈ G, Locally b B μ v)
     (hp : Paired (outerVertex (List.range b) ::ₘ G)) :
