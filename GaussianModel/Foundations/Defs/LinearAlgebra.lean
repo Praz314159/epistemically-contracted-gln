@@ -495,7 +495,36 @@ theorem rk_map_eq {f : Mat ι κ} {X : L.Sub ι} (h : ∀ x ∈ X, f.app x = 0 �
   rw [reindex_eq_map]; exact rk_map_eq fun x _ h => funext fun i => by simpa using congrFun h (e i)
 
 @[simp] theorem rk_sigma [Fintype α] {ι : α → Type} [∀ a, Finite (ι a)] (X : ∀ a, L.Sub (ι a)) :
-    rk (sigma X) = ∑ a, rk (X a) := by sorry
+    rk (sigma X) = ∑ a, rk (X a) := by
+  refine Fintype.induction_empty_option
+    (P := fun α _ => ∀ {ι : α → Type} [∀ a, Finite (ι a)] (X : ∀ a, L.Sub (ι a)),
+      rk (sigma X) = ∑ a, rk (X a))
+    ?_ ?_ ?_ α X
+  · intro α β _ e ih ι _ X
+    letI := Fintype.ofEquiv _ e.symm
+    have hsigma : sigma X = (sigma fun a => X (e a)).reindex (Equiv.sigmaCongrLeft e) := by
+      ext x
+      simpa using e.surjective.forall (p := fun b => (fun i => x ⟨b, i⟩) ∈ X b)
+    rw [hsigma, rk_reindex, ih, e.sum_comp fun b => rk (X b)]
+  · intro ι _ X
+    have hbot : sigma X = ⊥ := by
+      ext x
+      simp only [mem_sigma, mem_bot, IsEmpty.forall_iff, true_iff]
+      funext ⟨a, _⟩
+      exact a.elim
+    simp [hbot]
+  · intro α _ ih ι _ X
+    let e : (ι none ⊕ Σ a, ι (some a)) ≃ Σ o, ι o :=
+      { toFun := Sum.elim (fun i => ⟨none, i⟩) fun ⟨a, i⟩ => ⟨some a, i⟩
+        invFun := fun ⟨o, i⟩ => match o, i with
+          | none, i => .inl i
+          | some a, i => .inr ⟨a, i⟩
+        left_inv := by rintro (i | ⟨a, i⟩) <;> rfl
+        right_inv := by rintro ⟨none | a, i⟩ <;> rfl }
+    have hsigma : sigma X = ((X none).prod (sigma fun a => X (some a))).reindex e := by
+      ext x
+      simp [e, Option.forall]
+    rw [hsigma, rk_reindex, rk_prod, ih, Fintype.sum_option]
 
 @[simp] theorem rk_pi [Fintype α] (X : α → L.Sub ι) : rk (pi X) = ∑ a, rk (X a) := by
   rw [← rk_sigma, ← rk_reindex (Equiv.sigmaEquivProd α ι)]; congr 1; ext; simp
