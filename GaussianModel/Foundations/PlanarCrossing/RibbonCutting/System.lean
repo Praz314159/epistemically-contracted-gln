@@ -1052,7 +1052,113 @@ lemma runs_char (x : ℕ → ℕ) (R : Finset ℕ) :
       (R ∈ F.system.runs F.h x ↔
         (∀ a ∈ R, F.Valid a) ∧ 0 ≤ F.graphCounter (F.graph R) ∧
         Paired (outerVertex (inputLegs F.h x) ::ₘ
-          ((R.val.map F.piece).bind Finset.val).map (F.par.labelledPorts F.ports))) := by sorry
+          ((R.val.map F.piece).bind Finset.val).map (F.par.labelledPorts F.ports))) := by
+  have hnode : ∀ u, F.node.count F.h u = F.P.start := by
+    intro u
+    funext j
+    simp only [Report.count, node]
+    split_ifs with hj
+    · omega
+    · exact (F.fits.start_zero j (Nat.le_of_not_lt hj)).symm
+  have hitem : ∀ a, F.item.count F.h a = ∑ y ∈ F.piece a, F.count (F.idx y) := by
+    intro a
+    funext j
+    simp only [Report.count, item, Finset.sum_apply]
+    split_ifs with hj
+    · push_cast
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun y _ => ?_
+      omega
+    · symm
+      refine Finset.sum_eq_zero fun y _ => ?_
+      by_contra hne
+      exact hj (F.count_ne hne).2
+  have hsum : F.system.systemCounterSum F.h x R = F.graphCounter (F.graph R) := by
+    unfold System.systemCounterSum system graphCounter graph
+    simp only [hnode, hitem, Finset.sum_const, Finset.card_range]
+    congr 1
+    simp only [Finset.sum_eq_multiset_sum, Multiset.map_map, Function.comp_def, idx]
+    rw [Multiset.map_bind, Multiset.bind_map, Multiset.sum_bind]
+  refine ⟨hsum, ?_⟩
+  simp only [System.runs, Set.mem_setOf_eq, hsum]
+  simp only [system, decide_eq_true_eq]
+  refine and_congr_right fun hV => and_congr_right fun _ => ?_
+  let Y : Multiset ℕ := (R.val.map F.piece).bind Finset.val
+  have hY : ∀ y ∈ Y, F.idx y < F.size := by
+    intro y hy
+    simp only [Y, Multiset.mem_bind, Multiset.mem_map] at hy
+    rcases hy with ⟨X, ⟨a, ha, rfl⟩, hyX⟩
+    exact (hV a ha).2.2.2.1 y hyX
+  rw [← (F.net_props hY).1 (inputLegs F.h x)]
+  have hbind_congr : ∀ {α β : Type} (s : Multiset α) (f g : α → Multiset β),
+      (∀ a ∈ s, f a = g a) → s.bind f = s.bind g := by
+    intro α β s f g hfg
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [Multiset.cons_bind]
+      rw [hfg a (Multiset.mem_cons_self a s),
+        ih fun b hb => hfg b (Multiset.mem_cons_of_mem hb)]
+  have houter :
+      allPorts ((Multiset.range (2 ^ F.h)).map fun i => F.node.ports (input F.h x i)) =
+        (Multiset.ofList (outerVertex (inputLegs F.h x))).map (recode F.code) := by
+    have hpow_dvd : 2 ^ F.h ∣ 2 ^ F.h ^ 3 :=
+      Nat.pow_dvd_pow 2 (Nat.le_self_pow (by omega : 3 ≠ 0) F.h)
+    have hmod : ∀ i < 2 ^ F.h, input F.h x i % 2 ^ F.h = i := by
+      intro i hi
+      unfold input
+      rw [Nat.mod_mod_of_dvd _ hpow_dvd, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hi]
+    calc
+      allPorts ((Multiset.range (2 ^ F.h)).map fun i => F.node.ports (input F.h x i))
+          = (Multiset.range (2 ^ F.h)).bind fun i => (F.node.ports (input F.h x i) : Multiset (Port ℕ)) := by
+            simp [allPorts, Multiset.bind_map]
+      _ = (Multiset.range (2 ^ F.h)).bind fun i =>
+            ((List.range (F.h ^ 3)).map fun k => (quad 0 i k ((input F.h x i).testBit k).toNat, false)) := by
+            refine hbind_congr _ _ _ fun i hi => ?_
+            rw [Multiset.mem_range] at hi
+            simp [Report.ports, node, hmod i hi]
+      _ = (Multiset.ofList (outerVertex (inputLegs F.h x))).map (recode F.code) := by
+            simp [outerVertex, inputLegs, Multiset.coe_reverse, Multiset.map_map,
+              Multiset.coe_bind, Multiset.map_bind, List.map_flatMap, List.map_map,
+              recode, code, Function.comp_def, Multiset.range]
+  let S : ℕ → Multiset (Port ℕ) := fun a => allPorts (F.net (F.piece a).val)
+  let L : ℕ → Multiset (Port ℕ) := fun a => loose (F.net (F.piece a).val)
+  let M : ℕ → Multiset (Port ℕ) := fun a => (S a).filter fun d => mate d ∈ S a
+  have hbind_add : ∀ {α β : Type} (s : Multiset α) (f g : α → Multiset β),
+      s.bind (fun a => f a + g a) = s.bind f + s.bind g := by
+    intro α β s f g
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [Multiset.cons_bind, ih]
+      ac_rfl
+  have hnet_all : allPorts (F.net Y) = R.val.bind S := by
+    simp only [allPorts, net, Y, S, Multiset.map_bind, Multiset.bind_map, Multiset.bind_assoc]
+  have hitem_all : allPorts (R.val.map F.item.ports) = R.val.bind L := by
+    rw [allPorts, Multiset.bind_map]
+    exact hbind_congr R.val _ _ fun a ha => F.item_ports_eq (hV a ha).1
+  have hsplit : R.val.bind S = R.val.bind L + R.val.bind M := by
+    rw [← hbind_add]
+    refine hbind_congr R.val _ _ fun a _ => ?_
+    dsimp only [L, M, loose]
+    rw [add_comm]
+    convert (Multiset.filter_add_not (fun d => mate d ∈ S a) (S a)).symm
+  have hmate_M : (R.val.bind M).map mate = R.val.bind M := by
+    rw [Multiset.map_bind]
+    refine hbind_congr R.val _ _ fun a ha => ?_
+    have hnd : (S a).Nodup := (hV a ha).2.2.2.2
+    have hndM : (M a).Nodup := hnd.filter _
+    have hndM' : ((M a).map mate).Nodup := hndM.map mate_injective
+    refine (Multiset.Nodup.ext hndM' hndM).2 fun d => ?_
+    simp only [M, Multiset.mem_map, Multiset.mem_filter]
+    constructor
+    · rintro ⟨d', ⟨hd', hmd'⟩, rfl⟩
+      exact ⟨hmd', by simpa using hd'⟩
+    · rintro ⟨hd, hmd⟩
+      exact ⟨mate d, ⟨hmd, by simpa using hd⟩, mate_mate d⟩
+  rw [Paired, allPorts_add, houter, hitem_all, hnet_all, hsplit, ← add_assoc]
+  conv_rhs => rw [Multiset.map_add, hmate_M]
+  exact (add_left_inj (R.val.bind M)).symm
 
 theorem system_value_eq (hS : SurfaceClaim) (hP : PiecesClaim) (x : ℕ → ℕ) :
     F.system.value F.h x = F.P.value F.h F.w x := by sorry
