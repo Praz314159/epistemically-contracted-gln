@@ -490,7 +490,62 @@ lemma exists_small_span {σ M : Type} [Fintype σ] [AddCommGroup M] (h2 : ∀ m 
     (δ : (σ → ZMod 2) →+ M) (h3 : ∀ φ ∈ Φ, δ φ ≠ 0 → 3 ≤ #{i | φ i ≠ 0}) (U : Finset σ) :
     ∃ B : Finset M, 3 * #B ≤ #U ∧
       ∀ φ ∈ Φ, (∀ i, φ i ≠ 0 → i ∈ U) → ∃ S ⊆ B, δ φ = ∑ b ∈ S, b := by
-  sorry
+  have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := fun x => by
+    fin_cases x
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+  have h11 : (1 : ZMod 2) + 1 = 0 := rfl
+  induction U using Finset.strongInduction with
+  | H U ih =>
+    by_cases hex : ∃ k, ∃ a ∈ Φ, (∀ i, a i ≠ 0 → i ∈ U) ∧ δ a ≠ 0 ∧ #{i | a i ≠ 0} = k
+    · obtain ⟨a, haΦ, haU, haδ, hacard⟩ := Nat.find_spec hex
+      let A : Finset σ := univ.filter fun i => a i ≠ 0
+      have hAU : A ⊆ U := fun i hi => haU i (mem_filter.1 hi).2
+      have hA3 : 3 ≤ #A := h3 a haΦ haδ
+      have hcard : #(U \ A) + #A = #U := card_sdiff_add_card_eq_card hAU
+      have hssub : U \ A ⊂ U := Finset.ssubset_iff_subset_ne.2 ⟨sdiff_subset, fun heq => by
+        rw [heq] at hcard; omega⟩
+      obtain ⟨B', hB'card, hB'span⟩ := ih (U \ A) hssub
+      refine ⟨insert (δ a) B', ?_, fun φ hφΦ hφU => ?_⟩
+      · have := card_insert_le (δ a) B'
+        omega
+      · let φ₁ : σ → ZMod 2 := fun i => φ i * a i
+        let φ₂ : σ → ZMod 2 := fun i => φ i * (1 + a i)
+        have hφ₁Φ : φ₁ ∈ Φ := hΦ (· * ·) φ hφΦ a haΦ
+        have hφ₂Φ : φ₂ ∈ Φ := hΦ (fun x y => x * (1 + y)) φ hφΦ a haΦ
+        have hsplit : φ = φ₁ + φ₂ := funext fun i => by
+          rcases h01 (a i) with h | h <;> simp [φ₁, φ₂, h, h11]
+        have hφ₂U : ∀ i, φ₂ i ≠ 0 → i ∈ U \ A := fun i hi => by
+          refine mem_sdiff.2 ⟨hφU i fun h0 => hi (by simp [φ₂, h0]), fun hiA => ?_⟩
+          rcases h01 (a i) with h | h
+          · exact (mem_filter.1 hiA).2 h
+          · exact hi (by simp [φ₂, h, h11])
+        obtain ⟨S', hS'B', hS'⟩ := hB'span φ₂ hφ₂Φ hφ₂U
+        let A₁ : Finset σ := univ.filter fun i => φ₁ i ≠ 0
+        have hA₁A : A₁ ⊆ A := fun i hi =>
+          mem_filter.2 ⟨mem_univ i, fun h0 => (mem_filter.1 hi).2 (by simp [φ₁, h0])⟩
+        by_cases hEq : A₁ = A
+        · have hφ₁a : φ₁ = a := funext fun i => by
+            have hiff : φ₁ i ≠ 0 ↔ a i ≠ 0 := by
+              simpa [A₁, A] using Finset.ext_iff.1 hEq i
+            rcases h01 (φ₁ i) with h | h <;> rcases h01 (a i) with h' | h' <;> simp_all
+          have hδφ : δ φ = δ a + ∑ b ∈ S', b := by rw [hsplit, map_add, hφ₁a, hS']
+          by_cases hmem : δ a ∈ S'
+          · refine ⟨S'.erase (δ a), (erase_subset _ _).trans (hS'B'.trans (subset_insert _ _)), ?_⟩
+            rw [hδφ, ← add_sum_erase S' (fun b => b) hmem, ← add_assoc, h2, zero_add]
+          · refine ⟨insert (δ a) S', insert_subset_insert (δ a) hS'B', ?_⟩
+            rw [hδφ, sum_insert hmem]
+        · have hδφ₁ : δ φ₁ = 0 := by
+            by_contra hne
+            have hlt : #A₁ < #A := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hA₁A, hEq⟩)
+            exact Nat.find_min hex (hacard ▸ hlt)
+              ⟨φ₁, hφ₁Φ, fun i hi => hAU (hA₁A (mem_filter.2 ⟨mem_univ i, hi⟩)), hne, rfl⟩
+          refine ⟨S', hS'B'.trans (subset_insert _ _), ?_⟩
+          rw [hsplit, map_add, hδφ₁, zero_add, hS']
+    · refine ⟨∅, by simp, fun φ hφΦ hφU => ⟨∅, subset_rfl, ?_⟩⟩
+      simp only [sum_empty]
+      by_contra hne
+      exact hex ⟨#{i | φ i ≠ 0}, φ, hφΦ, hφU, hne, rfl⟩
 
 lemma another_port (h : OnSurface ports G ls γ) {φ : Port (L ⊕ E) → ZMod 2}
     (hφ : ∀ v ∈ G, ∃ a, Turns φ a (ports v) a) {c : ℕ → ℕ} {cl : Port (L ⊕ E) → ℕ}
