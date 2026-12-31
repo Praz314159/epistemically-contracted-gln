@@ -211,7 +211,70 @@ lemma classMass_eq (h : Symm3 G n) (g : ℕ) (c : ℕ → ℕ) {A : ℕ} (hA : A
   simp [hmem]
 
 lemma exists_move (hN : ∀ A ∈ G.image c, A < N) : ∃ π, IsMove G n g N c π := by
-  sorry
+  let r := rk G n g N c
+  let E (A B : ℕ) : Prop := classMass G n g c A ≤ 12 * g * link G n c A B
+  have hker : ∀ S : Finset ℕ, ∃ F ⊆ S, ∀ A ∈ S, A ∈ F ↔ ∀ B ∈ F, E A B → r B ≤ r A := by
+    intro S
+    induction S using Finset.strongInduction with
+    | H S ih =>
+      rcases S.eq_empty_or_nonempty with rfl | hne
+      · exact ⟨∅, subset_rfl, by simp⟩
+      · obtain ⟨x, hxS, hx⟩ := exists_min_image S r hne
+        obtain ⟨F', hF'S, hF'⟩ := ih (S.erase x) (erase_ssubset hxS)
+        by_cases hP : ∀ B ∈ F', E x B → r B ≤ r x
+        · refine ⟨insert x F', insert_subset hxS (hF'S.trans (erase_subset x S)), fun A hA => ?_⟩
+          by_cases hAx : A = x
+          · subst hAx
+            refine ⟨fun _ B hB hE => ?_, fun _ => mem_insert_self _ _⟩
+            rcases mem_insert.1 hB with rfl | hB'
+            · exact le_rfl
+            · exact hP B hB' hE
+          · rw [mem_insert, or_iff_right hAx, hF' A (mem_erase.2 ⟨hAx, hA⟩)]
+            refine ⟨fun h B hB hE => ?_, fun h B hB => h B (mem_insert_of_mem hB)⟩
+            rcases mem_insert.1 hB with rfl | hB'
+            · exact hx A hA
+            · exact h B hB' hE
+        · refine ⟨F', hF'S.trans (erase_subset x S), fun A hA => ?_⟩
+          by_cases hAx : A = x
+          · subst hAx
+            exact ⟨fun h => absurd (mem_erase.1 (hF'S h)).1 (not_not.2 rfl), fun h => absurd h hP⟩
+          · exact hF' A (mem_erase.2 ⟨hAx, hA⟩)
+  obtain ⟨F, hFS, hF⟩ := hker (G.image c)
+  let D (A : ℕ) : Finset ℕ := insert A (F.filter fun B => r A < r B ∧ E A B)
+  let π (A : ℕ) : ℕ := (exists_max_image (D A) r (insert_nonempty A _)).choose
+  have hπ_mem : ∀ A, π A ∈ D A := fun A =>
+    (exists_max_image (D A) r (insert_nonempty A _)).choose_spec.1
+  have hπ_max : ∀ A, ∀ B ∈ D A, r B ≤ r (π A) := fun A =>
+    (exists_max_image (D A) r (insert_nonempty A _)).choose_spec.2
+  have hfix : ∀ A ∈ G.image c, π A = A ↔ A ∈ F := fun A hA => by
+    constructor
+    · intro hπA
+      refine (hF A hA).2 fun B hBF hE => ?_
+      by_contra hlt
+      have := hπ_max A B (mem_insert_of_mem (mem_filter.2 ⟨hBF, by omega, hE⟩))
+      rw [hπA] at this
+      omega
+    · intro hAF
+      rcases mem_insert.1 (hπ_mem A) with h | h
+      · exact h
+      · obtain ⟨hBF, hlt, hE⟩ := mem_filter.1 h
+        have := (hF A hA).1 hAF (π A) hBF hE
+        omega
+  refine ⟨π, fun A hA => ?_, fun A hA => ?_, fun A hA hne => ?_, fun A hA => ?_,
+    fun A hA B hB hπB hE => ?_⟩
+  · rcases mem_insert.1 (hπ_mem A) with h | h
+    · exact h.symm ▸ hA
+    · exact hFS (mem_filter.1 h).1
+  · rcases mem_insert.1 (hπ_mem A) with h | h
+    · rw [h, h]
+    · exact (hfix (π A) (hFS (mem_filter.1 h).1)).2 (mem_filter.1 h).1
+  · rcases mem_insert.1 (hπ_mem A) with h | h
+    · exact absurd h hne
+    · exact (mem_filter.1 h).2.2
+  · exact hπ_max A A (mem_insert_self A _)
+  · by_cases hlt : r A < r B
+    · exact hπ_max A B (mem_insert_of_mem (mem_filter.2 ⟨(hfix B hB).1 hπB, hlt, hE⟩))
+    · exact le_trans (le_of_not_gt hlt) (hπ_max A A (mem_insert_self A _))
 
 lemma move_props (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.image c, A < N) :
     (Conn G n c → Conn G n (π ∘ c)) ∧
