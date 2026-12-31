@@ -159,7 +159,21 @@ theorem infDist_unit_eq {S : Subgroup Class} {u v : ZHatUnit} (h : u⁻¹ * v �
 
 theorem infDist_unit_mul_le {S : Subgroup Class} (closed : IsClosed (S : Set Class))
     (u v : ZHatUnit) :
-    unitDist S (u * v) ≤ unitDist S u + unitDist S v := by sorry
+    unitDist S (u * v) ≤ unitDist S u + unitDist S v := by
+  have hcl : IsClosed (toFlow.symm ⁻¹' (S : Set Class)) :=
+    closed.preimage (map_continuous toFlow.symm)
+  have hne : (toFlow.symm ⁻¹' (S : Set Class)).Nonempty := ⟨1, S.one_mem⟩
+  obtain ⟨a, ha, hda⟩ := hcl.exists_infDist_eq_dist hne (toFlow (1, u))
+  obtain ⟨b, hb, hdb⟩ := hcl.exists_infDist_eq_dist hne (toFlow (1, v))
+  have hab : a * b ∈ toFlow.symm ⁻¹' (S : Set Class) := by
+    rw [mem_preimage, SetLike.mem_coe, map_mul]
+    exact S.mul_mem ha hb
+  calc unitDist S (u * v)
+      ≤ dist (toFlow (1, u * v)) (a * b) := Metric.infDist_le_dist_of_mem hab
+    _ = dist (toFlow (1, u) * toFlow (1, v)) (a * b) := by
+        rw [← map_mul, Prod.mk_mul_mk, one_mul]
+    _ ≤ dist (toFlow (1, u)) a + dist (toFlow (1, v)) b := flow.dist_mul_mul_le _ _ _ _
+    _ = unitDist S u + unitDist S v := by rw [unitDist, unitDist, hda, hdb]
 
 theorem infDist_unit_inv {S : Subgroup Class} (u : ZHatUnit) :
     unitDist S u⁻¹ = unitDist S u := by sorry
