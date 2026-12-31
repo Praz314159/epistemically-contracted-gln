@@ -124,7 +124,31 @@ lemma sum_link (h : Symm3 G n) (c : ℕ → ℕ) (F : ℕ → ℕ → ℕ) :
 lemma classMass_eq (h : Symm3 G n) (g : ℕ) (c : ℕ → ℕ) {A : ℕ} (hA : A ∈ G.image c) :
     classMass G n g c A =
       #{v ∈ G | c v = A} + g * ∑ B ∈ G.image c, if B = A then 0 else link G n c A B := by
-  sorry
+  have h1 : ∀ v,
+      (if c v = A then 1 + g * ∑ j ∈ range 3, (if c (n v j) = A then 0 else 1) else 0) =
+      (if c v = A then 1 else 0) +
+        g * ∑ j ∈ range 3, if c v = A ∧ c (n v j) ≠ A then 1 else 0 := fun v => by
+    by_cases hv : c v = A <;> simp [hv, ite_not]
+  rw [classMass]
+  simp_rw [h1]
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.card_filter]
+  congr 2
+  symm
+  have hlink : ∀ B, (if B = A then 0 else link G n c A B) =
+      ∑ v ∈ G, ∑ j ∈ range 3,
+        if c (n v j) = B then (if c v = A ∧ c (n v j) ≠ A then 1 else 0) else 0 := fun B => by
+    rw [link]
+    trans ∑ v ∈ G, ∑ j ∈ range 3, if B = A then 0 else if c v = A ∧ c (n v j) = B then 1 else 0
+    · by_cases hB : B = A <;> simp [hB]
+    · refine Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun j _ => ?_
+      split_ifs <;> simp_all
+  simp_rw [hlink]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun v hv => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hmem : c (n v j) ∈ G.image c := mem_image_of_mem c (h.1 v hv j (mem_range.1 hj))
+  simp [hmem]
 
 lemma exists_move (hN : ∀ A ∈ G.image c, A < N) : ∃ π, IsMove G n g N c π := by
   sorry
