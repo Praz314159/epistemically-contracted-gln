@@ -292,7 +292,70 @@ lemma move_cut_le (h : Symm3 G n) (hm : IsMove G n g N c π) (hN : ∀ A ∈ G.i
 theorem solves_unique (h : Symm3 G n) {p : Par} {r r' : ℕ → ℕ → ℕ}
     (hr : Solves G n p r) (hr' : Solves G n p r') :
     ∀ v ∈ G, ∀ t ≤ p.s, r v t = r' v t := by
-  sorry
+  let g := 2 ^ p.k
+  let N := 2 ^ p.a
+  have hmass : ∀ {t}, (∀ v ∈ G, r v t % N = r' v t % N) →
+      ∀ A, mass g N G r (fun v j => r (n v j)) t A =
+        mass g N G r' (fun v j => r' (n v j)) t A := by
+    intro t hm A
+    refine sum_congr rfl fun y hy => ?_
+    have hsum : (∑ j ∈ range 3, if r (n y j) t % N = A then 0 else 1) =
+        ∑ j ∈ range 3, if r' (n y j) t % N = A then 0 else 1 :=
+      sum_congr rfl fun j hj => by rw [hm (n y j) (h.1 y hy j (mem_range.1 hj))]
+    rw [hm y hy, hsum]
+  have heq : ∀ {t}, t < p.s → (∀ v ∈ G, r v t % N = r' v t % N) →
+      ∀ v ∈ G, r v t = r' v t := by
+    intro t ht hm v hv
+    have hdiv : r v t / N = r' v t / N := by
+      rw [(hr.2.1 t ht v hv).1, (hr'.2.1 t ht v hv).1, hm v hv, hmass hm]
+    rw [← Nat.div_add_mod (r v t) N, ← Nat.div_add_mod (r' v t) N, hdiv, hm v hv]
+  have hstep : ∀ {t}, t < p.s → (∀ v ∈ G, r v t % N = r' v t % N) →
+      ∀ v ∈ G, r v (t + 1) % N = r' v (t + 1) % N := by
+    intro t ht hm v hv
+    have hrt := heq ht hm
+    by_contra hne
+    let S := G.filter fun u => r u (t + 1) % N ≠ r' u (t + 1) % N
+    obtain ⟨x, hxS, hxmax⟩ := exists_max_image S (fun u => r u t) ⟨v, mem_filter.2 ⟨hv, hne⟩⟩
+    obtain ⟨hxG, hxne⟩ := mem_filter.1 hxS
+    have hchoice : ∀ B, r x t < B →
+        (Choice g N G r (fun v j => r (n v j)) t x B ↔
+          Choice g N G r' (fun v j => r' (n v j)) t x B) := by
+      intro B hlt
+      have hpull : pull N G r (fun v j => r (n v j)) t (r x t % N) B =
+          pull N G r' (fun v j => r' (n v j)) t (r' x t % N) B := by
+        refine sum_congr rfl fun y hy => if_congr (by rw [hm y hy, hm x hxG])
+          (sum_congr rfl fun j hj => ?_) rfl
+        have hwG : n y j ∈ G := h.1 y hy j (mem_range.1 hj)
+        have hiff : (r (n y j) t = B ∧ r (n y j) (t + 1) % N = B % N) ↔
+            (r' (n y j) t = B ∧ r' (n y j) (t + 1) % N = B % N) := by
+          rw [hrt (n y j) hwG]
+          refine and_congr_right fun hwB => ?_
+          have hweq : r (n y j) (t + 1) % N = r' (n y j) (t + 1) % N := by
+            by_contra hwn
+            have := hxmax (n y j) (mem_filter.2 ⟨hwG, hwn⟩)
+            rw [hrt (n y j) hwG, hwB] at this
+            omega
+          rw [hweq]
+        simp [hiff]
+      unfold Choice
+      rw [hpull, hrt x hxG, hmass hm]
+    obtain ⟨B, hCB, hmodB, hmaxB⟩ := (hr.2.1 t ht x hxG).2
+    obtain ⟨B', hCB', hmodB', hmaxB'⟩ := (hr'.2.1 t ht x hxG).2
+    have hgeB : r x t ≤ B := hmaxB _ (Or.inl rfl)
+    have hgeB' : r x t ≤ B' := hrt x hxG ▸ hmaxB' _ (Or.inl rfl)
+    have hle1 : B ≤ B' := if hlt : r x t < B then hmaxB' B ((hchoice B hlt).1 hCB) else by omega
+    have hle2 : B' ≤ B := if hlt : r x t < B' then hmaxB B' ((hchoice B' hlt).2 hCB') else by omega
+    exact hxne (by rw [hmodB, hmodB', le_antisymm hle1 hle2])
+  have hmod : ∀ t ≤ p.s, ∀ v ∈ G, r v t % N = r' v t % N := by
+    intro t
+    induction t with
+    | zero => intro _ v hv; rw [hr.1 v hv, hr'.1 v hv]
+    | succ t ih => intro ht; exact hstep (by omega) (ih (by omega))
+  intro v hv t ht
+  rcases lt_or_eq_of_le ht with hlt | rfl
+  · exact heq hlt (hmod t ht) v hv
+  · rw [← Nat.mod_eq_of_lt (hr.2.2 v hv), ← Nat.mod_eq_of_lt (hr'.2.2 v hv)]
+    exact hmod p.s le_rfl v hv
 
 theorem exists_history (h : Symm3 G n) {p : Par} {γ : ℕ}
     (hG : ∀ v ∈ G, v < 2 ^ p.a) (hs : ∀ c, Conn G n c → Sparse G n c γ) :
