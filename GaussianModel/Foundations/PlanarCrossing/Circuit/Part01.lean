@@ -895,7 +895,122 @@ lemma IsPar.table (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ) (K : ℕ) (
 
 lemma IsPar.call (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ → ℕ) {K : ℕ} (hF : ∀ p, Fast (h p) (n p) K (F p))
     (ha : Easy a) (hb : Easy b) (hc : Easy c) : Easy fun ω => F (P ω) (a ω) (b ω) (c ω) := by
-  sorry
+  obtain ⟨Ksa, hKsa⟩ := ha.1
+  obtain ⟨Ksb, hKsb⟩ := hb.1
+  obtain ⟨Ksc, hKsc⟩ := hc.1
+  obtain ⟨Kja, hKja⟩ := (ha.weaken .fst).2
+  obtain ⟨Kjb, hKjb⟩ := (hb.weaken .fst).2
+  obtain ⟨Kjc, hKjc⟩ := (hc.weaken .fst).2
+  let Km : ℕ := max (max Ksa Ksb) Ksc + 1
+  have hlt_pow : ∀ {ω : Ω} {L : ℕ}, size ω ≤ L →
+      a ω < 2 ^ L ^ Km ∧ b ω < 2 ^ L ^ Km ∧ c ω < 2 ^ L ^ Km := by
+    intro ω L hL
+    have h1 : 1 ≤ L := le_trans (by decide) ((two_le_size ω).trans hL)
+    have hbound : ∀ {f : Ω → ℕ} {Kf : ℕ}, (∀ ω, (f ω).size ≤ size ω ^ Kf) → Kf ≤ Km →
+        f ω < 2 ^ L ^ Km := by
+      intro f Kf hKf hKm
+      have hsz : (f ω).size ≤ L ^ Km :=
+        (hKf ω).trans ((Nat.pow_le_pow_left hL Kf).trans (Nat.pow_le_pow_right h1 hKm))
+      exact (Nat.lt_size_self (f ω)).trans_le (Nat.pow_le_pow_right (by decide) hsz)
+    exact ⟨hbound hKsa (by omega), hbound hKsb (by omega), hbound hKsc (by omega)⟩
+  have hT : Test fun x : Ω × ℕ => (F (P x.1) (a x.1) (b x.1) (c x.1)).testBit x.2 = true := by
+    refine ⟨Kja + Kjb + Kjc + Km * K + 2, fun x₀ L hL => ?_⟩
+    have h2 : 2 ≤ L := (two_le_size x₀).trans hL
+    have h1 : 1 ≤ L := by omega
+    have hLω : size x₀.1 ≤ L := (le_max_left _ _).trans hL
+    let L' : ℕ := L ^ Km
+    have hLL' : L ≤ L' := by
+      simpa only [pow_one] using Nat.pow_le_pow_right h1 (Nat.le_add_left 1 (max (max Ksa Ksb) Ksc))
+    have hhL' : h (P x₀.1) ≤ L' := (hP.2.1 x₀.1).trans (hLω.trans hLL')
+    have h2L' : 2 ≤ L' := h2.trans hLL'
+    let inp' : Set ((Fin 3 → Fin (2 ^ L')) → Bool) :=
+      {g | ∃ i k, g = fun v : Fin 3 → Fin (2 ^ L') => (v i : ℕ).testBit k}
+    obtain ⟨l', hl', hl'len, hl'mem⟩ := (hF (P x₀.1) L' hhL' h2L').2 x₀.2
+    let outPred : (Fin 3 → Fin (2 ^ L')) → Prop :=
+      fun v => (F (P x₀.1) (v 0) (v 1) (v 2)).testBit x₀.2 = true
+    have hFastHas : Has (n (P x₀.1)) inp' Set.univ (L' ^ K) {outPred} := by
+      refine ⟨l', hl', hl'len, ?_⟩
+      rintro Q rfl
+      exact ⟨_, hl'mem, fun _ _ => Iff.rfl⟩
+    let mkFin (m : ℕ) : Fin (2 ^ L') := ⟨m % 2 ^ L', Nat.mod_lt _ (Nat.two_pow_pos L')⟩
+    let φ : Ω × ℕ → (Fin 3 → Fin (2 ^ L')) := fun x i =>
+      match i.1 with
+      | 0 => mkFin (a x.1)
+      | 1 => mkFin (b x.1)
+      | _ => mkFin (c x.1)
+    have hφ_dom : ∀ x ∈ dom x₀ L,
+        (φ x 0 : ℕ) = a x.1 ∧ (φ x 1 : ℕ) = b x.1 ∧ (φ x 2 : ℕ) = c x.1 := by
+      intro x hx
+      have hxω : size x.1 ≤ L := (le_max_left _ _).trans hx.2
+      obtain ⟨ha', hb', hc'⟩ := hlt_pow hxω
+      exact ⟨Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb', Nat.mod_eq_of_lt hc'⟩
+    have hABC :=
+      ((hKja x₀ L hL).subst (hKjb x₀ L hL) le_rfl id (fun _ => id) fun _ => .inl).subst
+        (hKjc x₀ L hL) le_rfl id (fun _ => id) fun _ => .inl
+    let Ain : Set ((Ω × ℕ) → Prop) := {Q | ∃ g ∈ inp', Q = fun x => g (φ x) = true}
+    have hIn : Has (fan x₀) inp (dom x₀ L) (L ^ Kja + L ^ Kjb + L ^ Kjc) Ain := by
+      refine hABC.mono le_rfl ?_
+      rintro _ ⟨_, ⟨i, k, rfl⟩, rfl⟩
+      rcases i with ⟨i, hi⟩
+      match i, hi with
+      | 0, hi =>
+        refine ⟨fun x => (a x.1).testBit k = true,
+          Or.inl (Or.inl ⟨k, rfl⟩), fun x hx => ?_⟩
+        have hval : (φ x ⟨0, hi⟩ : ℕ) = a x.1 := (hφ_dom x hx).1
+        simp only [hval]
+      | 1, hi =>
+        refine ⟨fun x => (b x.1).testBit k = true,
+          Or.inl (Or.inr ⟨fun x => (b x.1).testBit k = true, ⟨k, rfl⟩, rfl⟩), fun x hx => ?_⟩
+        have hval : (φ x ⟨1, hi⟩ : ℕ) = b x.1 := (hφ_dom x hx).2.1
+        simp only [hval]
+      | 2, hi =>
+        refine ⟨fun x => (c x.1).testBit k = true,
+          Or.inr ⟨fun x => (c x.1).testBit k = true, ⟨k, rfl⟩, rfl⟩, fun x hx => ?_⟩
+        have hval : (φ x ⟨2, hi⟩ : ℕ) = c x.1 := (hφ_dom x hx).2.2
+        simp only [hval]
+      | _ + 3, hi => omega
+    have hComb := hIn.subst hFastHas (hP.2.2 x₀.1) φ (fun _ _ => Set.mem_univ _)
+      (fun g hg => Or.inr ⟨g, hg, rfl⟩)
+    have hbound : L ^ Kja + L ^ Kjb + L ^ Kjc + L' ^ K ≤ L ^ (Kja + Kjb + Kjc + Km * K + 2) := by
+      set M : ℕ := Kja + Kjb + Kjc + Km * K
+      have hL'pow : L' ^ K = L ^ (Km * K) := by
+        simp only [L', ← pow_mul]
+      have h1a : L ^ Kja ≤ L ^ M := Nat.pow_le_pow_right h1 (by omega)
+      have h1b : L ^ Kjb ≤ L ^ M := Nat.pow_le_pow_right h1 (by omega)
+      have h1c : L ^ Kjc ≤ L ^ M := Nat.pow_le_pow_right h1 (by omega)
+      have h1f : L' ^ K ≤ L ^ M := hL'pow ▸ Nat.pow_le_pow_right h1 (by omega)
+      have hsq : 4 ≤ L ^ 2 := by nlinarith
+      calc
+        L ^ Kja + L ^ Kjb + L ^ Kjc + L' ^ K ≤ 4 * L ^ M := by omega
+        _ ≤ L ^ 2 * L ^ M := Nat.mul_le_mul_right _ hsq
+        _ = L ^ (M + 2) := by rw [← pow_add, add_comm 2]
+    refine hComb.mono hbound ?_
+    rintro Q rfl
+    refine ⟨outPred ∘ φ, Or.inr ⟨outPred, Set.mem_singleton _, rfl⟩, fun x hx => ?_⟩
+    obtain ⟨h0, h1', h2'⟩ := hφ_dom x hx
+    have hPx : P x.1 = P x₀.1 := hP.1 x₀.1 x.1 hx.1.1
+    have hjx : x.2 = x₀.2 := hx.1.2
+    simp only [Function.comp_def, outPred, h0, h1', h2', hPx, hjx]
+  refine Easy.of_bits hT (q := fun ω => size ω ^ (Km * K)) ⟨Km * K, fun _ => le_rfl⟩
+    (fun _ _ => Iff.rfl) ?_
+  intro ω j hj
+  have h2 : 2 ≤ size ω := two_le_size ω
+  have h1 : 1 ≤ size ω := by omega
+  let L' : ℕ := size ω ^ Km
+  have hLL' : size ω ≤ L' := by
+    simpa only [pow_one] using Nat.pow_le_pow_right h1 (Nat.le_add_left 1 (max (max Ksa Ksb) Ksc))
+  obtain ⟨ha', hb', hc'⟩ := hlt_pow (ω := ω) (L := size ω) le_rfl
+  let v : Fin 3 → Fin (2 ^ L') := fun i =>
+    match i.1 with
+    | 0 => ⟨a ω, ha'⟩
+    | 1 => ⟨b ω, hb'⟩
+    | _ => ⟨c ω, hc'⟩
+  have hFlt : F (P ω) (a ω) (b ω) (c ω) < 2 ^ L' ^ K :=
+    (hF (P ω) L' ((hP.2.1 ω).trans hLL') (h2.trans hLL')).1 v
+  have hge : 2 ^ j ≤ F (P ω) (a ω) (b ω) (c ω) := Nat.ge_two_pow_of_testBit hj
+  have hpow : 2 ^ j < 2 ^ size ω ^ (Km * K) := by
+    simpa only [L', ← pow_mul] using hge.trans_lt hFlt
+  exact (Nat.pow_lt_pow_iff_right one_lt_two).mp hpow
 
 lemma IsPar.call₂ (hP : IsPar h n P) (F : I → ℕ → ℕ → ℕ) {K : ℕ} (hF : ∀ p, Fast (h p) (n p) K fun a b _ => F p a b)
     (ha : Easy a) (hb : Easy b) : Easy fun ω => F (P ω) (a ω) (b ω) := hP.call _ hF ha hb hb
