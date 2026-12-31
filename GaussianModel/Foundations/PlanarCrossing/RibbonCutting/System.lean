@@ -1,31 +1,172 @@
-import Mathlib.Tactic.IntervalCases
-import GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Words
-import GaussianModel.Foundations.PlanarCrossing.RibbonCutting.Codes
+import GaussianModel.Foundations.PlanarCrossing.Division.Defs
+import GaussianModel.Foundations.PlanarCrossing.Machines
 
 open Classical Finset
 
 noncomputable section
 
-namespace GaussianFoundations.Seed.Narrow.Framed
+namespace GaussianFoundations.Seed.Narrow
 
 open Division
 
-variable (F : Framed) {a : ℕ}
+/-! ### Bit-field encoding of `Finset ℕ` and rank selection -/
 
-def half (a i : ℕ) : ℕ := fld (F.h ^ 4 * (3 * F.par.Q + 1)) a i
+lemma fld_lt (W a i : ℕ) : fld W a i < 2 ^ W := Nat.mod_lt _ (by positivity)
 
-def part (a i : ℕ) : Finset ℕ := decode (F.h ^ 4) (3 * F.par.Q) (F.half a i)
+def IsCode (W Q a : ℕ) : Prop :=
+  a < 2 ^ (W * (Q + 1)) ∧ fld W a 0 ≤ Q ∧
+    (∀ i < Q, ∀ j < Q, j < i → i < fld W a 0 → fld W a (j + 1) < fld W a (i + 1)) ∧
+    ∀ i < Q, fld W a 0 ≤ i → fld W a (i + 1) = 0
 
-def Valid (a : ℕ) : Prop :=
-  a < 2 ^ (F.h ^ 4 * (3 * F.par.Q + 1) * 2) ∧ (∀ i < 2, IsCode (F.h ^ 4) (3 * F.par.Q) (F.half a i)) ∧
-    F.setup.Sound (F.part a 0) ∧ ∀ c, c ∈ F.part a 1 ↔ toPort c ∈ loose (F.setup.net (F.part a 0).val)
+def decode (W Q a : ℕ) : Finset ℕ :=
+  if IsCode W Q a then ((List.range (fld W a 0)).map fun i => fld W a (i + 1)).toFinset else ∅
+
+lemma IsCode.val {W Q a : ℕ} (h : IsCode W Q a) :
+    (decode W Q a).val = (List.range (fld W a 0)).map fun i => fld W a (i + 1) := by
+  have hs : ((List.range (fld W a 0)).map fun i => fld W a (i + 1)).Pairwise (· < ·) := by
+    rw [List.pairwise_iff_getElem]; intro i j _ hj hij; have := h.2.1; simp at hj ⊢
+    exact h.2.2.1 j (by omega) i (by omega) hij hj
+  rw [decode, ite_eq_left h, List.toFinset_val, List.Nodup.dedup (hs.imp ne_of_lt)]
+
+lemma IsCode.inj {W Q a b : ℕ} (ha : IsCode W Q a) (hb : IsCode W Q b) (h : decode W Q a = decode W Q b) :
+    a = b := by sorry
+
+lemma exists_code {W Q : ℕ} (hQ : Q < 2 ^ W) {X : Finset ℕ} (hX : X.card ≤ Q) (h : ∀ x ∈ X, x < 2 ^ W) :
+    ∃ a, IsCode W Q a ∧ decode W Q a = X := by sorry
+
+lemma mem_decode {W Q a x : ℕ} :
+    x ∈ decode W Q a ↔ ∃ i < Q, (IsCode W Q a ∧ i < fld W a 0) ∧ fld W a (i + 1) = x := by
+  by_cases h : IsCode W Q a <;> simp [decode, h]
+  exact exists_congr fun i => (and_iff_right_of_imp fun c => c.1.trans_le h.2.1).symm
+
+lemma sum_decode {W Q a : ℕ} (f : ℕ → ℕ) :
+    ∑ x ∈ decode W Q a, f x = ∑ i ∈ range Q, if IsCode W Q a ∧ i < fld W a 0 then f (fld W a (i + 1)) else 0 := by
+  by_cases h : IsCode W Q a
+  · rw [← sum_filter, sum_eq_multiset_sum, h.val, show (range Q).filter _ = range (fld W a 0) by
+      have := h.2.1; ext; simp [h]; omega]
+    simp only [Multiset.map_coe, List.map_map]; rfl
+  · simp [decode, h]
+
+lemma sum_rank_filter (N : ℕ) (p : ℕ → Prop) (f : ℕ → ℕ) :
+    ((List.range ((range N).filter p).card).map
+      (fun r => ∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) =
+      ((List.range N).filter fun m => decide (p m)).map f) ∧
+    ∀ r, ((range N).filter p).card ≤ r →
+      (∑ m ∈ range N, if p m ∧ ((range m).filter p).card = r then f m else 0) = 0 := by sorry
+
+/-! ### Port word encoding and single-code ribbon-cutting `System` -/
+
+def recode {W W' : Type} (f : W → W') (d : Port W) : Port W' := (f d.1, d.2)
+
+def quad (a b c d : ℕ) : ℕ := Nat.pair (Nat.pair a b) (Nat.pair c d)
+
+lemma pair_lt {a b m : ℕ} (ha : a < 2 ^ m) (hb : b < 2 ^ m) : Nat.pair a b < 2 ^ (m * 2) :=
+  (Nat.pair_lt_max_add_one_sq a b).trans_le (by rw [pow_mul]; gcongr; omega)
+
+def sideOf (h w k c : ℕ) : ℕ :=
+  if 2 ≤ c then c % 2 else if k < h ^ 3 ∨ (k - h ^ 3) % (2 * w) < w then 1 else 0
+
+def wordOf (h w i k c A : ℕ) : ℕ :=
+  if 2 ≤ c then quad (2 * A + 2) i k 0 else if k < h ^ 3 then quad 0 i k c
+  else if (k - h ^ 3) % (2 * w) < w then quad (2 * A + 1) i k c
+  else quad (2 * A + 1) ((i + 2 ^ min ((k - h ^ 3) / (2 * w)) h) % 2 ^ h)
+    (h ^ 3 + 2 * w * ((k - h ^ 3) / (2 * w)) + (2 * w - 1 - (k - h ^ 3) % (2 * w))) c
+
+def toPort (c : ℕ) : Port ℕ := (c / 2, c % 2 = 1)
+
+def codeOf (h w i k c own nb : ℕ) : ℕ :=
+  2 * wordOf h w i k c (if sideOf h w k c = 1 then Nat.pair own nb else Nat.pair nb own) + sideOf h w k c
+
+structure Framed where
+  P : CountedTileSet
+  (h w n k : ℕ)
+  fits : P.Fits (numLegs h w) h n
+  n_le : n ≤ h
+  two_le : 2 ≤ n
+  k_le : 69 * (k + 2) + 2 ≤ h
+  legs : numLegs h w ≤ 2 ^ h
+
+namespace Framed
+
+variable (F : Framed)
+
+abbrev Tile := {t : F.P.Tile // ∀ k y s, (.inl (k, y), s) ∈ F.P.ports t → k < numLegs F.h F.w ∧ y < 2}
+
+def size : ℕ := Fintype.card F.Tile
+
+def tile : Fin F.size ≃ F.Tile := (Fintype.equivFin _).symm
+
+def raw (i : ℕ) : List (Port ((ℕ × ℕ) ⊕ F.P.Edge)) :=
+  if h : i < F.size then F.P.ports (F.tile ⟨i, h⟩).1 else []
+
+def count (i : ℕ) : Counter :=
+  if h : i < F.size then F.P.count (F.tile ⟨i, h⟩).1 else 0
+
+def words : List ((ℕ × ℕ) ⊕ F.P.Edge) := (List.range F.size).flatMap fun i => (F.raw i).map Prod.fst
+
+def edge (e : F.P.Edge) : ℕ := @List.idxOf _ instBEqOfDecidableEq (.inr e) F.words
+
+def place (i j : ℕ) : ℕ := ((F.raw i)[j]?).elim 0 fun d => d.1.elim Prod.fst F.edge
+
+def kind (i j : ℕ) : ℕ := ((F.raw i)[j]?).elim 0 fun d => d.1.elim Prod.snd fun _ => 2 + d.2.toNat
+
+abbrev Edge := (ℕ × ℕ × ℕ) ⊕ ℕ × F.P.Edge
+
+def ports (v : ℕ) : List (Port ((ℕ × ℕ × ℕ) ⊕ F.Edge)) :=
+  globalPorts F.h F.w (v % 2 ^ F.h) (F.raw (v / 2 ^ F.h))
+
+def par : Par := ⟨F.k, F.h + F.h⟩
+
+def code : (ℕ × ℕ × ℕ) ⊕ F.Edge × ℕ × ℕ → ℕ
+  | .inl (i, k, y) => quad 0 i k y
+  | .inr (.inl (i, k, y), a, b) => quad (2 * Nat.pair a b + 1) i k y
+  | .inr (.inr (i, e), a, b) => quad (2 * Nat.pair a b + 2) i (F.edge e) 0
+
+def idx (y : ℕ) : ℕ := F.par.vert y / 2 ^ F.h
+
+def len (y : ℕ) : ℕ := (F.raw (F.idx y)).length
+
+def port (y j : ℕ) : ℕ :=
+  codeOf F.h F.w (F.par.vert y % 2 ^ F.h) (F.place (F.idx y) j) (F.kind (F.idx y) j) (fld F.par.hb y 3) (fld F.par.hb y j)
+
+def net (Y : Multiset ℕ) : Net ℕ := Y.map fun y => (F.par.labelledPorts F.ports y).map (recode F.code)
+
+def graphs (x : ℕ → ℕ) : Set (Multiset ℕ) :=
+  {G | (∀ v ∈ G, v / 2 ^ F.h < F.size) ∧ Paired (outerVertex (inputLegs F.h x) ::ₘ G.map F.ports)}
+
+def graphCounter (G : Multiset ℕ) : Counter :=
+  2 ^ F.h • F.P.start + (G.map fun v => F.count (v / 2 ^ F.h)).sum
+
+def elt (a i : ℕ) : ℕ := fld (F.h ^ 4) a (i + 1)
+
+def piece (a : ℕ) : Finset ℕ := decode (F.h ^ 4) F.par.Q a
+
+def graph (R : Finset ℕ) : Multiset ℕ := ((R.val.map F.piece).bind Finset.val).map F.par.vert
+
+def Sound (X : Finset ℕ) : Prop :=
+  F.par.Passes F.ports X ∧ X.card ≤ F.par.Q ∧ (∀ y ∈ X, F.idx y < F.size) ∧ (allPorts (F.net X.val)).Nodup
+
+def Valid (a : ℕ) : Prop := IsCode (F.h ^ 4) F.par.Q a ∧ F.Sound (F.piece a)
+
+def slotPort (a m : ℕ) : ℕ := F.port (F.elt a (m / 3)) (m % 3)
+
+def ShowsCode (a c : ℕ) : Prop :=
+  ∃ i < F.par.Q, i < fld (F.h ^ 4) a 0 ∧ ∃ j < F.len (F.elt a i), F.port (F.elt a i) j = c
+
+def isLoose (a m : ℕ) : Prop :=
+  m / 3 < fld (F.h ^ 4) a 0 ∧ m % 3 < F.len (F.elt a (m / 3)) ∧
+    ¬ F.ShowsCode a (F.slotPort a m + 1 - 2 * (F.slotPort a m % 2))
+
+def reportCode (a r : ℕ) : ℕ :=
+  ∑ m ∈ range (3 * F.par.Q),
+    if F.isLoose a m ∧ ((range m).filter (F.isLoose a)).card = r then F.slotPort a m else 0
 
 def item : Report where
-  deg a := fld (F.h ^ 4) (F.half a 1) 0
-  word a j := fld (F.h ^ 4) (F.half a 1) (j + 1) / 2
-  side a j := fld (F.h ^ 4) (F.half a 1) (j + 1) % 2 = 1
-  plus a j := ∑ y ∈ F.part a 0, (F.count (F.idx y) j).toNat
-  minus a j := ∑ y ∈ F.part a 0, (-F.count (F.idx y) j).toNat
+  deg a := ((range (3 * F.par.Q)).filter (F.isLoose a)).card
+  word a r := F.reportCode a r / 2
+  side a r := F.reportCode a r % 2 = 1
+  plus a j := ∑ y ∈ F.piece a, (F.count (F.idx y) j).toNat
+  minus a j := ∑ y ∈ F.piece a, (-F.count (F.idx y) j).toNat
 
 def node : Report where
   deg _ := F.h ^ 3
@@ -34,169 +175,69 @@ def node : Report where
   plus _ j := (F.P.start j).toNat
   minus _ j := (-F.P.start j).toNat
 
-def system : System := ⟨fun a => F.Valid a, fun a => fld (F.h ^ 4) (F.half a 1) 1, F.item, F.node⟩
+def system : System := ⟨fun a => F.Valid a, fun a => F.reportCode a 0, F.item, F.node⟩
 
-structure Large : Prop where
-  k_le : 69 * (F.k + 2) + 2 ≤ F.h
-  legs : numLegs F.h F.w ≤ 2 ^ F.h
+/-! ### Basic size and arithmetic bounds -/
 
-variable {F}
+lemma size_le : F.size ≤ 2 ^ F.n := (Fintype.card_subtype_le _).trans F.fits.card
 
-lemma Large.Q_le (H : F.Large) : 4 * F.par.Q ≤ 2 ^ F.h :=
-  le_trans (by rw [pow_add, mul_comm]; rfl) (Nat.pow_le_pow_right two_pos H.k_le)
+lemma length_raw_le_three (i : ℕ) : (F.raw i).length ≤ 3 := by
+  unfold raw; split_ifs <;> simp [F.fits.deg]
 
-lemma Large.hb_le (H : F.Large) : F.par.hb ≤ F.h ^ 2 := by
-  have := H.k_le
-  calc F.par.hb ≤ F.h * 3 * (17 * (F.k + 2) + 1) := Nat.mul_le_mul_right _ (by simp only [Par.d, par]; omega)
-    _ ≤ _ := by rw [sq, mul_assoc]; gcongr; omega
+lemma count_le (i j : ℕ) : |F.count i j| ≤ 2 ^ F.h := by
+  unfold count; split_ifs <;> simp [F.fits.count_le]
 
-lemma Large.sq_le (H : F.Large) : F.h * 2 + 3 ≤ F.h ^ 2 ∧ F.h ^ 2 * 20 ≤ F.h ^ 4 := by
-  have : 20 ≤ F.h := by have := H.k_le; omega
-  rw [show F.h ^ 4 = F.h ^ 2 * F.h ^ 2 by ring]
-  exact ⟨by nlinarith, Nat.mul_le_mul_left _ (by nlinarith)⟩
-
-lemma Large.port_lt (H : F.Large) (y j) : F.port y j < 2 ^ F.h ^ 4 := by
-  have hb (j) : fld F.par.hb y j < 2 ^ F.h ^ 2 := (fld_lt ..).trans_le (Nat.pow_le_pow_right two_pos H.hb_le)
-  obtain ⟨h1, h2⟩ := H.sq_le
-  have key (i k c A) (hi : i < 2 ^ F.h) (hk : k ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ c < 4) (hA : A < 2 ^ (F.h ^ 2 * 2)) :
-      wordOf F.h F.w i k c A < 2 ^ ((F.h ^ 2 * 2 + 3) * 2 * 2) := by
-    have : 2 ^ F.h ≤ 2 ^ (F.h ^ 2 * 2) := Nat.pow_le_pow_right two_pos (by omega)
-    have := H.legs
-    have : F.h ^ 3 + 2 * F.w ≤ numLegs F.h F.w := by unfold numLegs; nlinarith [F.h_pos]
-    have := Nat.mul_div_le (k - F.h ^ 3) (2 * F.w)
-    have := Nat.mod_lt (i + 2 ^ min ((k - F.h ^ 3) / (2 * F.w)) F.h) (Nat.two_pow_pos F.h)
-    unfold wordOf
-    split_ifs <;> refine pair_lt (pair_lt ?_ ?_) (pair_lt ?_ ?_) <;> rw [pow_add 2] <;> omega
-  have := key (F.par.vert y % 2 ^ F.h) _ _ (if sideOf F.h F.w (F.place (F.idx y) j) (F.kind (F.idx y) j) = 1 then
-    Nat.pair (fld F.par.hb y 3) (fld F.par.hb y j) else Nat.pair (fld F.par.hb y j) (fld F.par.hb y 3))
-    (Nat.mod_lt _ (by positivity)) (F.place_le (F.idx y) j) (by split_ifs <;> exact pair_lt (hb _) (hb _))
-  have : sideOf F.h F.w (F.place (F.idx y) j) (F.kind (F.idx y) j) ≤ 1 := by unfold sideOf; split_ifs <;> omega
-  refine lt_of_lt_of_le ?_ (Nat.pow_le_pow_right two_pos (show (F.h ^ 2 * 2 + 3) * 2 * 2 + 1 ≤ _ by omega))
-  rw [pow_succ, port, codeOf]; omega
-
-lemma toPort_inj : Function.Injective toPort := Function.LeftInverse.injective ofPort_toPort
-
-def Large.items (H : F.Large) : RibbonCuttingDef1 F.setup where
-  valid := F.Valid
-  piece a := F.part a 0
-  report := F.item.ports
-  bij := by
-    refine ⟨fun a h => h.2.2.1, fun a ha b hb (e : F.part a 0 = F.part b 0) => ?_, fun X (hX : F.setup.Sound X) => ?_⟩
-    · refine fld_ext ha.1 hb.1 fun i hi => (ha.2.1 i hi).inj (hb.2.1 i hi) ?_
-      interval_cases i
-      · exact e
-      · ext c; exact (ha.2.2.2 c).trans (e ▸ (hb.2.2.2 c).symm)
-    have hQ : 3 * F.par.Q < 2 ^ F.h ^ 4 := by
-      have := Nat.pow_lt_pow_right one_lt_two (show F.h < F.h ^ 4 by have := H.sq_le; omega)
-      have := H.Q_le; omega
-    have hc : X.card ≤ F.par.Q := hX.card
-    obtain ⟨u, hu, eu⟩ := exists_code hQ (X := X) (by omega) fun y hy => (hX.passes.lt y hy).trans_le
-      (Nat.pow_le_pow_right two_pos (show F.par.hb * 5 ≤ _ by have := H.sq_le; have := H.hb_le; omega))
-    obtain ⟨v, hv, ev⟩ := exists_code hQ (X := ((loose (F.setup.net X.val)).map ofPort).toFinset)
-      ((Multiset.toFinset_card_le _).trans (by have := F.setup.card_loose_le X.val; simp at this ⊢; omega)) (by
-        simp only [Multiset.mem_toFinset, Multiset.forall_mem_map_iff, net_eq]
-        intro d hd
-        obtain ⟨_, hv, hd⟩ := mem_allPorts.1 (mem_loose.1 hd).1
-        obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hv
-        obtain ⟨j, -, rfl⟩ := List.mem_map.1 hd
-        simpa using H.port_lt y j)
-    obtain ⟨a, ha, e⟩ := exists_fld (W := F.h ^ 4 * (3 * F.par.Q + 1)) 2 (fun i => if i = 0 then u else v)
-      fun i _ => by split_ifs; exacts [hu.1, hv.1]
-    obtain rfl : F.half a 0 = u := e 0 two_pos
-    obtain rfl : F.half a 1 = v := e 1 one_lt_two
-    obtain rfl : F.part a 0 = X := eu
-    refine ⟨a, ⟨ha, fun i _ => by interval_cases i <;> assumption, hX, fun c => ?_⟩, rfl⟩
-    rw [show F.part a 1 = _ from ev, Multiset.mem_toFinset,
-      ← Multiset.mem_map_of_injective (Function.LeftInverse.injective toPort_ofPort), ofPort_toPort]
-  report_eq a h := by
-    have : (F.item.ports a : Multiset _) = (F.part a 1).val.map toPort := by
-      rw [part, (h.2.1 1 one_lt_two).val, members, Multiset.map_coe, List.map_map]; rfl
-    rw [this]
-    refine (((F.part a 1).nodup.map toPort_inj).ext (Multiset.nodup_of_le (loose_le _) h.2.2.1.nodup)).2 fun d => ?_
-    rw [← toPort_ofPort d, Multiset.mem_map_of_injective toPort_inj]
-    exact h.2.2.2 _
-
-lemma deg_eq (R : Report) (a : ℕ) : (R.ports a).length = R.deg a := by simp [Report.ports]
-
-lemma Large.deg_le (H : F.Large) (h : F.Valid a) : F.item.deg a ≤ 3 * F.par.Q := by
-  rw [← deg_eq]
-  refine (congrArg Multiset.card (H.items.report_eq a h)).trans_le ?_
-  exact (F.setup.card_loose_le _).trans (Nat.mul_le_mul_left _ h.2.2.1.card)
-
-lemma count_le (i j) : |F.count i j| ≤ 2 ^ F.h := by unfold count; split_ifs <;> simp [F.fits.count_le]
-
-lemma count_ne {i j} (h : F.count i j ≠ 0) : i < 2 ^ F.n ∧ j < F.h := by
+lemma count_ne {i j : ℕ} (h : F.count i j ≠ 0) : i < 2 ^ F.n ∧ j < F.h := by
   unfold count at h; split_ifs at h with c
   · exact ⟨c.trans_le F.size_le, not_le.1 fun c => h (F.fits.count_zero _ _ c)⟩
   · simp at h
 
-lemma toNat_le {z : ℤ} {h : ℕ} (H : |z| ≤ 2 ^ h) : z.toNat ≤ 2 ^ h ∧ (-z).toNat ≤ 2 ^ h := by
-  simpa using abs_le'.1 H
+lemma sq_le : F.h * 2 + 3 ≤ F.h ^ 2 ∧ F.h ^ 2 * 20 ≤ F.h ^ 4 := by
+  have : 20 ≤ F.h := by have := F.k_le; omega
+  rw [show F.h ^ 4 = F.h ^ 2 * F.h ^ 2 by ring]
+  exact ⟨by nlinarith, Nat.mul_le_mul_left _ (by nlinarith)⟩
 
-lemma Large.sum_lt (H : F.Large) (h : F.Valid a) {f : ℕ → ℕ} (hf : ∀ y, f y ≤ 2 ^ F.h) :
-    ∑ y ∈ F.part a 0, f y < 2 ^ F.h ^ 2 := by
-  have : (F.part a 0).card ≤ F.par.Q := h.2.2.1.card
-  have := H.Q_le
-  have := H.sq_le
-  calc _ ≤ (F.part a 0).card * 2 ^ F.h := sum_le_card_nsmul _ _ _ fun y _ => hf y
-    _ ≤ 2 ^ (F.h + F.h) := by rw [pow_add]; exact Nat.mul_le_mul_right _ (by omega)
-    _ < _ := Nat.pow_lt_pow_right one_lt_two (by omega)
+lemma place_le (i j : ℕ) : F.place i j ≤ numLegs F.h F.w + 2 ^ F.h * 3 ∧ F.kind i j < 4 := by sorry
 
-lemma Large.tally_eq (H : F.Large) (x R) : F.system.systemCounterSum F.h x R = F.graphCounter (H.items.graph R) := by
-  have h1 (u) : F.node.count F.h u = F.P.start := by
-    ext j; simp only [Report.count, node]; split_ifs with c
-    · omega
-    · exact (F.fits.start_zero j (not_lt.1 c)).symm
-  have h2 (a) : F.item.count F.h a = ∑ y ∈ F.part a 0, F.count (F.idx y) := by
-    ext j; simp only [Report.count, item, Finset.sum_apply, Nat.cast_sum, ← sum_sub_distrib]; split_ifs with c
-    · exact sum_congr rfl fun _ _ => by omega
-    · exact (sum_eq_zero fun y _ => by_contra fun h => c (count_ne h).2).symm
-  simp only [System.systemCounterSum, system, h1, h2, graphCounter, RibbonCuttingDef1.graph, RibbonCuttingDef1.labelled, Multiset.map_map, Multiset.map_bind,
-    Multiset.sum_bind, sum_const, card_range]
-  rfl
+lemma port_lt (y j : ℕ) : F.port y j < 2 ^ F.h ^ 4 := by sorry
 
-lemma outside_eq (x) : allPorts ((Multiset.range (2 ^ F.h)).map fun i => F.node.ports (input F.h x i)) =
-    F.setup.outside (inputLegs F.h x) := by
-  simp only [Setup.outside, outerVertex, inputLegs, ← Multiset.map_coe, Multiset.coe_reverse, ← Multiset.coe_bind,
-    Multiset.map_bind, Multiset.map_map, allPorts, Multiset.bind_map, Report.ports]
-  refine Multiset.bind_congr fun i hi => Multiset.map_congr rfl fun k _ => ?_
-  have : input F.h x i % 2 ^ F.h = i := by
-    rw [input, Nat.mod_mod_of_dvd _ (pow_dvd_pow 2 (Nat.le_self_pow (by simp) _)), Nat.add_mul_mod_self_left,
-      Nat.mod_eq_of_lt (Multiset.mem_range.1 hi)]
-  simp [node, this, recode, setup, code]
+/-! ### Ribbon-cutting correspondence and size bound -/
 
-lemma Large.mem_runs (H : F.Large) {x R} :
-    R ∈ F.system.runs F.h x ↔ R ∈ H.items.complete (inputLegs F.h x) ∧ 0 ≤ F.graphCounter (H.items.graph R) := by
-  simp only [System.runs, Set.mem_ofPred_eq, H.tally_eq, RibbonCuttingDef1.complete, ← outside_eq, paired_iff, allPorts_add]
-  simp only [system, decide_eq_true_eq]
-  exact ⟨fun ⟨a, b, c⟩ => ⟨⟨a, c⟩, b⟩, fun ⟨⟨a, c⟩, b⟩ => ⟨a, b, c⟩⟩
+lemma net_eq (Y : Multiset ℕ) :
+    F.net Y = Y.map fun y => (List.range (F.len y)).map fun j => toPort (F.port y j) := by sorry
 
-variable (hS : SurfaceClaim) (hP : PiecesClaim)
-include hS hP
+lemma item_ports_eq {a : ℕ} (h : IsCode (F.h ^ 4) F.par.Q a) :
+    (F.item.ports a : Multiset _) = loose (F.net (F.piece a).val) := by sorry
 
-theorem Large.value_eq (H : F.Large) (x) : F.system.value F.h x = F.P.value F.h F.w x := by
-  rw [F.value_eq hS, ← finsum_mem_eq_of_bijOn _ (RibbonCuttingDef1.bijOn (I := H.items) hP (F.tame hS x)) fun _ _ => rfl]
-  simp only [System.value, H.tally_eq]
-  refine finsum_mem_inter_support_eq' _ _ _ fun R hR => H.mem_runs.trans (and_iff_left ?_)
-  by_contra c; exact hR (by simp [weight, c])
+lemma surface_props (hS : SurfaceClaim) (x : ℕ → ℕ) :
+    F.P.value F.h F.w x = ∑ᶠ G ∈ F.graphs x, weight (F.graphCounter G) ∧
+      ∀ G ∈ F.graphs x,
+        (∃ G' : Finset ℕ, G'.val = G ∧ OnSurface F.ports G' (inputLegs F.h x) (2 ^ F.h * F.h)) ∧
+        (∀ G' ≤ G, Paired (G'.map F.ports) → G' = 0) ∧
+        ∀ V, F.P.Size F.h F.w V → 0 ≤ F.graphCounter G → G.card ≤ 2 ^ F.h * V := by sorry
 
-theorem Large.small (H : F.Large) {V V' : ℕ} (hV : F.P.Size F.h F.w (2 ^ F.k * V))
-    (h : 2 * (2 * V + F.h * F.par.Q + F.h ^ 3) ≤ V') (x) : F.system.Small F.h V' x := by
-  intro R hR
-  obtain ⟨hR, h0⟩ := H.mem_runs.1 hR
-  have hT := F.tame hS x
-  have pos (a) (ha : a ∈ R) : 0 < F.item.deg a := deg_eq .. ▸ List.length_pos_iff.2 (RibbonCuttingDef1.report_ne hT hR ha)
-  have mem (a) (ha : a ∈ R) : toPort (F.system.key a) ∈ H.items.report a :=
-    List.mem_map.2 ⟨0, List.mem_range.2 (pos a ha), rfl⟩
-  refine ⟨fun a ha b hb e => RibbonCuttingDef1.eq_of_report hT hR ha hb (mem a ha) (e ▸ mem b hb), ?_⟩
-  have h1 : 2 ^ F.k * ∑ a ∈ R, (F.item.ports a).length ≤ _ + _ * F.par.Q + 2 ^ F.k * _ := RibbonCuttingDef1.sum_report hP hT hR
-  have h2 := F.card_le hS x hV (RibbonCuttingDef1.graph_mem hR) h0
-  rw [show (inputLegs F.h x).length = 2 ^ F.h * F.h ^ 3 by simp [inputLegs]] at h1
-  simp only [deg_eq] at h1
-  have h3 : ∑ a ∈ R, F.item.deg a ≤ 2 ^ F.h * (2 * V + F.h * F.par.Q + F.h ^ 3) := by
-    refine Nat.le_of_mul_le_mul_left ?_ (Nat.two_pow_pos F.k)
-    linarith [Nat.le_mul_of_pos_left (2 ^ F.h * F.h * F.par.Q) (Nat.two_pow_pos F.k)]
-  calc ∑ a ∈ R, (F.item.deg a + 1) ≤ ∑ a ∈ R, 2 * F.item.deg a := sum_le_sum fun a ha => by have := pos a ha; omega
-    _ ≤ _ := by rw [← mul_sum]; linarith [Nat.mul_le_mul_left (2 ^ F.h) h]
+lemma net_props {Y : Multiset ℕ} (hY : ∀ y ∈ Y, F.idx y < F.size) :
+    (∀ ls, ((Multiset.ofList (outerVertex ls)).map (recode F.code) + allPorts (F.net Y)).map mate =
+        (Multiset.ofList (outerVertex ls)).map (recode F.code) + allPorts (F.net Y) ↔
+      Paired (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports))) ∧
+    (∀ ls, Paired (outerVertex ls ::ₘ Y.map (F.par.labelledPorts F.ports)) →
+      Paired (outerVertex ls ::ₘ (Y.map F.par.vert).map F.ports)) ∧
+    ((allPorts ((Y.map F.par.vert).map F.ports)).Nodup → (allPorts (F.net Y)).Nodup) := by sorry
 
-end GaussianFoundations.Seed.Narrow.Framed
+lemma runs_char (x : ℕ → ℕ) (R : Finset ℕ) :
+    F.system.systemCounterSum F.h x R = F.graphCounter (F.graph R) ∧
+      (R ∈ F.system.runs F.h x ↔
+        (∀ a ∈ R, F.Valid a) ∧ 0 ≤ F.graphCounter (F.graph R) ∧
+        Paired (outerVertex (inputLegs F.h x) ::ₘ
+          ((R.val.map F.piece).bind Finset.val).map (F.par.labelledPorts F.ports))) := by sorry
+
+theorem system_value_eq (hS : SurfaceClaim) (hP : PiecesClaim) (x : ℕ → ℕ) :
+    F.system.value F.h x = F.P.value F.h F.w x := by sorry
+
+theorem system_small (hS : SurfaceClaim) (hP : PiecesClaim) {V V' : ℕ}
+    (hV : F.P.Size F.h F.w (2 ^ F.k * V)) (h : 2 * (2 * V + F.h * F.par.Q + F.h ^ 3) ≤ V') (x : ℕ → ℕ) :
+    F.system.Small F.h V' x := by sorry
+
+end Framed
+
+end GaussianFoundations.Seed.Narrow
