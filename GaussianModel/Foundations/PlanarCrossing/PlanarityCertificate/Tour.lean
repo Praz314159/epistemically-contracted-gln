@@ -377,7 +377,61 @@ lemma sum_opened_after (hS : Simple b G) (hτ : IsTour b G μ) {A : Type} [AddCo
     (g : ℕ ⊕ E → A) (hd : d ∈ allPorts G) :
     ∑ c ∈ opened G μ (μ (after G μ d)).time, g c.1 =
       ∑ c ∈ opened G μ (μ d).time, g c.1 + rise μ d • g d.1 := by
-  sorry
+  have hstep : opened G μ (μ (after G μ d)).time = opened G μ ((μ d).time + 1) := by
+    by_cases hleg : after G μ d = leg 0
+    · rw [hleg, hτ.1]
+      ext c
+      simp only [mem_opened, Nat.not_lt_zero, false_and, and_false, false_iff, not_and]
+      intro hc hch _ hle
+      have := time_last hS hτ hd hleg (mate c) (hS.2.2.1 hc hch.1)
+      omega
+    · rw [hτ.2 d hd hleg]
+  have hsub1 : ∀ c ∈ opened G μ ((μ d).time + 1), c = d ∨ c ∈ opened G μ (μ d).time := by
+    intro c hc
+    rw [mem_opened] at hc ⊢
+    rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 hc.2.2.1) with hlt | heq
+    · exact .inr ⟨hc.1, hc.2.1, hlt, by omega⟩
+    · exact .inl (time_inj hS hτ hc.1 hd heq)
+  have hsub2 : ∀ c ∈ opened G μ (μ d).time, c = mate d ∨ c ∈ opened G μ ((μ d).time + 1) := by
+    intro c hc
+    rw [mem_opened] at hc ⊢
+    rcases Nat.lt_or_eq_of_le hc.2.2.2 with hlt | heq
+    · exact .inr ⟨hc.1, hc.2.1, by omega, by omega⟩
+    · exact .inl (by rw [← mate_mate c, time_inj hS hτ (hS.2.2.1 hc.1 hc.2.1.1) hd heq.symm])
+  have hd_mem : d ∈ opened G μ ((μ d).time + 1) ↔ Chord μ d ∧ (μ d).time < (μ (mate d)).time := by
+    simp [mem_opened, hd, Nat.succ_le_iff]
+  have hm_mem : mate d ∈ opened G μ (μ d).time ↔ Chord μ d ∧ (μ (mate d)).time < (μ d).time := by
+    simp only [mem_opened, mate_mate, le_refl, and_true, Chord, Edged, mate_fst, branch_mate]
+    exact ⟨fun ⟨_, hch, hlt⟩ => ⟨hch, hlt⟩, fun ⟨hch, hlt⟩ => ⟨hS.2.2.1 hd hch.1, hch, hlt⟩⟩
+  rw [hstep, rise]
+  by_cases hch : Chord μ d
+  · by_cases hlt : (μ d).time < (μ (mate d)).time
+    · have hmd : mate d ∉ opened G μ (μ d).time := fun h => lt_asymm hlt (hm_mem.1 h).2
+      have hset : opened G μ ((μ d).time + 1) = insert d (opened G μ (μ d).time) := by
+        ext c
+        rw [Finset.mem_insert]
+        exact ⟨hsub1 c, fun h => h.elim (fun e => e ▸ hd_mem.2 ⟨hch, hlt⟩)
+          fun hc => (hsub2 c hc).resolve_left fun e => hmd (e ▸ hc)⟩
+      rw [hset, Finset.sum_insert (by simp [mem_opened]), if_pos hch, if_pos hlt, one_zsmul, add_comm]
+    · have hgt : (μ (mate d)).time < (μ d).time := by
+        have hne : (μ (mate d)).time ≠ (μ d).time := fun h =>
+          mate_ne d (time_inj hS hτ (hS.2.2.1 hd hch.1) hd h)
+        omega
+      have hd' : d ∉ opened G μ ((μ d).time + 1) := fun h => hlt (hd_mem.1 h).2
+      have hset : opened G μ (μ d).time = insert (mate d) (opened G μ ((μ d).time + 1)) := by
+        ext c
+        rw [Finset.mem_insert]
+        exact ⟨hsub2 c, fun h => h.elim (fun e => e ▸ hm_mem.2 ⟨hch, hgt⟩)
+          fun hc => (hsub1 c hc).resolve_left fun e => hd' (e ▸ hc)⟩
+      rw [hset, Finset.sum_insert (by simp [mem_opened]), if_pos hch, if_neg hlt,
+        neg_one_zsmul, mate_fst, add_comm (g d.1), add_neg_cancel_right]
+  · have hd' : d ∉ opened G μ ((μ d).time + 1) := fun h => hch (hd_mem.1 h).1
+    have hmd : mate d ∉ opened G μ (μ d).time := fun h => hch (hm_mem.1 h).1
+    have hset : opened G μ ((μ d).time + 1) = opened G μ (μ d).time := by
+      ext c
+      exact ⟨fun hc => (hsub1 c hc).resolve_left fun e => hd' (e ▸ hc),
+        fun hc => (hsub2 c hc).resolve_left fun e => hmd (e ▸ hc)⟩
+    rw [hset, if_neg hch, zero_zsmul, add_zero]
 
 lemma passed_and_colour (hS : Simple b G) (hτ : IsTour b G μ) :
     (∀ {α : Type} (F : Finset ℕ → α), F (range b) = F ∅ → ∀ d ∈ allPorts G,
