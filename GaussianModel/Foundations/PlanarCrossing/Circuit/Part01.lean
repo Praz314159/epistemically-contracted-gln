@@ -567,7 +567,49 @@ lemma Easy.div_two_pow (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω / 2 ^ b
     fun _ _ h => (Nat.le_add_right _ _).trans_lt (Nat.lt_size.2 (Nat.ge_two_pow_of_testBit h))
 
 lemma Short.size (ha : Easy a) : Short fun ω => (a ω).size := by
-  sorry
+  have hsize : ∀ n m : ℕ, n / 2 ^ m = 1 ↔ n.size = m + 1 := by
+    intro n m
+    have hpos : 0 < 2 ^ m := by positivity
+    constructor
+    · intro hdiv
+      have hle : 2 ^ m ≤ n := by
+        have := (Nat.le_div_iff_mul_le hpos).mp (le_of_eq hdiv.symm)
+        simpa using this
+      have hlt : n < 2 ^ (m + 1) := by
+        have := (Nat.div_lt_iff_lt_mul hpos).mp (show n / 2 ^ m < 2 by omega)
+        simpa [Nat.pow_succ, mul_comm] using this
+      have h1 : m < n.size := Nat.lt_size.2 hle
+      have h2 : n.size ≤ m + 1 := Nat.size_le.2 hlt
+      omega
+    · intro hsz
+      have hle : 2 ^ m ≤ n := Nat.lt_size.1 (by omega)
+      have hlt : n < 2 ^ (m + 1) := hsz ▸ Nat.lt_size_self n
+      have h1 : 1 ≤ n / 2 ^ m := (Nat.le_div_iff_mul_le hpos).mpr (by simpa using hle)
+      have h2 : n / 2 ^ m < 2 := (Nat.div_lt_iff_lt_mul hpos).mpr (by simpa [Nat.pow_succ, mul_comm] using hlt)
+      omega
+  have hdiv_test : Test fun y : (Ω × ℕ) × ℕ => a y.1.1 / 2 ^ y.2 = 1 :=
+    Test.eq ((ha.weaken (Proj.fst.comp Proj.fst)).div_two_pow Short.idx.2) (.const 1)
+  have hbit_test : Test fun y : (Ω × ℕ) × ℕ => (y.2 + 1).testBit y.1.2 = true :=
+    Test.fixed fun _ _ e => by rw [e.1.2, e.2]
+  have hT : Test fun x : Ω × ℕ => ∃ m, a x.1 / 2 ^ m = 1 ∧ (m + 1).testBit x.2 = true :=
+    Test.exists_of_tame (hdiv_test.binary And hbit_test) (ha.1.weaken .fst) fun x m hm => by
+      have hsz := (hsize (a x.1) m).mp hm.1
+      omega
+  refine ⟨ha.1, Easy.of_bits hT ha.1 (fun ω j => ?_) (fun ω j h => ?_)⟩
+  · constructor
+    · intro hbit
+      have hne : (a ω).size ≠ 0 := by
+        intro h0
+        simp [h0] at hbit
+      obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hne
+      exact ⟨m, (hsize (a ω) m).mpr hm, by simpa [hm] using hbit⟩
+    · rintro ⟨m, hdiv, hbit⟩
+      rwa [(hsize (a ω) m).mp hdiv]
+  · rcases h with ⟨m, hdiv, hbit⟩
+    have hsz : (a ω).size = m + 1 := (hsize (a ω) m).mp hdiv
+    have hle : 2 ^ j ≤ m + 1 := Nat.ge_two_pow_of_testBit hbit
+    have hlt : j < 2 ^ j := Nat.lt_two_pow_self
+    omega
 
 lemma Easy.sub (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω - b ω :=
   (Easy.ite (d := inferInstance) (.le hb ha) (((ha.compl (.size ha)).add hb).compl (.size ha)) (.const 0)).congr
