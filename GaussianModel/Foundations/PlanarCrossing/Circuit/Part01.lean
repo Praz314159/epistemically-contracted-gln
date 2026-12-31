@@ -78,7 +78,78 @@ lemma Has.subst {inp' : Set (Ω' → Bool)} {D' : Set Ω'} {B : Set (Ω' → Pro
     (h' : Has n' inp' D' s' B) (hn : n' ≤ n) (φ : Ω → Ω') (hφ : ∀ ω ∈ D, φ ω ∈ D')
     (hi : ∀ g ∈ inp', g ∘ φ ∈ inp ∨ (fun ω => g (φ ω) = true) ∈ A) :
     Has n inp D (s + s') (A ∪ (· ∘ φ) '' B) := by
-  sorry
+  obtain ⟨l, hl, hllen, hlsem⟩ := h
+  obtain ⟨l', hl', hl'len, hl'sem⟩ := h'
+  have hbuild : ∃ L, Circuit n inp L ∧ L.length ≤ l.length + l'.length ∧ l ⊆ L ∧
+      ∀ g' ∈ l', ∃ g ∈ L, ∀ ω ∈ D, g ω = g' (φ ω) := by
+    clear hl'len hl'sem
+    induction hl' with
+    | nil =>
+      exact ⟨l, hl, le_rfl, fun _ => id, by simp⟩
+    | @input f' tl hf' _ ih =>
+      obtain ⟨L, hL, hLlen, hlL, hLsem⟩ := ih
+      rcases hi f' hf' with hfinp | hfA
+      · refine ⟨f' ∘ φ :: L, .input hfinp hL, by simp only [List.length_cons]; omega,
+          fun g hg => List.mem_cons_of_mem _ (hlL hg), ?_⟩
+        intro g' hg'
+        rcases List.mem_cons.mp hg' with rfl | hg'
+        · exact ⟨g' ∘ φ, List.mem_cons_self, fun _ _ => rfl⟩
+        · obtain ⟨g, hgL, hg⟩ := hLsem g' hg'
+          exact ⟨g, List.mem_cons_of_mem _ hgL, hg⟩
+      · obtain ⟨g₀, hg₀l, hg₀⟩ := hlsem _ hfA
+        refine ⟨L, hL, by simp only [List.length_cons]; omega, hlL, ?_⟩
+        intro g' hg'
+        rcases List.mem_cons.mp hg' with rfl | hg'
+        · exact ⟨g₀, hlL hg₀l, fun ω hω => Bool.eq_iff_iff.mpr (hg₀ ω hω)⟩
+        · exact hLsem g' hg'
+    | @gate f' tl args' hsub hlen hdep _ ih =>
+      obtain ⟨L, hL, hLlen, hlL, hLsem⟩ := ih
+      let pick : (Ω' → Bool) → (Ω → Bool) := fun g' =>
+        if hex : ∃ g ∈ L, ∀ ω ∈ D, g ω = g' (φ ω) then Classical.choose hex else fun _ => false
+      have hpick : ∀ g' ∈ args', pick g' ∈ L ∧ ∀ ω ∈ D, pick g' ω = g' (φ ω) := fun g' hg' => by
+        have hex : ∃ g ∈ L, ∀ ω ∈ D, g ω = g' (φ ω) := hLsem g' (hsub hg')
+        simpa only [pick, dif_pos hex] using Classical.choose_spec hex
+      let args : List (Ω → Bool) := args'.map pick
+      have hargs_sub : args ⊆ L := by
+        intro g hg
+        obtain ⟨g', hg', rfl⟩ := List.mem_map.mp hg
+        exact (hpick g' hg').1
+      have hargs_len : args.length ≤ n := by
+        simpa [args] using hlen.trans hn
+      let F : List Bool → Bool := fun bs =>
+        if hex : ∃ ω' : Ω', args'.map (· ω') = bs then f' (Classical.choose hex) else false
+      let f : Ω → Bool := fun ω => F (args.map (· ω))
+      have hf_dep : ∀ ω₁ ω₂, (∀ g ∈ args, g ω₁ = g ω₂) → f ω₁ = f ω₂ := by
+        intro ω₁ ω₂ heq
+        have hmap : args.map (· ω₁) = args.map (· ω₂) := List.map_congr_left heq
+        simp only [f, hmap]
+      have hf_sem : ∀ ω ∈ D, f ω = f' (φ ω) := by
+        intro ω hω
+        have hmap : args.map (· ω) = args'.map (· (φ ω)) := by
+          simp only [args, List.map_map]
+          exact List.map_congr_left fun g' hg' => (hpick g' hg').2 ω hω
+        have hex : ∃ ω' : Ω', args'.map (· ω') = args'.map (· (φ ω)) := ⟨φ ω, rfl⟩
+        have hchoose : args'.map (· (Classical.choose hex)) = args'.map (· (φ ω)) :=
+          Classical.choose_spec hex
+        have hag : ∀ g' ∈ args', g' (Classical.choose hex) = g' (φ ω) :=
+          List.map_inj_left.mp hchoose
+        simpa only [f, F, hmap, dif_pos hex] using hdep (Classical.choose hex) (φ ω) hag
+      refine ⟨f :: L, .gate args hargs_sub hargs_len hf_dep hL,
+        by simp only [List.length_cons]; omega,
+        fun g hg => List.mem_cons_of_mem _ (hlL hg), ?_⟩
+      intro g' hg'
+      rcases List.mem_cons.mp hg' with rfl | hg'
+      · exact ⟨f, List.mem_cons_self, hf_sem⟩
+      · obtain ⟨g, hgL, hg⟩ := hLsem g' hg'
+        exact ⟨g, List.mem_cons_of_mem _ hgL, hg⟩
+  obtain ⟨L, hL, hLlen, hlL, hLsem⟩ := hbuild
+  refine ⟨L, hL, hLlen.trans (Nat.add_le_add hllen hl'len), ?_⟩
+  rintro P (hPA | ⟨Q, hQB, rfl⟩)
+  · obtain ⟨g, hgl, hg⟩ := hlsem P hPA
+    exact ⟨g, hlL hgl, hg⟩
+  · obtain ⟨g', hg'l', hg'⟩ := hl'sem Q hQB
+    obtain ⟨g, hgL, hg⟩ := hLsem g' hg'l'
+    exact ⟨g, hgL, fun ω hω => by rw [hg ω hω]; exact hg' (φ ω) (hφ ω hω)⟩
 
 end Has
 
