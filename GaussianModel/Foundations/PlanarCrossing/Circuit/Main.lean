@@ -147,7 +147,61 @@ lemma sum_accepts {M : Machine} {h w w' T L X : ℕ} {half} (hT : 1 ≤ T) (hs :
     (hL : M.len ≤ L) (hX : X < 2 ^ numLegs h w') : ∑ τ : Fin (T + 1) × Fin 2,
       (∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L), if Accepts M h w w' half τ.1 τ.2 X a f then 1 else 0 : ℕ) *
         weight (tagCounter τ.1 τ.2) = ∑ f : Fin 2, ∑ a : Fin (2 ^ M.len), nodeWeight M h w w' half X a f := by
-  sorry
+  have hwt (e s : ℕ) : weight (tagCounter e s) = (-1 : ℝ) ^ s * 2⁻¹ ^ e := by
+    have h0 : 0 ≤ tagCounter e s := by
+      intro j
+      dsimp [tagCounter]
+      split_ifs <;> positivity
+    simp [weight, h0, tagCounter, zpow_neg, inv_pow]
+  have hpush (τ : Fin (T + 1) × Fin 2) :
+      ((∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L),
+          if Accepts M h w w' half τ.1 τ.2 X a f then 1 else 0 : ℕ) : ℝ) *
+          weight (tagCounter τ.1 τ.2) =
+        ∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L),
+          if Accepts M h w w' half τ.1 τ.2 X a f then weight (tagCounter τ.1 τ.2) else 0 := by
+    push_cast
+    simp_rw [sum_mul, ite_mul, one_mul, zero_mul]
+  have hf_sub : range 2 ⊆ range (2 ^ L) :=
+    range_mono (by simpa using Nat.pow_le_pow_right (by norm_num) h1)
+  have ha_sub : range (2 ^ M.len) ⊆ range (2 ^ L) :=
+    range_mono (Nat.pow_le_pow_right (by norm_num) hL)
+  simp_rw [hpush]
+  rw [sum_comm]
+  have hswap :
+      ∑ f ∈ range (2 ^ L), ∑ τ : Fin (T + 1) × Fin 2, ∑ a ∈ range (2 ^ L),
+          (if Accepts M h w w' half τ.1 τ.2 X a f then weight (tagCounter τ.1 τ.2) else 0) =
+        ∑ f ∈ range (2 ^ L), ∑ a ∈ range (2 ^ L), ∑ τ : Fin (T + 1) × Fin 2,
+          (if Accepts M h w w' half τ.1 τ.2 X a f then weight (tagCounter τ.1 τ.2) else 0) :=
+    sum_congr rfl fun _ _ => sum_comm
+  rw [hswap]
+  rw [← sum_subset hf_sub (fun f _ hf => sum_eq_zero fun a _ => sum_eq_zero fun τ _ =>
+    if_neg fun hacc => hf hacc.2.2.2.1)]
+  rw [Fin.sum_univ_eq_sum_range (fun f => ∑ a : Fin (2 ^ M.len), nodeWeight M h w w' half X a f) 2]
+  refine sum_congr rfl fun f hf => ?_
+  rw [← sum_subset ha_sub (fun a _ ha => sum_eq_zero fun τ _ =>
+    if_neg fun hacc => ha hacc.2.2.2.2.1)]
+  rw [Fin.sum_univ_eq_sum_range (fun a => nodeWeight M h w w' half X a f) (2 ^ M.len)]
+  refine sum_congr rfl fun a ha => ?_
+  have he : expo M h X a f < T + 1 := by
+    dsimp [expo]
+    split_ifs
+    · omega
+    · omega
+    · exact Nat.lt_succ_of_le (hs a)
+  have hp : parity M a f < 2 := by
+    dsimp [parity]
+    split_ifs
+    · omega
+    · exact Nat.mod_lt _ (by omega)
+  let τ₀ : Fin (T + 1) × Fin 2 := (⟨expo M h X a f, he⟩, ⟨parity M a f, hp⟩)
+  by_cases hok : NodeOk M h w w' half X a f
+  · have hiff (τ : Fin (T + 1) × Fin 2) : Accepts M h w w' half τ.1 τ.2 X a f ↔ τ = τ₀ := by
+      simp only [Accepts, hX, hf, ha, hok, true_and, and_true, Prod.ext_iff, Fin.ext_iff, τ₀, eq_comm]
+    simp_rw [hiff]
+    simp [nodeWeight, hok, hwt, τ₀]
+  · have hneg (τ : Fin (T + 1) × Fin 2) : ¬ Accepts M h w w' half τ.1 τ.2 X a f :=
+      fun hacc => hok hacc.2.2.2.2.2
+    simp [nodeWeight, hok, hneg]
 
 theorem machineClaim (hD : DrawClaim) : MachineClaim := by
   sorry
