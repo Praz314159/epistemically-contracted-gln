@@ -261,7 +261,84 @@ lemma Test.binary (op : Prop → Prop → Prop) : Test P → Test Q → Test fun
 
 lemma Joint.range {P : Ω → ℕ → Prop} (hP : Test fun x : Ω × ℕ => P x.1 x.2) (hq : Tame q)
     (h : ∀ ω j, P ω j → j < q ω) : Joint (insert (fun ω => ∃ j, P ω j) (Set.range fun j ω => P ω j)) := by
-  sorry
+  obtain ⟨Kp, hKp⟩ := hP
+  obtain ⟨Kq, hKq⟩ := hq
+  refine ⟨Kq + (Kq + 1) * Kp + 2, fun ω₀ L hL => ?_⟩
+  have h2 : 2 ≤ L := (two_le_size ω₀).trans hL
+  have h1 : 1 ≤ L := by omega
+  let M : ℕ := L ^ Kq
+  let L' : ℕ := L ^ (Kq + 1)
+  have hLL' : L ≤ L' := by
+    simpa only [pow_one] using Nat.pow_le_pow_right h1 (Nat.le_add_left 1 Kq)
+  have hML' : M ≤ L' := Nat.pow_le_pow_right h1 (Nat.le_succ Kq)
+  let A : ℕ → Set (Ω → Prop) := fun m =>
+    insert (fun _ => False) (insert (fun ω => ∃ j < m, P ω j) ((fun j ω => P ω j) '' {j | j < m}))
+  have hbuild : ∀ m ≤ M, Has (fan ω₀) inp (dom ω₀ L) (1 + m * (L' ^ Kp + 1)) (A m) := by
+    intro m hm
+    induction m with
+    | zero =>
+      have hfalse := (Has.empty (n := fan ω₀) (inp := inp) (D := dom ω₀ L)).gate
+        (P := fun _ => False) [] (by simp) (by simp) (by simp)
+      refine hfalse.mono (by simp) ?_
+      rintro R (rfl | rfl | ⟨j, hj, rfl⟩)
+      · exact ⟨fun _ => False, Set.mem_insert _ _, fun _ _ => Iff.rfl⟩
+      · exact ⟨fun _ => False, Set.mem_insert _ _, fun _ _ => by simp⟩
+      · exact absurd hj (Nat.not_lt_zero j)
+    | succ m ih =>
+      have hmM : m < M := hm
+      have hmL' : m ≤ L' := hmM.le.trans hML'
+      have hx₀ : size (ω₀, m) ≤ L' := max_le (hL.trans hLL') hmL'
+      have hstep1 := (ih hmM.le).subst (hKp (ω₀, m) L' hx₀) le_rfl (fun ω => (ω, m))
+        (fun ω hω => ⟨⟨hω.1, rfl⟩, max_le (hω.2.trans hLL') hmL'⟩)
+        (by rintro _ ⟨g, hg, rfl⟩; exact .inl hg)
+      have hstep2 := hstep1.gate (P := fun ω => ∃ j < m + 1, P ω j)
+        [fun ω => ∃ j < m, P ω j, fun ω => P ω m]
+        (by
+          intro Q hQ
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hQ
+          rcases hQ with rfl | rfl
+          · exact Or.inl (Set.mem_insert_of_mem _ (Set.mem_insert _ _))
+          · exact Or.inr ⟨fun x => P x.1 x.2, rfl, rfl⟩)
+        (two_le_fan ω₀)
+        (by
+          intro ω _ ω' _ he ⟨j, hj, hPj⟩
+          rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+          · obtain ⟨k, hk, hPk⟩ := (he (fun ω => ∃ j < m, P ω j) (by simp)).mp ⟨j, hj, hPj⟩
+            exact ⟨k, Nat.lt_succ_of_lt hk, hPk⟩
+          · exact ⟨j, Nat.lt_succ_self j, (he (fun ω => P ω j) (by simp)).mp hPj⟩)
+      refine hstep2.subset (Nat.le_of_eq (by ring)) ?_
+      rintro R (rfl | rfl | ⟨j, hj, rfl⟩)
+      · exact Set.mem_insert_of_mem _ (Or.inl (Set.mem_insert _ _))
+      · exact Set.mem_insert _ _
+      · rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+        · exact Set.mem_insert_of_mem _ (Or.inl (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨j, hj, rfl⟩)))
+        · exact Set.mem_insert_of_mem _ (Or.inr ⟨fun x => P x.1 x.2, rfl, rfl⟩)
+  have hbound : 1 + M * (L' ^ Kp + 1) ≤ L ^ (Kq + (Kq + 1) * Kp + 2) := by
+    have hL'pow : L' ^ Kp = L ^ ((Kq + 1) * Kp) := by
+      simp only [L', ← pow_mul]
+    have hpow1 : 1 ≤ L ^ (Kq + (Kq + 1) * Kp) := Nat.one_le_pow _ _ (by omega)
+    have hpow2 : L ^ Kq ≤ L ^ (Kq + (Kq + 1) * Kp) :=
+      Nat.pow_le_pow_right h1 (Nat.le_add_right _ _)
+    have hsq : 4 ≤ L ^ 2 := by nlinarith
+    calc
+      1 + M * (L' ^ Kp + 1)
+          = 1 + L ^ Kq * L ^ ((Kq + 1) * Kp) + L ^ Kq := by rw [hL'pow]; ring
+      _ = 1 + L ^ (Kq + (Kq + 1) * Kp) + L ^ Kq := by rw [pow_add]
+      _ ≤ 3 * L ^ (Kq + (Kq + 1) * Kp) := by omega
+      _ ≤ 4 * L ^ (Kq + (Kq + 1) * Kp) := by omega
+      _ ≤ L ^ 2 * L ^ (Kq + (Kq + 1) * Kp) := Nat.mul_le_mul_right _ hsq
+      _ = L ^ (Kq + (Kq + 1) * Kp + 2) := by rw [← pow_add, add_comm 2]
+  have hltM : ∀ ω ∈ dom ω₀ L, ∀ j, P ω j → j < M := fun ω hω j hPj =>
+    (h ω j hPj).trans_le ((hKq ω).trans (Nat.pow_le_pow_left hω.2 Kq))
+  refine (hbuild M le_rfl).mono hbound ?_
+  rintro R (rfl | ⟨j, rfl⟩)
+  · refine ⟨fun ω => ∃ j < M, P ω j, Set.mem_insert_of_mem _ (Set.mem_insert _ _), fun ω hω => ?_⟩
+    exact ⟨fun ⟨j, _, hPj⟩ => ⟨j, hPj⟩, fun ⟨j, hPj⟩ => ⟨j, hltM ω hω j hPj, hPj⟩⟩
+  · by_cases hj : j < M
+    · exact ⟨fun ω => P ω j,
+        Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨j, hj, rfl⟩), fun _ _ => Iff.rfl⟩
+    · refine ⟨fun _ => False, Set.mem_insert _ _, fun ω hω => ?_⟩
+      exact ⟨False.elim, fun hPj => hj (hltM ω hω j hPj)⟩
 
 /-! ### Boolean logic and bitwise arithmetic -/
 
