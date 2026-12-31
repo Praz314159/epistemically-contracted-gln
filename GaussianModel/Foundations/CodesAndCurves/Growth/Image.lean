@@ -37,12 +37,13 @@ variable [Sheaves L] {F G : L.Sheaf Unit} {P Q : L.Sub Unit} {a b : ℝ}
 
 def Low (F : L.Sheaf Unit) (P : L.Sub Unit) (a : ℝ) : Prop := Bdl P ∧ Below (F ⊓ sheaf P) F a
 
-theorem low_bot (h : 0 ≤ a) : Low F ⊥ a := by simpa [Low] using (below_bot F).mono h
+theorem low_bot (h : 0 ≤ a) : Low F ⊥ a := by simpa [Low] using (below_bot F).mono trivial h
 theorem low_step (F : L.Sheaf Unit) (a : ℝ) : Low F (sat (Step ⊥ F a)) a :=
-  ⟨isBundle_sat _, (Step_saturated (bot_le (a := F)) a).symm ▸ below_Step bot_le a⟩
+  ⟨isBundle_sat _, (Below.saturated (lattice.le_quot_step (.of_true (bot_le (a := F))) a) (lattice.step_le (.of_true bot_le) a)).symm ▸
+    lattice.le_quot_step (.of_true bot_le) a⟩
 
 theorem Low.inf (h : Low F P a) (h' : Low F Q a) : Low F (P ⊓ Q) a :=
-  ⟨Bdl.inf h.1 h'.1, by rw [sheaf_inf h.1 h'.1, inf_inf_distrib_left]; simpa using h.2.inf h'.2 inf_le_left inf_le_left⟩
+  ⟨Bdl.inf h.1 h'.1, by rw [sheaf_inf h.1 h'.1, inf_inf_distrib_left]; simpa using h.2.inf h'.2 (.of_true inf_le_left) (.of_true inf_le_left)⟩
 
 theorem Low.mul {S : Set Site} (h : Low F P a) (h' : Low G Q b) (hF : Lies S F) (hP : On S P) (hG : Lies Sᶜ G) (hQ : On Sᶜ Q) :
     Low (F * G) (P ⊔ Q) (a + b) := by
@@ -50,7 +51,7 @@ theorem Low.mul {S : Set Site} (h : Low F P a) (h' : Low G Q b) (hF : Lies S F) 
   have q := lies_sheaf hQ
   have H := Below.quotProduct (Class.inf _ hF p) hF (Class.inf _ hG q) hG inf_le_left inf_le_left h.2 h'.2
   rw [← product_inf_sheaf_sup ⟨S, hF, hG⟩ ⟨S, hF, q⟩ ⟨S, p, hG⟩ ⟨S, hP, hQ⟩ h.1 h'.1] at H
-  refine ⟨Bdl.sup h.1 h'.1, H.of_map (.pull (Equiv.punitProd Unit)) inf_le_left (map_le_iff.2 le_rfl) ?_⟩
+  refine ⟨Bdl.sup h.1 h'.1, (lattice_mor (.pull (Equiv.punitProd Unit))).le (.of_true inf_le_left) (.of_true inf_le_left) (map_le_iff.2 le_rfl) ?_ H⟩
   rw [Lin.Sub.comap_inf, ← sheaf_comap _ (Bdl.sup (Bdl.left h.1) (Bdl.right h'.1))]
   refine (inf_left_idem (F * G) _).trans ?_
   congr 2
@@ -65,11 +66,11 @@ theorem low_atLeast {F : κ → L.Sheaf Unit} {P : κ → L.Sub Unit} (hF : ∀ 
   induction s using Finset.cons_induction generalizing r with
   | empty =>
     obtain _ | r := r
-    · simp [Low]
+    · simp only [Low, atLeast_zero, sheaf_top, inf_top_eq]; exact ⟨Bdl.top, lattice.le_self _ _⟩
     rw [atLeast_empty]; exact low_bot (mul_nonneg_of_nonpos_of_nonpos (by simp) ha)
   | cons k s n ih =>
     obtain _ | r := r
-    · simp [Low]
+    · simp only [Low, atLeast_zero, sheaf_top, inf_top_eq]; exact ⟨Bdl.top, lattice.le_self _ _⟩
     have l := lies_others hS hF n
     have o {r} := Class.atLeast _ (k := r) (on_others hS hP n)
     rw [prod_cons, atLeast_cons hS hP, card_cons]
@@ -99,8 +100,8 @@ theorem exc_tensors_sup_le_pow {A : κ → L.Sub Unit} {J : α → L.Div} {θ ε
     rw [map_nsmul, ← e, nsmul_eq_mul, Nat.cast_sub hj]
     linarith [mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (show 0 ≤ θ / 4 * #s by positivity)) (show 0 < t - θ * t / 4 by nlinarith),
       mul_le_mul_of_nonneg_right (Nat.le_ceil (θ * #s)) pos.le, show 0 ≤ θ * #s * t * (8 + θ) by positivity]
-  have four := (le_sheaf_iff low.1).1 <| ((above_ideal_mul (nsmul_nonneg (sum_nonneg fun i _ => p i) _) hK).le_of_below low.2 gap
-    inf_le_left bot_le bot_le (tensors_le_prod hS p oY hY d s hj)).trans inf_le_right
+  have four := (le_sheaf_iff low.1).1 <| ((above_ideal_mul (nsmul_nonneg (sum_nonneg fun i _ => p i) _) hK).le_of_le low.2 gap
+    (.of_true bot_le) (.of_true inf_le_left) bot_le (tensors_le_prod hS p oY hY d s hj)).trans inf_le_right
   rw [Sheaf.mul_def, sat_ideal_smul, sat_sheaf hK.1] at four
   refine (excess_mono₃ four le_rfl).trans ((exc_atLeast_sup_le_choose_mul_pow hS oP oA s three _).trans ?_)
   rw [mul_pow, ← Real.rpow_mul_natCast (by positivity), ← Real.rpow_natCast]

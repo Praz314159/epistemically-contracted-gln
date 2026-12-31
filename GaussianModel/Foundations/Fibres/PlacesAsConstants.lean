@@ -35,9 +35,9 @@ theorem generation_sup {Y : β → L.Sub ι} {N : L.Sub ι} {w : ℝ} (h : ∀ a
 theorem H1_inf_pow {Q : L.Sub κ} {a w : ℝ} (b : Bdl X) (n : Neutral Q) (i : Indep X Q) (H : SlopesGe 0 ⊥ X a) (l : -w ≤ a) :
     H1 ⊥ (sheaf (X.pow κ ⊓ Q)) w ≤ 0 := by
   rw [← above_sheaf ⟨Bdl.bot, b, bot_le⟩, sheaf_bot] at H
-  have := H.smul (F := sheaf Q) (b := 0) fun G _ _ => by simp [height_neutral n]
-  rw [sheaf_smul (apart_sheaf i), above_iff bot_le, ← sheaf_pow b, ← sheaf_inf n.1 (Bdl.pow b), inf_comm] at this
-  exact (H1_anti bot_le (by linarith)).trans this
+  have := H.smul (F := sheaf Q) (b := 0) (above_of_height (height_neutral n) ⊥)
+  rw [sheaf_smul (apart_sheaf i), ← sheaf_pow b, ← sheaf_inf n.1 (Bdl.pow b), inf_comm] at this
+  exact (H1_anti bot_le (by linarith)).trans ((lattice.ge_iff (.of_true bot_le)).1 this)
 
 variable [Places L] {J : L.Place → ℝ} {F : L.Sheaf ι} {θ : ℝ}
 

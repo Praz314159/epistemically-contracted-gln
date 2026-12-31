@@ -1,0 +1,967 @@
+{
+  "pass_id": "contract-20261231-025524",
+  "timestamp_utc": "2026-12-31T03:43:33Z",
+  "stage": "Stage 1 \u00b7 Foundations (RH)",
+  "operator": "FACTOR",
+  "title": "Factor shared HarderNarasimhanLattice primitives into Slopes and collapse duplicate Sheaves/Slopes wrapper layer",
+  "summary": "Factor shared HarderNarasimhanLattice primitives into Slopes and collapse duplicate Sheaves/Slopes wrapper layer. Improvements: live_constants -59 (12886 -> 12827), files -1 (495 -> 494), total_constants -138 (live density 76.1% -> 76.3%). Clarity score: 4/5.",
+  "git_sha": "5b71d62e6b",
+  "lake_jobs": 4244,
+  "files": 494,
+  "code_loc": 61309,
+  "raw_lines": 72501,
+  "structs_static": 357,
+  "mathlib_monoliths": 0,
+  "folder_cycles": [],
+  "audit": {
+    "axioms": "[propext, Classical.choice, Quot.sound]",
+    "imported_mathlib": 3476,
+    "direct_mathlib": 1177,
+    "imported_modules": 494,
+    "reachable_modules": 494,
+    "dead_modules": 0,
+    "total_constants": 16802,
+    "reachable_constants": 12827,
+    "all_structs": 359,
+    "reach_structs": 352,
+    "live_const_pct": 76.3
+  },
+  "dead_mods": [],
+  "clusters": [
+    {
+      "id": "Assembly",
+      "files": 1,
+      "live_files": 1,
+      "dead_files": 0,
+      "code_loc": 23,
+      "raw_lines": 29,
+      "structs": 0,
+      "monoliths": 0,
+      "reach_consts": 3,
+      "total_consts": 3,
+      "live_pct": 100.0
+    },
+    {
+      "id": "ChargedBits",
+      "files": 24,
+      "live_files": 24,
+      "dead_files": 0,
+      "code_loc": 2689,
+      "raw_lines": 3172,
+      "structs": 26,
+      "monoliths": 0,
+      "reach_consts": 686,
+      "total_consts": 956,
+      "live_pct": 71.8
+    },
+    {
+      "id": "Classes",
+      "files": 9,
+      "live_files": 9,
+      "dead_files": 0,
+      "code_loc": 1005,
+      "raw_lines": 1255,
+      "structs": 4,
+      "monoliths": 0,
+      "reach_consts": 392,
+      "total_consts": 581,
+      "live_pct": 67.5
+    },
+    {
+      "id": "CodesAndCurves",
+      "files": 17,
+      "live_files": 17,
+      "dead_files": 0,
+      "code_loc": 1247,
+      "raw_lines": 1485,
+      "structs": 10,
+      "monoliths": 0,
+      "reach_consts": 241,
+      "total_consts": 319,
+      "live_pct": 75.5
+    },
+    {
+      "id": "CostComplexityMeasures",
+      "files": 34,
+      "live_files": 34,
+      "dead_files": 0,
+      "code_loc": 4899,
+      "raw_lines": 5623,
+      "structs": 16,
+      "monoliths": 0,
+      "reach_consts": 716,
+      "total_consts": 876,
+      "live_pct": 81.7
+    },
+    {
+      "id": "Cube",
+      "files": 39,
+      "live_files": 39,
+      "dead_files": 0,
+      "code_loc": 5315,
+      "raw_lines": 6223,
+      "structs": 30,
+      "monoliths": 0,
+      "reach_consts": 1090,
+      "total_consts": 1400,
+      "live_pct": 77.9
+    },
+    {
+      "id": "Curve",
+      "files": 5,
+      "live_files": 5,
+      "dead_files": 0,
+      "code_loc": 374,
+      "raw_lines": 490,
+      "structs": 3,
+      "monoliths": 0,
+      "reach_consts": 141,
+      "total_consts": 187,
+      "live_pct": 75.4
+    },
+    {
+      "id": "Defs",
+      "files": 2,
+      "live_files": 2,
+      "dead_files": 0,
+      "code_loc": 123,
+      "raw_lines": 159,
+      "structs": 11,
+      "monoliths": 0,
+      "reach_consts": 99,
+      "total_consts": 176,
+      "live_pct": 56.2
+    },
+    {
+      "id": "Fibres",
+      "files": 13,
+      "live_files": 13,
+      "dead_files": 0,
+      "code_loc": 1453,
+      "raw_lines": 1661,
+      "structs": 4,
+      "monoliths": 0,
+      "reach_consts": 201,
+      "total_consts": 237,
+      "live_pct": 84.8
+    },
+    {
+      "id": "Flag",
+      "files": 14,
+      "live_files": 14,
+      "dead_files": 0,
+      "code_loc": 1757,
+      "raw_lines": 2208,
+      "structs": 17,
+      "monoliths": 0,
+      "reach_consts": 500,
+      "total_consts": 732,
+      "live_pct": 68.3
+    },
+    {
+      "id": "Flow",
+      "files": 4,
+      "live_files": 4,
+      "dead_files": 0,
+      "code_loc": 472,
+      "raw_lines": 577,
+      "structs": 4,
+      "monoliths": 0,
+      "reach_consts": 126,
+      "total_consts": 189,
+      "live_pct": 66.7
+    },
+    {
+      "id": "Graphs",
+      "files": 45,
+      "live_files": 45,
+      "dead_files": 0,
+      "code_loc": 4678,
+      "raw_lines": 5416,
+      "structs": 28,
+      "monoliths": 0,
+      "reach_consts": 827,
+      "total_consts": 1014,
+      "live_pct": 81.6
+    },
+    {
+      "id": "Hecke",
+      "files": 8,
+      "live_files": 8,
+      "dead_files": 0,
+      "code_loc": 1733,
+      "raw_lines": 1880,
+      "structs": 3,
+      "monoliths": 0,
+      "reach_consts": 126,
+      "total_consts": 138,
+      "live_pct": 91.3
+    },
+    {
+      "id": "Ideles",
+      "files": 6,
+      "live_files": 6,
+      "dead_files": 0,
+      "code_loc": 2181,
+      "raw_lines": 2446,
+      "structs": 4,
+      "monoliths": 0,
+      "reach_consts": 307,
+      "total_consts": 371,
+      "live_pct": 82.7
+    },
+    {
+      "id": "Limit",
+      "files": 20,
+      "live_files": 20,
+      "dead_files": 0,
+      "code_loc": 2047,
+      "raw_lines": 2404,
+      "structs": 17,
+      "monoliths": 0,
+      "reach_consts": 458,
+      "total_consts": 614,
+      "live_pct": 74.6
+    },
+    {
+      "id": "LinearAlgebra",
+      "files": 4,
+      "live_files": 4,
+      "dead_files": 0,
+      "code_loc": 556,
+      "raw_lines": 707,
+      "structs": 12,
+      "monoliths": 0,
+      "reach_consts": 282,
+      "total_consts": 395,
+      "live_pct": 71.4
+    },
+    {
+      "id": "MovingDivisors",
+      "files": 17,
+      "live_files": 17,
+      "dead_files": 0,
+      "code_loc": 1829,
+      "raw_lines": 2196,
+      "structs": 10,
+      "monoliths": 0,
+      "reach_consts": 403,
+      "total_consts": 499,
+      "live_pct": 80.8
+    },
+    {
+      "id": "Orbits",
+      "files": 14,
+      "live_files": 14,
+      "dead_files": 0,
+      "code_loc": 1373,
+      "raw_lines": 1595,
+      "structs": 10,
+      "monoliths": 0,
+      "reach_consts": 258,
+      "total_consts": 323,
+      "live_pct": 79.9
+    },
+    {
+      "id": "Places",
+      "files": 27,
+      "live_files": 27,
+      "dead_files": 0,
+      "code_loc": 3679,
+      "raw_lines": 4449,
+      "structs": 19,
+      "monoliths": 0,
+      "reach_consts": 985,
+      "total_consts": 1183,
+      "live_pct": 83.3
+    },
+    {
+      "id": "PlanarCrossing",
+      "files": 78,
+      "live_files": 78,
+      "dead_files": 0,
+      "code_loc": 10761,
+      "raw_lines": 12601,
+      "structs": 66,
+      "monoliths": 0,
+      "reach_consts": 1859,
+      "total_consts": 2468,
+      "live_pct": 75.3
+    },
+    {
+      "id": "RiemannRoch",
+      "files": 23,
+      "live_files": 23,
+      "dead_files": 0,
+      "code_loc": 2687,
+      "raw_lines": 3205,
+      "structs": 18,
+      "monoliths": 0,
+      "reach_consts": 699,
+      "total_consts": 880,
+      "live_pct": 79.4
+    },
+    {
+      "id": "Sheaves",
+      "files": 22,
+      "live_files": 22,
+      "dead_files": 0,
+      "code_loc": 2312,
+      "raw_lines": 2882,
+      "structs": 8,
+      "monoliths": 0,
+      "reach_consts": 654,
+      "total_consts": 854,
+      "live_pct": 76.6
+    },
+    {
+      "id": "Sites",
+      "files": 8,
+      "live_files": 8,
+      "dead_files": 0,
+      "code_loc": 1131,
+      "raw_lines": 1433,
+      "structs": 6,
+      "monoliths": 0,
+      "reach_consts": 295,
+      "total_consts": 428,
+      "live_pct": 68.9
+    },
+    {
+      "id": "Slopes",
+      "files": 11,
+      "live_files": 11,
+      "dead_files": 0,
+      "code_loc": 1846,
+      "raw_lines": 2258,
+      "structs": 8,
+      "monoliths": 0,
+      "reach_consts": 475,
+      "total_consts": 650,
+      "live_pct": 73.1
+    },
+    {
+      "id": "Theta",
+      "files": 37,
+      "live_files": 37,
+      "dead_files": 0,
+      "code_loc": 3986,
+      "raw_lines": 4659,
+      "structs": 13,
+      "monoliths": 0,
+      "reach_consts": 696,
+      "total_consts": 824,
+      "live_pct": 84.5
+    },
+    {
+      "id": "Ultralimits",
+      "files": 12,
+      "live_files": 12,
+      "dead_files": 0,
+      "code_loc": 1153,
+      "raw_lines": 1488,
+      "structs": 10,
+      "monoliths": 0,
+      "reach_consts": 308,
+      "total_consts": 505,
+      "live_pct": 61.0
+    }
+  ],
+  "cluster_edges": [
+    {
+      "from": "Assembly",
+      "to": "ChargedBits",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "CodesAndCurves",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Cube",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Fibres",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Graphs",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Hecke",
+      "weight": 3
+    },
+    {
+      "from": "Assembly",
+      "to": "Limit",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "MovingDivisors",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Orbits",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Places",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "PlanarCrossing",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "RiemannRoch",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Sheaves",
+      "weight": 1
+    },
+    {
+      "from": "Assembly",
+      "to": "Theta",
+      "weight": 1
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Defs",
+      "weight": 1
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Flag",
+      "weight": 3
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Sites",
+      "weight": 2
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Slopes",
+      "weight": 4
+    },
+    {
+      "from": "ChargedBits",
+      "to": "Ultralimits",
+      "weight": 4
+    },
+    {
+      "from": "Classes",
+      "to": "LinearAlgebra",
+      "weight": 3
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Curve",
+      "weight": 2
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Defs",
+      "weight": 2
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Flow",
+      "weight": 1
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Limit",
+      "weight": 3
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Places",
+      "weight": 2
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "RiemannRoch",
+      "weight": 2
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Sheaves",
+      "weight": 7
+    },
+    {
+      "from": "CodesAndCurves",
+      "to": "Sites",
+      "weight": 2
+    },
+    {
+      "from": "CostComplexityMeasures",
+      "to": "PlanarCrossing",
+      "weight": 1
+    },
+    {
+      "from": "Cube",
+      "to": "ChargedBits",
+      "weight": 3
+    },
+    {
+      "from": "Cube",
+      "to": "CostComplexityMeasures",
+      "weight": 3
+    },
+    {
+      "from": "Cube",
+      "to": "Defs",
+      "weight": 1
+    },
+    {
+      "from": "Cube",
+      "to": "Flag",
+      "weight": 6
+    },
+    {
+      "from": "Cube",
+      "to": "LinearAlgebra",
+      "weight": 2
+    },
+    {
+      "from": "Cube",
+      "to": "Ultralimits",
+      "weight": 4
+    },
+    {
+      "from": "Curve",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "Curve",
+      "to": "Flow",
+      "weight": 1
+    },
+    {
+      "from": "Curve",
+      "to": "Places",
+      "weight": 2
+    },
+    {
+      "from": "Curve",
+      "to": "RiemannRoch",
+      "weight": 1
+    },
+    {
+      "from": "Curve",
+      "to": "Ultralimits",
+      "weight": 1
+    },
+    {
+      "from": "Defs",
+      "to": "Flow",
+      "weight": 1
+    },
+    {
+      "from": "Defs",
+      "to": "LinearAlgebra",
+      "weight": 1
+    },
+    {
+      "from": "Fibres",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "Fibres",
+      "to": "MovingDivisors",
+      "weight": 3
+    },
+    {
+      "from": "Fibres",
+      "to": "RiemannRoch",
+      "weight": 1
+    },
+    {
+      "from": "Fibres",
+      "to": "Sheaves",
+      "weight": 1
+    },
+    {
+      "from": "Fibres",
+      "to": "Sites",
+      "weight": 5
+    },
+    {
+      "from": "Fibres",
+      "to": "Slopes",
+      "weight": 1
+    },
+    {
+      "from": "Flag",
+      "to": "LinearAlgebra",
+      "weight": 1
+    },
+    {
+      "from": "Graphs",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Graphs",
+      "to": "Curve",
+      "weight": 5
+    },
+    {
+      "from": "Graphs",
+      "to": "Fibres",
+      "weight": 1
+    },
+    {
+      "from": "Graphs",
+      "to": "Flow",
+      "weight": 1
+    },
+    {
+      "from": "Graphs",
+      "to": "MovingDivisors",
+      "weight": 6
+    },
+    {
+      "from": "Graphs",
+      "to": "Places",
+      "weight": 10
+    },
+    {
+      "from": "Graphs",
+      "to": "RiemannRoch",
+      "weight": 4
+    },
+    {
+      "from": "Graphs",
+      "to": "Sheaves",
+      "weight": 3
+    },
+    {
+      "from": "Graphs",
+      "to": "Sites",
+      "weight": 4
+    },
+    {
+      "from": "Graphs",
+      "to": "Slopes",
+      "weight": 2
+    },
+    {
+      "from": "Hecke",
+      "to": "Ideles",
+      "weight": 2
+    },
+    {
+      "from": "Ideles",
+      "to": "Flow",
+      "weight": 2
+    },
+    {
+      "from": "Limit",
+      "to": "Classes",
+      "weight": 4
+    },
+    {
+      "from": "Limit",
+      "to": "Flag",
+      "weight": 1
+    },
+    {
+      "from": "Limit",
+      "to": "Sites",
+      "weight": 3
+    },
+    {
+      "from": "Limit",
+      "to": "Slopes",
+      "weight": 8
+    },
+    {
+      "from": "Limit",
+      "to": "Ultralimits",
+      "weight": 5
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "Curve",
+      "weight": 2
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "Places",
+      "weight": 3
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "RiemannRoch",
+      "weight": 3
+    },
+    {
+      "from": "MovingDivisors",
+      "to": "Sites",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "CodesAndCurves",
+      "weight": 2
+    },
+    {
+      "from": "Orbits",
+      "to": "Curve",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "Defs",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "Fibres",
+      "weight": 4
+    },
+    {
+      "from": "Orbits",
+      "to": "Flow",
+      "weight": 3
+    },
+    {
+      "from": "Orbits",
+      "to": "Graphs",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "Places",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "RiemannRoch",
+      "weight": 1
+    },
+    {
+      "from": "Orbits",
+      "to": "Sheaves",
+      "weight": 3
+    },
+    {
+      "from": "Orbits",
+      "to": "Sites",
+      "weight": 1
+    },
+    {
+      "from": "Places",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Places",
+      "to": "Sheaves",
+      "weight": 8
+    },
+    {
+      "from": "Places",
+      "to": "Sites",
+      "weight": 3
+    },
+    {
+      "from": "Places",
+      "to": "Ultralimits",
+      "weight": 4
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Flow",
+      "weight": 1
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Limit",
+      "weight": 3
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Sheaves",
+      "weight": 4
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Sites",
+      "weight": 4
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Slopes",
+      "weight": 4
+    },
+    {
+      "from": "RiemannRoch",
+      "to": "Ultralimits",
+      "weight": 1
+    },
+    {
+      "from": "Sheaves",
+      "to": "Classes",
+      "weight": 7
+    },
+    {
+      "from": "Sheaves",
+      "to": "Defs",
+      "weight": 2
+    },
+    {
+      "from": "Sheaves",
+      "to": "Sites",
+      "weight": 3
+    },
+    {
+      "from": "Sheaves",
+      "to": "Slopes",
+      "weight": 7
+    },
+    {
+      "from": "Sheaves",
+      "to": "Ultralimits",
+      "weight": 3
+    },
+    {
+      "from": "Sites",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Sites",
+      "to": "Defs",
+      "weight": 1
+    },
+    {
+      "from": "Sites",
+      "to": "LinearAlgebra",
+      "weight": 2
+    },
+    {
+      "from": "Slopes",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Slopes",
+      "to": "Defs",
+      "weight": 1
+    },
+    {
+      "from": "Slopes",
+      "to": "LinearAlgebra",
+      "weight": 1
+    },
+    {
+      "from": "Slopes",
+      "to": "Sites",
+      "weight": 2
+    },
+    {
+      "from": "Theta",
+      "to": "ChargedBits",
+      "weight": 2
+    },
+    {
+      "from": "Theta",
+      "to": "Classes",
+      "weight": 2
+    },
+    {
+      "from": "Theta",
+      "to": "Flag",
+      "weight": 1
+    },
+    {
+      "from": "Theta",
+      "to": "Hecke",
+      "weight": 2
+    },
+    {
+      "from": "Theta",
+      "to": "Ideles",
+      "weight": 4
+    },
+    {
+      "from": "Theta",
+      "to": "Limit",
+      "weight": 1
+    },
+    {
+      "from": "Theta",
+      "to": "LinearAlgebra",
+      "weight": 1
+    },
+    {
+      "from": "Theta",
+      "to": "Sheaves",
+      "weight": 6
+    },
+    {
+      "from": "Theta",
+      "to": "Sites",
+      "weight": 2
+    },
+    {
+      "from": "Theta",
+      "to": "Slopes",
+      "weight": 4
+    },
+    {
+      "from": "Ultralimits",
+      "to": "Classes",
+      "weight": 1
+    },
+    {
+      "from": "Ultralimits",
+      "to": "LinearAlgebra",
+      "weight": 1
+    },
+    {
+      "from": "Ultralimits",
+      "to": "Sites",
+      "weight": 1
+    }
+  ]
+}

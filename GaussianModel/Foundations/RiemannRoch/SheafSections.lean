@@ -135,7 +135,8 @@ theorem rk_sections (d : images Ω.Resolved F) (le : w ≤ k) : rk (Ω.sections 
   · rintro U ⟨s, _, _, Y, f, r, b, l, h⟩
     obtain ⟨m, h, l'⟩ := (h.and (eventually_ge_atTop k)).exists
     have le' := le.trans (Nat.cast_le.2 l')
-    grw [map_le_iff.1 (h l'), rk_comap_inf _ l' le, rk_map_inf r.1 le', ← H0_sub_le bot_le l, H0_map_sheaf f b]
+    have hl : H0 ⊥ ((sheaf Y).map f) w ≤ H0 ⊥ F w := lattice.h0_sub_le (.of_true bot_le) (.of_true l) w
+    grw [map_le_iff.1 (h l'), rk_comap_inf _ l' le, rk_map_inf r.1 le', ← hl, H0_map_sheaf f b]
     linarith [g_le (B := Y ⊓ Lin.Sub.ker f) ⟨by in_class, b, inf_le_left⟩ (by in_class) r.1 le']
   obtain ⟨_, _, Y, f, r, b, rfl⟩ := d
   rw [H0_map_sheaf f b]
@@ -161,10 +162,10 @@ theorem generation (f : Mat ι κ) (d : images Ω.Resolved F) (l : w ≤ w') (l'
   rw [excess_eq_rank_sub_rank_inf₂, sub_le_comm] at a
   replace a := (a.trans (rk_mono (by order))).trans b.le
   rw [← excess_comap_eq, excess_eq_rank_sub_rank_inf₂, rk_sections d l']
-  have c := H0_sub_H1 ⊥ F w
-  have c' := H0_sub_H1 ⊥ F w'
-  simp only [Lax.map_bot, rk_bot, ← rk_exact f (sat F)] at c c'
-  linarith [H1_nonneg (bot_le (a := F)) w']
+  have c := lattice.h0_sub_h1 ⊥ F w
+  have c' := lattice.h0_sub_h1 ⊥ F w'
+  simp only [height_bot, Lax.map_bot, rk_bot, ← rk_exact f (sat F)] at c c'
+  linarith [lattice.h1_nonneg (.of_true (bot_le (a := F))) w']
 
 def toSections {I : Type*} {A : I → Ω.L'.Sub Unit} (h : ∀ i, ∃ g, Ω.Resolved (perm g (A i))) : Sections Ω.Λ.constants A :=
   have d : Ω.Λ.constants.sheavesOff A Ω.S ≤ images Ω.Resolved := (Constants.sheavesOff_eq Ω.countable).le.trans <| images_mono fun _ _ _ m =>

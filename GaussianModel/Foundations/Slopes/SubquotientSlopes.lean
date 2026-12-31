@@ -73,8 +73,8 @@ theorem h0_le_of_inf (h : IsSubbundlePair Y' Y) (h' : IsSubbundlePair X' X) (l :
   (hn 0).mor_id.h0_le h h' l e w
 theorem h1_le_of_sup (h : IsSubbundlePair Y' Y) (h' : IsSubbundlePair X' X) (l : Y' ≤ X') (e : Y ⊔ X' = X) (w : ℝ) : h1 X' X w ≤ h1 Y' Y w :=
   (hn 0).mor_id.h1_le h h' l e w
-theorem h0_comap_le (f : Mat ι κ) (h : IsSubbundlePair Z' Z) (w : ℝ) : h0 (Z'.comap f) (Z.comap f) w ≤ h0 Z' Z w := hn_h0_comap_le_of_integral .untwisted h w
-theorem h1_map_le (f : Mat ι κ) (h : IsSubbundlePair Y' Y) (w : ℝ) : h1 (Y'.map f) (Y.map f) w ≤ h1 Y' Y w := hn_h1_map_le_of_integral .untwisted h w
+theorem h0_comap_le (f : Mat ι κ) (h : IsSubbundlePair Z' Z) (w : ℝ) : h0 (Z'.comap f) (Z.comap f) w ≤ h0 Z' Z w := Mat.Integral.untwisted.mor.h0_comap_le Bdl.top h w
+theorem h1_map_le (f : Mat ι κ) (h : IsSubbundlePair Y' Y) (w : ℝ) : h1 (Y'.map f) (Y.map f) w ≤ h1 Y' Y w := Mat.Integral.untwisted.mor.h1_map_le h w
 theorem h0_inf_le (h : IsSubbundlePair Y' Y) (hX : Bdl X) (w : ℝ) : h0 (Y' ⊓ X) (Y ⊓ X) w ≤ h0 Y' Y w := (hn 0).h0_inf_le h hX w
 theorem h1_sup_le (h : IsSubbundlePair Y' Y) (hX : Bdl X) (w : ℝ) : h1 (Y' ⊔ X) (Y ⊔ X) w ≤ h1 Y' Y w := (hn 0).h1_sup_le h hX w
 theorem h0_inf_inf (h : IsSubbundlePair X' X) (h' : IsSubbundlePair Y' Y) (w : ℝ) : h0 (X' ⊓ Y') (X ⊓ Y) w ≤ h0 X' X w + h0 Y' Y w := (hn 0).h0_inf_inf h h' w
@@ -84,7 +84,8 @@ theorem slopesLe_iff (h : IsSubbundlePair Y' Y) : SlopesLe 0 Y' Y a ↔ h0 Y' Y 
 theorem slopesGe_iff (h : IsSubbundlePair Y' Y) : SlopesGe 0 Y' Y a ↔ h1 Y' Y (-a) ≤ 0 := (hn 0).ge_iff h
 theorem SlopesLe.h0_eq (H : SlopesLe 0 Y' Y a) (h : IsSubbundlePair Y' Y) (l : a + w ≤ 0) : h0 Y' Y w = 0 := (hn_le.2 H).h0_eq h l
 theorem SlopesLe.h0_le (H : SlopesLe 0 Y' Y a) (h : IsSubbundlePair Y' Y) (w : ℝ) : h0 Y' Y w ≤ max (a + w) 0 * (rk Y - rk Y') := (hn_le.2 H).h0_le h w
-theorem SlopesGe.h1_eq (H : SlopesGe 0 Y' Y a) (h : IsSubbundlePair Y' Y) (l : 0 ≤ a + w) : h1 Y' Y w = 0 := (hn_ge.2 H).h1_eq h l
+theorem SlopesGe.h1_eq (H : SlopesGe 0 Y' Y a) (h : IsSubbundlePair Y' Y) (l : 0 ≤ a + w) : h1 Y' Y w = 0 :=
+  HarderNarasimhanLattice.QuotientSlopesGe.h1_eq (S := hn 0) H h l
 theorem SlopesGe.h0_eq (H : SlopesGe 0 Y' Y a) (h : IsSubbundlePair Y' Y) (l : 0 ≤ a + w) : h0 Y' Y w = ht Y' - ht Y + w * (rk Y - rk Y') := by
   rw [← h0_sub_h1, H.h1_eq h l, sub_zero]
 
@@ -157,7 +158,7 @@ theorem ht_step_le_right (a : ℝ) : ht (step Y' Y a) ≤ ht Y + a * (rk Y - rk 
 theorem le_step_of_max (hX : Bdl X) (l : Y' ≤ X) (l' : X ≤ Y) (H : h0 Y' Y (-a) ≤ ht Y' - ht X - a * (rk X - rk Y')) : X ≤ step Y' Y a :=
   (hn 0).le_step_of_max h hX l l' (H.trans_eq (by simp only [deg_zero, neg_sub_neg]))
 theorem SlopesGe.le_step (H : SlopesGe 0 X' X a) (hX : IsSubbundlePair X' X) (l : X' ≤ step Y' Y a) (l' : X ≤ Y) : X ≤ step Y' Y a :=
-  (hn_ge.2 H).le_step h hX l l'
+  HarderNarasimhanLattice.QuotientSlopesGe.le_step (S := hn 0) h H hX l l'
 theorem step_eq_right : step Y' Y a = Y ↔ SlopesGe 0 Y' Y a := (hn 0).step_eq_right h
 theorem step_eq_left (H : SlopesLe 0 Y' Y a) (l : a < b) : step Y' Y b = Y' := (hn 0).step_eq_left h H l
 theorem step_sub_step (a b : ℝ) : step Y' (step Y' Y a) b = step Y' Y (max a b) := (hn 0).step_sub_step h a b

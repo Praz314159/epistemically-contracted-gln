@@ -14,7 +14,8 @@ theorem height_sheaf_inf (p : 0 ≤ V) (h : Bdl X) : height (sheaf X ⊓ ideal V
 theorem le_height (p : 0 ≤ V) (h : F ≤ ideal V) : rk (sat F) * ddeg V ≤ height F := by
   linarith [height_anti (le_inf (le_sheaf_sat F) h) (by simp), height_sheaf_inf p (isBundle_sat F), ht_nonneg (isBundle_sat F)]
 
-theorem above_ideal_mul (p : 0 ≤ V) (h : Neutral X) : Above ⊥ (ideal V * sheaf X) (-ddeg V) := fun G _ l => by
+theorem above_ideal_mul (p : 0 ≤ V) (h : Neutral X) : Above ⊥ (ideal V * sheaf X) (-ddeg V) := fun G _ _ l => by
+  dsimp only
   rw [Sheaf.mul_def, sat_ideal_smul, height_ideal_smul p, height_neutral h]
   linarith [le_height p (l.trans ((mul_le_inf ..).trans inf_le_left))]
 
@@ -41,7 +42,7 @@ theorem len_le_distAt (p : 0 ≤ V) (hA : Bdl A) (hX : Bdl X) : len (sheaf X) (s
 
 theorem mul_excess_saturation_le {a : ℝ} (p : 0 ≤ V) (hA : Bdl A) (h : Above ⊥ P a) :
     (a + ddeg V) * exc (sat P) A ≤ ht A + len P (sheaf A ⊔ ideal V) := by
-  have h1 := h (P ⊓ sheaf A) bot_le inf_le_left
+  have h1 := h (P ⊓ sheaf A) trivial bot_le inf_le_left
   have h2 := le_height (F := (P ⊔ sheaf A) ⊓ ideal V) p inf_le_right
   simp only [Hom.map_inf, Hom.map_sup, sat_sheaf hA, sat_ideal, inf_top_eq, ← excess_eq_rank_sub_rank_inf₂] at h1 h2
   rw [show rk (sat P ⊔ A) = exc (sat P) A + rk A by simp [exc]] at h2
@@ -72,7 +73,8 @@ theorem len_record_le {Y : α → L.Sub Unit} (p : ∀ i, 0 ≤ J i) (hA : Bdl A
 
 theorem mul_exc_sat_step_record_le {Y : α → L.Sub Unit} (p : ∀ i, 0 ≤ J i) (hA : Bdl A) (hY : ∀ i, Bdl (Y i)) (a : ℝ) :
     (a + ddeg (∑ i, J i)) * exc (sat (Step ⊥ (record J Y) a)) A ≤ ht A + ∑ i, ddeg (J i) * distAt (J i) A (Y i) := by
-  grw [mul_excess_saturation_le (sum_nonneg fun i _ => p i) hA (above_Step bot_le a), len_mono_left (Step_le bot_le a) (by simp), len_record_le p hA hY]
+  grw [mul_excess_saturation_le (sum_nonneg fun i _ => p i) hA (lattice.ge_step (.of_true bot_le) a),
+    len_mono_left (lattice.step_le (.of_true bot_le) a) (by simp), len_record_le p hA hY]
 
 variable {S : κ → Set Site} (hS : Pairwise fun k l => Disjoint (S k) (S l))
 include hS
