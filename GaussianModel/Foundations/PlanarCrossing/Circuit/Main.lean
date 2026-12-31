@@ -36,7 +36,60 @@ lemma kit_of_planes (hD : DrawClaim) {Tag : Type} [Fintype Tag] (cnt : Tag → C
     (h2 : ∀ τ j, r ≤ j → cnt τ j = 0) : ∃ P : CountedTileSet, P.Fits (numLegs h w) r n ∧ ∀ x, P.value h w x =
       ∑ y : Setting h w, ∏ i, ∑ τ,
         N τ ((List.range (numLegs h w)).map fun k => (nodeBits x y i k).toNat) * weight (cnt τ) := by
-  sorry
+  obtain ⟨hSgood, hStight, hScontr⟩ := single_props hb
+  obtain ⟨P₀, c, hgood, htight, hcard, hdegc, _, htotal⟩ :=
+    hD (single (numLegs h w)) (numLegs h w) 1 2 m k Tag (fun _ => ()) cnt (fun _ => k) N
+      hb le_rfl hm hSgood hStight fun τ => ⟨le_rfl, by simpa [single] using hN τ⟩
+  let P : CountedTileSet := ⟨P₀, c, 0⟩
+  have hPgood : ∀ x, P.Good (legWords (numLegs h w) x) (2 ^ r) :=
+    fun x R hR => ⟨(hgood x R hR).1.trans (by simpa using hk), (hgood x R hR).2⟩
+  have hweight_add : ∀ {c₁ c₂ : Counter}, 0 ≤ c₁ → 0 ≤ c₂ → weight (c₁ + c₂) = weight c₁ * weight c₂ := by
+    intro c₁ c₂ hc₁ hc₂
+    have hc : 0 ≤ c₁ + c₂ := add_nonneg hc₁ hc₂
+    simp only [weight, hc₁, hc₂, hc, ↓reduceIte, Pi.add_apply, neg_add,
+      zpow_add₀ (show (-1 : ℝ) ≠ 0 by norm_num), zpow_add₀ (show (2 : ℝ) ≠ 0 by norm_num)]
+    ring
+  have hweight_sum : ∀ (s : Finset (Fin (2 ^ h))) (f : Fin (2 ^ h) → Tag),
+      weight (∑ i ∈ s, cnt (f i)) = ∏ i ∈ s, weight (cnt (f i)) := by
+    intro s f
+    induction s using Finset.induction with
+    | empty => simp [weight]
+    | @insert a s ha ih =>
+      rw [sum_insert ha, prod_insert ha,
+        hweight_add (h0 (f a)) (sum_nonneg fun i _ => h0 (f i)), ih]
+  refine ⟨P, ⟨hPgood, htight, fun t => (hdegc t).1, hcard.trans hn, ?_, ?_, ?_, fun _ _ => rfl⟩, fun x => ?_⟩
+  · intro t j
+    rcases (hdegc t).2 with hct | ⟨τ, hct⟩
+    · simp [P, hct]
+    · rw [show P.count t j = cnt τ j from congrFun hct j, abs_of_nonneg (h0 τ j)]
+      exact h1 τ j
+  · intro j
+    simp [P]
+  · intro t j hj
+    rcases (hdegc t).2 with hct | ⟨τ, hct⟩
+    · simp [P, hct]
+    · rw [show P.count t j = cnt τ j from congrFun hct j]
+      exact h2 τ j hj
+  · have htotal' (z : ℕ → Bool) :
+        P₀.total (legWords (numLegs h w) z) (fun t => mono (c t)) =
+          ∑ τ, N τ ((List.range (numLegs h w)).map fun k => (z k).toNat) • mono (cnt τ) := by
+      rw [htotal, hScontr]
+      exact sum_congr rfl fun _ _ => if_pos rfl
+    rw [Round.value_eq hPgood]
+    simp only [P, smul_zero, Round.frameSum, htotal']
+    rw [map_sum]
+    refine sum_congr rfl fun y _ => ?_
+    rw [Fintype.prod_sum, map_sum, Fintype.prod_sum]
+    refine sum_congr rfl fun f _ => ?_
+    have hprod :
+        ∏ i : Fin (2 ^ h),
+          N (f i) ((List.range (numLegs h w)).map fun k => (nodeBits x y i k).toNat) • mono (cnt (f i)) =
+        (∏ i : Fin (2 ^ h), N (f i) ((List.range (numLegs h w)).map fun k => (nodeBits x y i k).toNat)) •
+          mono (∑ i : Fin (2 ^ h), cnt (f i)) := by
+      simp_rw [nsmul_eq_mul]
+      rw [prod_mul_distrib, ← Nat.cast_prod, Round.prod_mono]
+    rw [hprod, map_nsmul, Round.eval_mono, zero_add, nsmul_eq_mul, Nat.cast_prod,
+      hweight_sum univ f, ← prod_mul_distrib]
 
 /-! ### Frame encoding of a `Machine` -/
 
