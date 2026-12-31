@@ -517,7 +517,50 @@ lemma Easy.compl (ha : Easy a) (hq : Short q) : Easy fun ω => 2 ^ q ω - (a ω 
     fun _ _ h => h.1
 
 lemma Easy.add (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω + b ω := by
-  sorry
+  let carry : Ω × ℕ → Prop := fun x => 2 ^ x.2 - (a x.1 % 2 ^ x.2 + 1) < b x.1 % 2 ^ x.2
+  let xorP : Prop → Prop → Prop := fun p q => p ↔ ¬ q
+  have hcarry : Test carry :=
+    Test.lt ((ha.weaken .fst).compl .idx) ((hb.weaken .fst).mod_two_pow Short.idx.2)
+  have hT : Test fun x : Ω × ℕ =>
+      xorP (xorP ((a x.1).testBit x.2 = true) ((b x.1).testBit x.2 = true)) (carry x) :=
+    (ha.bit.binary xorP hb.bit).binary xorP hcarry
+  have hbit : ∀ ω j, (a ω + b ω).testBit j = true ↔
+      xorP (xorP ((a ω).testBit j = true) ((b ω).testBit j = true)) (carry (ω, j)) := by
+    intro ω j
+    have hp : 0 < 2 ^ j := Nat.two_pow_pos j
+    have hra : a ω % 2 ^ j < 2 ^ j := Nat.mod_lt _ hp
+    have hrb : b ω % 2 ^ j < 2 ^ j := Nat.mod_lt _ hp
+    have hsum : a ω + b ω = 2 ^ j * (a ω / 2 ^ j + b ω / 2 ^ j) + (a ω % 2 ^ j + b ω % 2 ^ j) := by
+      rw [mul_add]
+      have ha' := Nat.div_add_mod (a ω) (2 ^ j)
+      have hb' := Nat.div_add_mod (b ω) (2 ^ j)
+      omega
+    have hdiv : (a ω + b ω) / 2 ^ j =
+        a ω / 2 ^ j + b ω / 2 ^ j + (a ω % 2 ^ j + b ω % 2 ^ j) / 2 ^ j := by
+      rw [hsum, Nat.mul_add_div hp]
+    simp only [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq, hdiv, carry, xorP]
+    by_cases hc : 2 ^ j ≤ a ω % 2 ^ j + b ω % 2 ^ j
+    · have hcdiv : (a ω % 2 ^ j + b ω % 2 ^ j) / 2 ^ j = 1 :=
+        Nat.div_eq_of_lt_le (by omega) (by omega)
+      rw [hcdiv]
+      omega
+    · have hcdiv : (a ω % 2 ^ j + b ω % 2 ^ j) / 2 ^ j = 0 :=
+        Nat.div_eq_of_lt (by omega)
+      rw [hcdiv]
+      omega
+  refine Easy.of_bits hT ((ha.1.add hb.1).add (.const 1)) hbit ?_
+  intro ω j hTj
+  have hge : 2 ^ j ≤ a ω + b ω := Nat.ge_two_pow_of_testBit ((hbit ω j).2 hTj)
+  have ha_lt : a ω < 2 ^ (a ω).size := Nat.lt_size_self (a ω)
+  have hb_lt : b ω < 2 ^ (b ω).size := Nat.lt_size_self (b ω)
+  have ha_le : 2 ^ (a ω).size ≤ 2 ^ ((a ω).size + (b ω).size) :=
+    Nat.pow_le_pow_right (by omega) (Nat.le_add_right _ _)
+  have hb_le : 2 ^ (b ω).size ≤ 2 ^ ((a ω).size + (b ω).size) :=
+    Nat.pow_le_pow_right (by omega) (Nat.le_add_left _ _)
+  have hlt : 2 ^ j < 2 ^ ((a ω).size + (b ω).size + 1) := by
+    rw [pow_succ]
+    omega
+  exact (Nat.pow_lt_pow_iff_right one_lt_two).mp hlt
 
 lemma Easy.div_two_pow (ha : Easy a) (hb : Easy b) : Easy fun ω => a ω / 2 ^ b ω :=
   .of_bits (.testBit (ha.weaken .fst) (Short.idx.2.add (hb.weaken .fst))) ha.1 (by simp [Nat.testBit_div_two_pow])
