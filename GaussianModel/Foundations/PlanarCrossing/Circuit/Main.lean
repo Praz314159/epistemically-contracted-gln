@@ -645,7 +645,209 @@ lemma sum_nodeWeight {M : Machine} {h w w' : ℕ} {half : Bool} {x : ℕ → ℕ
     ∑ y : Setting h w', ∏ i, ∑ f : Fin 2, ∑ a : Fin (2 ^ M.len),
       nodeWeight M h w w' half (Nat.ofBits fun k : Fin (numLegs h w') => nodeBits x y i k) a f =
       M.value h w x + half.toNat / 2 := by
-  sorry
+  let X (y : Setting h w') (i : Fin (2 ^ h)) : ℕ :=
+    Nat.ofBits fun k : Fin (numLegs h w') => nodeBits x y i k
+  have hX_mod (y : Setting h w') (i : Fin (2 ^ h)) : X y i % 2 ^ h ^ 3 = input h x i := by
+    apply Nat.eq_of_testBit_eq
+    intro k
+    rw [Nat.testBit_mod_two_pow]
+    by_cases hk : k < h ^ 3
+    · have hk' : k < numLegs h w' := by unfold numLegs; omega
+      simp [X, Nat.testBit_ofBits, hk, hk', nodeBits]
+    · have hlt : input h x i < 2 ^ h ^ 3 := Nat.mod_lt _ (by positivity)
+      have hle : 2 ^ h ^ 3 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) (by omega)
+      simp [hk, Nat.testBit_eq_false_of_lt (hlt.trans_le hle)]
+  have hX_mod_h (y : Setting h w') (i : Fin (2 ^ h)) : X y i % 2 ^ h ^ 3 % 2 ^ h = i.1 := by
+    rw [hX_mod, input]
+    have hdvd : 2 ^ h ∣ 2 ^ h ^ 3 := Nat.pow_dvd_pow 2 (Nat.le_self_pow (by omega) h)
+    rw [Nat.mod_mod_of_dvd _ hdvd, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+  have hX_leg (y : Setting h w') (i : Fin (2 ^ h)) {r q : ℕ} (hr : r < h) (hq : q < 2 * w') :
+      (X y i).testBit (h ^ 3 + 2 * w' * r + q) =
+        if hp : q < w' then y i ⟨r, hr⟩ ⟨q, hp⟩
+        else if hp' : 2 * w' - 1 - q < w' then y (neighbour i r) ⟨r, hr⟩ ⟨2 * w' - 1 - q, hp'⟩
+        else false := by
+    have hk : h ^ 3 + 2 * w' * r + q < numLegs h w' := by unfold numLegs; nlinarith
+    have hnot : ¬ (h ^ 3 + 2 * w' * r + q < h ^ 3) := by omega
+    have hsub : h ^ 3 + 2 * w' * r + q - h ^ 3 = 2 * w' * r + q := by omega
+    have hdiv : (2 * w' * r + q) / (2 * w') = r := by
+      rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt hq, add_zero]
+    have hmod : (2 * w' * r + q) % (2 * w') = q := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hq]
+    simp [X, Nat.testBit_ofBits, hk, nodeBits, hnot, hsub, hdiv, hmod, hr]
+  have hX_out (y : Setting h w') (i : Fin (2 ^ h)) {r p : ℕ} (hr : r < h) (hp : p < w') :
+      (X y i).testBit (h ^ 3 + 2 * w' * r + p) = y i ⟨r, hr⟩ ⟨p, hp⟩ := by
+    rw [hX_leg y i hr (by omega), dif_pos hp]
+  have hX_in (y : Setting h w') (i : Fin (2 ^ h)) {r p : ℕ} (hr : r < h) (hp : p < w') :
+      (X y i).testBit (h ^ 3 + 2 * w' * r + (2 * w' - 1 - p)) = y (neighbour i r) ⟨r, hr⟩ ⟨p, hp⟩ := by
+    have hge : ¬ (2 * w' - 1 - p < w') := by omega
+    have hrev : 2 * w' - 1 - (2 * w' - 1 - p) = p := by omega
+    rw [hX_leg y i hr (by omega), dif_neg hge]
+    simp [hrev, hp]
+  have hbit_sum (n k : ℕ) : ∑ p ∈ range k, 2 ^ p * (n.testBit p).toNat = n % 2 ^ k := by
+    induction k with
+    | zero => simp [Nat.mod_one]
+    | succ m ih => rw [sum_range_succ, ih, Nat.mod_pow_succ, ← Nat.toNat_testBit]
+  have hneg_mod (n : ℕ) : (-1 : ℝ) ^ (n % 2) = (-1 : ℝ) ^ n := by
+    conv_rhs => rw [← Nat.div_add_mod n 2, pow_add, pow_mul]
+    simp
+  have hconst_f (f : Fin (2 ^ h) → Fin 2)
+      (hf : ∀ i : Fin (2 ^ h), ((f (neighbour i 0)).1 = 1 ↔ (f i).1 = 1)) :
+      f = (fun _ => 0) ∨ f = (fun _ => 1) := by
+    have hstep (i : Fin (2 ^ h)) : f (neighbour i 0) = f i := by
+      ext
+      have hi := hf i
+      have h1 := (f (neighbour i 0)).2
+      have h2 := (f i).2
+      omega
+    have hval : ∀ k (hk : k < 2 ^ h), f ⟨k, hk⟩ = f 0 := by
+      intro k
+      induction k with
+      | zero => intro _; rfl
+      | succ k ih =>
+        intro hk
+        have hk' : k < 2 ^ h := by omega
+        have hnb : neighbour ⟨k, hk'⟩ 0 = ⟨k + 1, hk⟩ := by
+          ext; simp [neighbour, Nat.mod_eq_of_lt hk]
+        rw [← hnb, hstep, ih hk']
+    by_cases h0 : (f 0).1 = 0
+    · left; exact funext fun i => (hval i.1 i.2).trans (Fin.ext h0)
+    · right; exact funext fun i => (hval i.1 i.2).trans (Fin.ext (by have := (f 0).2; omega))
+  let y₀ (f : Fin (2 ^ h) → Fin 2) (a : Fin (2 ^ h) → Fin (2 ^ M.len)) : Setting h w' :=
+    fun i _ p => if p.1 < w then (a i).1.testBit p.1 else decide ((f i).1 = 1)
+  have hy₀_cond1 (f : Fin (2 ^ h) → Fin 2) (a : Fin (2 ^ h) → Fin (2 ^ M.len)) (i : Fin (2 ^ h)) :
+      ∀ r < h, ∀ p < w',
+        ((X (y₀ f a) i).testBit (h ^ 3 + 2 * w' * r + p) = true ↔
+          if p < w then (a i).1.testBit p = true else (f i).1 = 1) := by
+    intro r hr p hp
+    rw [hX_out (y₀ f a) i hr hp]
+    by_cases hpw : p < w <;> simp [y₀, hpw]
+  have hy₀_cond2 (f : Fin (2 ^ h) → Fin 2) (a : Fin (2 ^ h) → Fin (2 ^ M.len)) (i : Fin (2 ^ h)) :
+      ((X (y₀ f a) i).testBit (h ^ 3 + 2 * w' * 0 + (2 * w' - 1 - w)) = true) ↔
+        (f (neighbour i 0)).1 = 1 := by
+    rw [hX_in (y₀ f a) i (by omega) hw]
+    simp [y₀]
+  have hrearr :
+      ∑ y : Setting h w', ∏ i, ∑ f : Fin 2, ∑ a : Fin (2 ^ M.len), nodeWeight M h w w' half (X y i) a f =
+      ∑ f : Fin (2 ^ h) → Fin 2, ∑ a : Fin (2 ^ h) → Fin (2 ^ M.len),
+        ∑ y : Setting h w', ∏ i, nodeWeight M h w w' half (X y i) (a i) (f i) := by
+    simp_rw [Fintype.prod_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+  have hsum_y (f : Fin (2 ^ h) → Fin 2) (a : Fin (2 ^ h) → Fin (2 ^ M.len)) :
+      ∑ y : Setting h w', ∏ i, nodeWeight M h w w' half (X y i) (a i) (f i) =
+      ∏ i, nodeWeight M h w w' half (X (y₀ f a) i) (a i) (f i) := by
+    refine Finset.sum_eq_single (y₀ f a) (fun y _ hy => ?_) (fun h => absurd (mem_univ _) h)
+    have hex : ∃ i r p, y i r p ≠ y₀ f a i r p := by
+      by_contra h
+      push Not at h
+      exact hy (funext fun i => funext fun r => funext fun p => h i r p)
+    obtain ⟨i, r, p, hne⟩ := hex
+    refine Finset.prod_eq_zero (mem_univ i) ?_
+    rw [nodeWeight, if_neg]
+    intro hok
+    have hbit := hok.1 r.1 r.2 p.1 p.2
+    rw [hX_out y i r.2 p.2] at hbit
+    apply hne
+    apply Bool.eq_iff_iff.2
+    by_cases hp : p.1 < w <;> simp [y₀, hp] at hbit ⊢ <;> exact hbit
+  let G (f : Fin (2 ^ h) → Fin 2) : ℝ :=
+    ∑ a : Fin (2 ^ h) → Fin (2 ^ M.len), ∏ i, nodeWeight M h w w' half (X (y₀ f a) i) (a i) (f i)
+  have hne01 : (fun _ : Fin (2 ^ h) => (0 : Fin 2)) ≠ (fun _ => 1) :=
+    fun h => absurd (congrFun h 0) (by decide)
+  have hsum_f : ∑ f : Fin (2 ^ h) → Fin 2, G f = G (fun _ => 0) + G (fun _ => 1) := by
+    rw [← Finset.sum_pair hne01]
+    refine (Finset.sum_subset (subset_univ _) fun f _ hf => ?_).symm
+    simp only [mem_insert, mem_singleton, not_or] at hf
+    have hnc : ¬ ∀ i : Fin (2 ^ h), ((f (neighbour i 0)).1 = 1 ↔ (f i).1 = 1) :=
+      fun h => (hconst_f f h).elim hf.1 hf.2
+    rw [not_forall] at hnc
+    obtain ⟨i, hi⟩ := hnc
+    refine Finset.sum_eq_zero fun a _ => Finset.prod_eq_zero (mem_univ i) ?_
+    rw [nodeWeight, if_neg]
+    intro hok
+    exact hi ((hy₀_cond2 f a i).symm.trans hok.2.1)
+  have hG0 : G (fun _ => 0) = M.value h w x := by
+    unfold G Machine.value
+    refine Finset.sum_congr rfl fun a _ => ?_
+    have hok_iff (i : Fin (2 ^ h)) :
+        NodeOk M h w w' half (X (y₀ (fun _ => 0) a) i) (a i) 0 ↔
+        M.ok (input h x i) (a i) (∑ r ∈ range h, (a (neighbour i r) : ℕ) % 2 ^ w * 2 ^ (w * r)) = true := by
+      unfold NodeOk
+      have hsum_arg :
+          (∑ r ∈ range h, (∑ p ∈ range w, 2 ^ p *
+            ((X (y₀ (fun _ => 0) a) i).testBit (h ^ 3 + 2 * w' * r + (2 * w' - 1 - p))).toNat) * 2 ^ (w * r)) =
+          ∑ r ∈ range h, (a (neighbour i r) : ℕ) % 2 ^ w * 2 ^ (w * r) := by
+        refine Finset.sum_congr rfl fun r hr => ?_
+        rw [mem_range] at hr
+        congr 1
+        rw [← hbit_sum (a (neighbour i r)).1 w]
+        refine Finset.sum_congr rfl fun p hp => ?_
+        rw [mem_range] at hp
+        rw [hX_in (y₀ (fun _ => 0) a) i hr (hp.trans hw)]
+        simp [y₀, hp]
+      have h01 : ¬ ((0 : ℕ) = 1) := by omega
+      rw [if_neg h01, hX_mod, hsum_arg]
+      exact ⟨fun h => h.2.2, fun h => ⟨hy₀_cond1 (fun _ => 0) a i, (hy₀_cond2 (fun _ => 0) a i).trans Iff.rfl, h⟩⟩
+    by_cases hok : ∀ i : Fin (2 ^ h),
+        M.ok (input h x i) (a i) (∑ r ∈ range h, (a (neighbour i r) : ℕ) % 2 ^ w * 2 ^ (w * r)) = true
+    · rw [if_pos hok]
+      refine Finset.prod_congr rfl fun i _ => ?_
+      simp only [Fin.val_zero]
+      rw [nodeWeight, if_pos ((hok_iff i).2 (hok i))]
+      simp [parity, expo, Guess.wt, hneg_mod]
+    · rw [if_neg hok]
+      rw [not_forall] at hok
+      obtain ⟨i, hi⟩ := hok
+      refine Finset.prod_eq_zero (mem_univ i) ?_
+      simp only [Fin.val_zero]
+      rw [nodeWeight, if_neg]
+      exact fun h => hi ((hok_iff i).1 h)
+  have hG1 : G (fun _ => 1) = (half.toNat : ℝ) / 2 := by
+    unfold G
+    cases half with
+    | false =>
+      simp only [Bool.toNat_false, Nat.cast_zero, zero_div]
+      refine Finset.sum_eq_zero fun a _ => Finset.prod_eq_zero (mem_univ 0) ?_
+      rw [nodeWeight, if_neg]
+      intro hok
+      have h3 := hok.2.2
+      simp at h3
+    | true =>
+      let a₀ : Fin (2 ^ h) → Fin (2 ^ M.len) := fun _ => 0
+      rw [Finset.sum_eq_single a₀]
+      · have hprod :
+            ∏ i : Fin (2 ^ h), nodeWeight M h w w' true (X (y₀ (fun _ => 1) a₀) i) (a₀ i) (1 : Fin 2) =
+            ∏ i : Fin (2 ^ h), if i = 0 then (2⁻¹ : ℝ) else 1 := by
+          refine Finset.prod_congr rfl fun i _ => ?_
+          have hok : NodeOk M h w w' true (X (y₀ (fun _ => 1) a₀) i) (a₀ i) (1 : Fin 2) :=
+            ⟨hy₀_cond1 (fun _ => 1) a₀ i, (hy₀_cond2 (fun _ => 1) a₀ i).trans Iff.rfl, by simp [a₀]⟩
+          rw [nodeWeight, if_pos hok]
+          simp only [Fin.val_one, parity, expo, ↓reduceIte, pow_zero, one_mul, hX_mod_h]
+          by_cases hi : i = 0
+          · subst hi; simp
+          · have hi' : i.1 ≠ 0 := fun h0 => hi (Fin.ext h0)
+            simp [hi, hi']
+        rw [hprod, Finset.prod_ite_eq']
+        simp
+      · intro a _ ha
+        have hex : ∃ i, a i ≠ 0 := by
+          by_contra h
+          push Not at h
+          exact ha (funext h)
+        obtain ⟨i, hi⟩ := hex
+        refine Finset.prod_eq_zero (mem_univ i) ?_
+        rw [nodeWeight, if_neg]
+        intro hok
+        have h3 := hok.2.2
+        simp at h3
+        exact hi h3
+      · intro h; exact absurd (mem_univ _) h
+  change ∑ y : Setting h w', ∏ i, ∑ f : Fin 2, ∑ a : Fin (2 ^ M.len),
+    nodeWeight M h w w' half (X y i) a f = _
+  rw [hrearr]
+  simp_rw [hsum_y]
+  change ∑ f : Fin (2 ^ h) → Fin 2, G f = _
+  rw [hsum_f, hG0, hG1]
 
 /-! ### Main machine-to-tile-set theorem -/
 
