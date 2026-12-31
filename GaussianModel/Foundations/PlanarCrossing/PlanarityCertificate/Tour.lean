@@ -386,7 +386,55 @@ lemma passed_and_colour (hS : Simple b G) (hτ : IsTour b G μ) :
     (∀ l < b, passed b μ ((μ (leg l)).time + 1) = insert l (passed b μ (μ (leg l)).time)) ∧
     (∀ {g : ℕ ⊕ E → ZMod 2}, ∑ l ∈ range b, g (.inl l) = 0 → ∀ d ∈ allPorts G,
       colour b G μ g (after G μ d) = colour b G μ g d + if Branch μ d then 0 else g d.1) := by
-  sorry
+  have h1 : ∀ {α : Type} (F : Finset ℕ → α), F (range b) = F ∅ → ∀ d ∈ allPorts G,
+      F (passed b μ (μ (after G μ d)).time) = F (passed b μ ((μ d).time + 1)) := by
+    intro α F hF d hd
+    by_cases h : after G μ d = leg 0
+    · have h0 : passed b μ (μ (after G μ d)).time = ∅ := by simp [h, hτ.1, Finset.ext_iff]
+      have hrb : passed b μ ((μ d).time + 1) = range b := by
+        ext l
+        simp only [mem_passed, mem_range, and_iff_left_iff_imp]
+        intro hl
+        exact Nat.lt_succ_of_le (time_last hS hτ hd h _ (hS.2.2.2.2 ⟨rfl, hl⟩))
+      rw [h0, hrb, hF]
+    · rw [hτ.2 d hd h]
+  have h2 : ∀ d ∈ allPorts G, Edged d → passed b μ ((μ d).time + 1) = passed b μ (μ d).time := by
+    intro d hd he
+    ext l
+    simp only [mem_passed, Nat.lt_succ_iff, le_iff_lt_or_eq]
+    refine and_congr_right fun hl => or_iff_left fun ht => ?_
+    have := time_inj hS hτ (hS.2.2.2.2 ⟨rfl, hl⟩) hd ht
+    simp [← this, Edged] at he
+  have h3 : ∀ l < b, passed b μ ((μ (leg l)).time + 1) = insert l (passed b μ (μ (leg l)).time) := by
+    intro l hl
+    ext k
+    simp only [mem_passed, mem_insert, Nat.lt_succ_iff, le_iff_lt_or_eq]
+    constructor
+    · rintro ⟨hk, hlt | heq⟩
+      · exact .inr ⟨hk, hlt⟩
+      · left
+        have := time_inj hS hτ (hS.2.2.2.2 ⟨rfl, hk⟩) (hS.2.2.2.2 ⟨rfl, hl⟩) heq
+        simpa [leg] using this
+    · rintro (rfl | ⟨hk, hlt⟩)
+      · exact ⟨hl, .inr rfl⟩
+      · exact ⟨hk, .inl hlt⟩
+  refine ⟨h1, h2, h3, fun {g} hg d hd => ?_⟩
+  simp only [colour]
+  rw [sum_opened_after hS hτ g hd, h1 (fun s => ∑ l ∈ s, g (.inl l)) (by simpa using hg) d hd]
+  by_cases he : Edged d
+  · rw [h2 d hd he]
+    by_cases hB : Branch μ d
+    · simp [rise, Chord, hB]
+    · have hC : Chord μ d := ⟨he, hB⟩
+      have hr : rise μ d • g d.1 = g d.1 := by
+        simp only [rise, if_pos hC]
+        split_ifs <;> simp [CharTwo.neg_eq]
+      rw [if_neg hB, hr]
+      ring
+  · obtain ⟨l, hl, rfl⟩ := eq_leg hS hd he
+    rw [h3 l hl, Finset.sum_insert (by simp)]
+    simp [rise, Chord, Branch, Edged]
+    ring
 
 theorem plane_of_nested (hS : Simple b G) (hT : ∀ v ∈ G, TreeAt μ v) (hτ : IsTour b G μ)
     (hN : Nested b G μ) (f : ℕ ⊕ E → ZMod 2) (hf : IsCycle (outerVertex (List.range b) ::ₘ G) f) :
