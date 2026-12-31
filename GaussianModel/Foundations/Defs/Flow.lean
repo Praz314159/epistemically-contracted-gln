@@ -133,7 +133,23 @@ instance : IsHaarMeasure (volume : Measure Z) := isHaarMeasure_haarMeasure _
 @[fun_prop] theorem measurable_pos : Measurable Z.pos := Z.continuous_pos.measurable
 @[fun_prop] theorem measurable_exp : Measurable Z.exp := Z.continuous_exp.measurable
 
-theorem measurePreserving_pos : MeasurePreserving Z.pos := by sorry
+theorem measurePreserving_pos : MeasurePreserving Z.pos := by
+  refine ⟨Z.measurable_pos, ?_⟩
+  set μ : Measure ℝ := Measure.map Z.pos volume
+  have : IsFiniteMeasureOnCompacts μ := ⟨fun K hK => by
+    rw [Measure.map_apply Z.measurable_pos hK.measurableSet]
+    exact (Z.isCompact_preimage_pos hK).measure_lt_top⟩
+  have : IsAddLeftInvariant μ := ⟨fun t => by
+    have hcomp : (t + ·) ∘ Z.pos = Z.pos ∘ (Z.real t * ·) := by ext z; simp
+    rw [Measure.map_map (measurable_const_add t) Z.measurable_pos, hcomp,
+      ← Measure.map_map Z.measurable_pos (measurable_const_mul _),
+      map_mul_left_eq_self]⟩
+  have hIcc : μ TopologicalSpace.PositiveCompacts.Icc01 = 1 := by
+    rw [Measure.map_apply Z.measurable_pos
+      TopologicalSpace.PositiveCompacts.Icc01.isCompact.measurableSet]
+    exact haarMeasure_self (K₀ := Z.unitSlab)
+  rw [addHaarMeasure_unique μ TopologicalSpace.PositiveCompacts.Icc01, hIcc, one_smul,
+    addHaarMeasure_eq_volume]
 
 theorem volume_preimage_pos {s : Set ℝ} (h : MeasurableSet s) :
     volume (Z.pos ⁻¹' s) = volume s :=
