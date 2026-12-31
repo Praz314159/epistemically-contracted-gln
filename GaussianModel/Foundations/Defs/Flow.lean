@@ -200,7 +200,16 @@ end
 
 theorem measurePreserving_of_surjective {Z Z' : Flow} (f : Z →ₜ* Z')
     (hf : Function.Surjective f) (hpos : ∀ z, Z'.pos (f z) = Z.pos z) :
-    MeasurePreserving f := by sorry
+    MeasurePreserving f := by
+  have hf_meas : Measurable f := f.continuous.measurable
+  have : IsMulLeftInvariant (Measure.map f volume) := ⟨fun g' => by
+    obtain ⟨g, rfl⟩ := hf g'
+    have hcomp : (f g * ·) ∘ f = f ∘ (g * ·) := funext fun z => (map_mul f g z).symm
+    rw [Measure.map_map (measurable_const_mul _) hf_meas, hcomp,
+      ← Measure.map_map hf_meas (measurable_const_mul _), map_mul_left_eq_self]⟩
+  refine ⟨hf_meas, Z'.eq_volume (Measure.map f volume) ⟨Z'.measurable_pos, ?_⟩⟩
+  rw [Measure.map_map Z'.measurable_pos hf_meas, show Z'.pos ∘ f = Z.pos from funext hpos]
+  exact Z.measurePreserving_pos.map_eq
 
 section ProdFlow
 variable (G : Type) [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
