@@ -42,7 +42,60 @@ theorem nested_of_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v) :
 
 theorem unique_passes (hS : Simple b G) (hP : ∀ v ∈ G, Passes b B μ v)
     (hP' : ∀ v ∈ G, Passes b B μ' v) : ∀ d ∈ allPorts G, μ' d = μ d := by
-  sorry
+  have hdepth_le : ∀ {ν ν' : Port (ℕ ⊕ E) → Mark},
+      (∀ v ∈ G, TreeAt ν v) → (∀ v ∈ G, TreeAt ν' v) →
+      ∀ d ∈ allPorts G, (ν' d).depth ≤ (ν d).depth := by
+    intro ν ν' hT hT'
+    refine tree_descend hS hT ?_ ?_ ?_
+    · obtain ⟨v, hv, h0⟩ := mem_allPorts.1 (hS.2.2.2.2 ⟨rfl, hS.1⟩)
+      rw [(hT v hv).2.1 h0, (hT' v hv).2.1 h0]
+    · intro v hv d hd d' hd' h
+      rwa [← (hT v hv).1 d hd d' hd', ← (hT' v hv).1 d hd d' hd']
+    · intro d hd hu h
+      obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+      have hdown := of_up hT hd hu
+      have hle := (hT' v hv).2.2.1 d hdv hdown.1
+      omega
+  have hdepth : ∀ d ∈ allPorts G, (μ' d).depth = (μ d).depth := fun d hd =>
+    le_antisymm (hdepth_le (fun v hv => (hP v hv).1) (fun v hv => (hP' v hv).1) d hd)
+      (hdepth_le (fun v hv => (hP' v hv).1) (fun v hv => (hP v hv).1) d hd)
+  have hdown : ∀ d ∈ allPorts G, Down μ' d ↔ Down μ d := fun d hd =>
+    and_congr_right fun he => by rw [hdepth d hd, hdepth (mate d) (hS.2.2.1 hd he)]
+  have hup : ∀ d ∈ allPorts G, (μ' d).up = (μ d).up := fun d hd => by
+    obtain ⟨v, hv, hdv⟩ := mem_allPorts.1 hd
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hdv
+    rw [Bool.eq_iff_iff, (hP' v hv).1.2.2.2.1 i hi, (hP v hv).1.2.2.2.1 i hi]
+    exact and_congr (hdown _ hd)
+      (forall₂_congr fun j hj => not_congr (hdown _ (mem_ports hv (List.getElem_mem _))))
+  have hbranch : ∀ d ∈ allPorts G, Branch μ' d ↔ Branch μ d := fun d hd =>
+    and_congr_right fun he => by rw [hup d hd, hup (mate d) (hS.2.2.1 hd he)]
+  have hafter : ∀ d ∈ allPorts G, after G μ' d = after G μ d := fun d hd => by
+    simp only [after, cross, hbranch d hd]
+  have hτ := isTour_of_passes hS hP
+  have hτ' := isTour_of_passes hS hP'
+  have htime : ∀ d ∈ allPorts G, (μ' d).time = (μ d).time :=
+    tour_walk hS hτ (by rw [hτ'.1, hτ.1]) fun d hd hn ih => by
+      rw [hτ.2 d hd hn, ← hafter d hd, hτ'.2 d hd (by rwa [hafter d hd]), ih]
+  have hrise : ∀ d ∈ allPorts G, rise μ' d = rise μ d := fun d hd => by
+    unfold rise
+    have hchord : Chord μ' d ↔ Chord μ d := and_congr_right fun _ => not_congr (hbranch d hd)
+    by_cases hc : Chord μ d
+    · simp [hchord.2 hc, hc, htime d hd, htime (mate d) (hS.2.2.1 hd hc.1)]
+    · simp [mt hchord.1 hc, hc]
+  have hhs : ∀ d ∈ allPorts G, (μ' d).height = (μ d).height ∧ (μ' d).seen = (μ d).seen :=
+    tour_walk hS hτ
+      ⟨by rw [(leg_of_passes hS hP' hS.1).2.1, (leg_of_passes hS hP hS.1).2.1],
+       by rw [(leg_of_passes hS hP' hS.1).1, (leg_of_passes hS hP hS.1).1]⟩
+      fun d hd _ ⟨ihh, ihs⟩ => by
+        have hs := step_of_passes hS hP hd
+        have hs' := step_of_passes hS hP' hd
+        rw [hafter d hd] at hs'
+        have hht := hs.2.1
+        have hht' := hs'.2.1
+        rw [hrise d hd] at hht'
+        exact ⟨by omega, by rw [hs'.2.2, hs.2.2, ihs]⟩
+  intro d hd
+  exact Mark.ext (hdepth d hd) (hup d hd) (htime d hd) (hhs d hd).1 (hhs d hd).2
 
 lemma exists_tree_tour (hS : Simple b G) (hl : Linked G) :
     ∃ μ : Port (ℕ ⊕ E) → Mark, (∀ v ∈ G, TreeAt μ v) ∧ IsTour b G μ := by
