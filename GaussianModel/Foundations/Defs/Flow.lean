@@ -302,7 +302,22 @@ instance (ν : GroupNorm G) (hν : Continuous ν) : IsMulCommutative (ofGroupNor
   inferInstanceAs (IsMulCommutative (Multiplicative ℝ × G))
 
 theorem exists_groupNorm [TopologicalSpace.MetrizableSpace G] :
-    ∃ ν : GroupNorm G, Continuous ν := by sorry
+    ∃ ν : GroupNorm G, Continuous ν := by
+  let _ : MetricSpace G := TopologicalSpace.metrizableSpaceMetric G
+  let L : G → C(G, G) := fun g => ⟨(g * ·), continuous_const_mul g⟩
+  have hdist : ∀ a b c : G, dist (L (a * c)) (L (b * c)) = dist (L a) (L b) := fun a b c => by
+    simp only [ContinuousMap.dist_eq_iSup, L, ContinuousMap.coe_mk, mul_assoc]
+    exact (Equiv.mulLeft c).iSup_comp (g := fun x => dist (a * x) (b * x))
+  refine ⟨{
+    toFun := fun g => dist (L g) (L 1)
+    map_one' := dist_self _
+    mul_le' := fun g h => by
+      simpa [← hdist g 1 h] using dist_triangle (L (g * h)) (L (1 * h)) (L 1)
+    inv' := fun g => by
+      simpa [dist_comm] using (hdist g⁻¹ 1 g).symm
+    eq_one_of_map_eq_zero' := fun g hg => by
+      simpa [L] using ContinuousMap.ext_iff.1 (dist_eq_zero.1 hg) 1
+  }, (ContinuousMap.continuous_of_continuous_uncurry L continuous_mul).dist continuous_const⟩
 
 def prod [TopologicalSpace.MetrizableSpace G] : Flow :=
   ofGroupNorm G (exists_groupNorm G).choose (exists_groupNorm G).choose_spec
