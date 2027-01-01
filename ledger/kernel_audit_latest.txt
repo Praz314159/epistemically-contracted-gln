@@ -3,14 +3,14 @@
 === KERNEL CONE AUDIT: GaussianFoundations.riemann ===
 Axioms (3): [propext, Classical.choice, Quot.sound]
 Imported Mathlib modules: 3477
-Directly referenced Mathlib modules: 1173
-Imported project modules: 474
-Kernel-reachable project modules: 474
+Directly referenced Mathlib modules: 1164
+Imported project modules: 470
+Kernel-reachable project modules: 470
 Dead (0-reachable) project modules: 0
-All project constants in cone: 16198
-Kernel-reachable project constants: 12459
-All project inductives/structs in cone: 329
-Kernel-reachable project inductives/structs: 322
+All project constants in cone: 16080
+Kernel-reachable project constants: 12375
+All project inductives/structs in cone: 320
+Kernel-reachable project inductives/structs: 313
 
 Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
   Assembly: mods 1/1 | consts 3/3 (100%)
@@ -30,7 +30,7 @@ Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
   MovingDivisors: mods 17/17 | consts 403/499 (80%)
   Orbits: mods 14/14 | consts 258/323 (79%)
   Places: mods 27/27 | consts 985/1183 (83%)
-  PlanarCrossing: mods 64/64 | consts 1575/2067 (76%)
+  PlanarCrossing: mods 60/60 | consts 1491/1949 (76%)
   RiemannRoch: mods 23/23 | consts 699/880 (79%)
   Sheaves: mods 22/22 | consts 654/853 (76%)
   Sites: mods 8/8 | consts 295/428 (68%)
@@ -40,7 +40,7 @@ Per-subcluster reachability (live_mods/tot_mods | reach_consts/tot_consts):
 
 Dead (0-reachable) project modules (0):
 
-Per-module reachability (474 modules):
+Per-module reachability (470 modules):
   MOD GaussianModel.Foundations.Assembly.RiemannHypothesis 3 3
   MOD GaussianModel.Foundations.ChargedBits.ApproximateActions 42 68
   MOD GaussianModel.Foundations.ChargedBits.Automorphisms 22 23
@@ -354,13 +354,9 @@ Per-module reachability (474 modules):
   MOD GaussianModel.Foundations.PlanarCrossing.Cut.Tilings 6 7
   MOD GaussianModel.Foundations.PlanarCrossing.Cut.UncountedShapes 16 26
   MOD GaussianModel.Foundations.PlanarCrossing.Defs 9 10
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Defs 37 51
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.EdgeIncidenceWire 15 19
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Euler 9 11
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Main 14 17
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Pieces 22 27
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Ranks 24 32
-  MOD GaussianModel.Foundations.PlanarCrossing.Division.Stage 41 58
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Defs 20 30
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Graph 37 40
+  MOD GaussianModel.Foundations.PlanarCrossing.Division.Main 21 27
   MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Arrays 27 31
   MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Basic 32 39
   MOD GaussianModel.Foundations.PlanarCrossing.Drawing.Contraction 9 10
@@ -516,7 +512,7 @@ Per-module reachability (474 modules):
   MOD GaussianModel.Foundations.Ultralimits.Subquotient 50 65
   MOD GaussianModel.Foundations.Ultralimits.SubquotientRank 24 43
 
-Reachable project inductives/structs (322):
+Reachable project inductives/structs (313):
   STRUCT GaussianFoundations.Agreement
   STRUCT GaussianFoundations.Boxes.Bounds
   STRUCT GaussianFoundations.Boxes.Content
@@ -758,16 +754,7 @@ Reachable project inductives/structs (322):
   STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily
   STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily.Local
   STRUCT GaussianFoundations.Seed.Cut.PlaneGluingFamily.Over
-  STRUCT GaussianFoundations.Seed.Division.Cubic
-  STRUCT GaussianFoundations.Seed.Division.Cubic.Conn
-  STRUCT GaussianFoundations.Seed.Division.Cubic.IsTrue
-  STRUCT GaussianFoundations.Seed.Division.Cubic.Move
-  STRUCT GaussianFoundations.Seed.Division.Cubic.Solves
-  STRUCT GaussianFoundations.Seed.Division.IsEdgeNumberingWire
-  STRUCT GaussianFoundations.Seed.Division.Labels
-  STRUCT GaussianFoundations.Seed.Division.OnSurface
   STRUCT GaussianFoundations.Seed.Division.Par
-  STRUCT GaussianFoundations.Seed.Division.Par.Passes
   STRUCT GaussianFoundations.Seed.Draw.PlaneDrawingGadget
   STRUCT GaussianFoundations.Seed.Guess
   STRUCT GaussianFoundations.Seed.Guess.Fits

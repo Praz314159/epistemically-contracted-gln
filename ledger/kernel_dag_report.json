@@ -1,13 +1,13 @@
 {
   "root_constant": "GaussianFoundations.riemann",
-  "live_constants": 17045,
-  "total_edges": 212960,
+  "live_constants": 16979,
+  "total_edges": 212447,
   "kind_counts": {
-    "thm": 13475,
-    "induct": 322,
-    "ctor": 340,
-    "defn": 2873,
-    "rec": 33,
+    "thm": 13421,
+    "induct": 313,
+    "ctor": 331,
+    "defn": 2880,
+    "rec": 32,
     "opaque": 2
   },
   "folders_count": 24,
@@ -21,12 +21,12 @@
       "module": "Assembly.RiemannHypothesis",
       "folder": "Assembly",
       "kind": "thm",
-      "dom_consts": 5252,
-      "dom_mods": 151,
+      "dom_consts": 5186,
+      "dom_mods": 147,
       "dom_folders": 6,
       "stmt_ts": 1,
       "val_vs": 3,
-      "mass_per_ts": 5252.0
+      "mass_per_ts": 5186.0
     },
     {
       "constant": "GaussianFoundations.Seed.claim",
@@ -34,12 +34,12 @@
       "module": "PlanarCrossing.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 2715,
-      "dom_mods": 63,
+      "dom_consts": 2649,
+      "dom_mods": 59,
       "dom_folders": 1,
       "stmt_ts": 1,
       "val_vs": 30,
-      "mass_per_ts": 2715.0
+      "mass_per_ts": 2649.0
     },
     {
       "constant": "GaussianFoundations.Cube.initialChargedBitModelsExist_of_seedClaim",
@@ -372,12 +372,12 @@
       "module": "PlanarCrossing.RibbonCutting.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 267,
-      "dom_mods": 5,
+      "dom_consts": 265,
+      "dom_mods": 4,
       "dom_folders": 1,
       "stmt_ts": 5,
       "val_vs": 7677,
-      "mass_per_ts": 53.4
+      "mass_per_ts": 53.0
     },
     {
       "constant": "GaussianFoundations.Seed.treesClaim",
@@ -413,12 +413,12 @@
       "module": "Assembly.RiemannHypothesis",
       "folder": "Assembly",
       "kind": "thm",
-      "dom_consts": 5252,
-      "dom_mods": 151,
+      "dom_consts": 5186,
+      "dom_mods": 147,
       "dom_folders": 6,
       "stmt_ts": 1,
       "val_vs": 3,
-      "mass_per_ts": 5252.0
+      "mass_per_ts": 5186.0
     },
     {
       "constant": "GaussianFoundations.Seed.claim",
@@ -426,12 +426,12 @@
       "module": "PlanarCrossing.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 2715,
-      "dom_mods": 63,
+      "dom_consts": 2649,
+      "dom_mods": 59,
       "dom_folders": 1,
       "stmt_ts": 1,
       "val_vs": 30,
-      "mass_per_ts": 2715.0
+      "mass_per_ts": 2649.0
     },
     {
       "constant": "GaussianFoundations.instCurvesHaveGraphs",
@@ -538,19 +538,6 @@
       "mass_per_ts": 207.0
     },
     {
-      "constant": "GaussianFoundations.Seed.Division.piecesClaim",
-      "short_name": "Seed.Division.piecesClaim",
-      "module": "PlanarCrossing.Division.Main",
-      "folder": "PlanarCrossing",
-      "kind": "thm",
-      "dom_consts": 200,
-      "dom_mods": 7,
-      "dom_folders": 1,
-      "stmt_ts": 1,
-      "val_vs": 11033,
-      "mass_per_ts": 200.0
-    },
-    {
       "constant": "GaussianFoundations.Seed.Draw.draw",
       "short_name": "Seed.Draw.draw",
       "module": "PlanarCrossing.Drawing.Main",
@@ -603,6 +590,19 @@
       "mass_per_ts": 159.0
     },
     {
+      "constant": "GaussianFoundations.Seed.Division.piecesClaim",
+      "short_name": "Seed.Division.piecesClaim",
+      "module": "PlanarCrossing.Division.Main",
+      "folder": "PlanarCrossing",
+      "kind": "thm",
+      "dom_consts": 141,
+      "dom_mods": 2,
+      "dom_folders": 1,
+      "stmt_ts": 1,
+      "val_vs": 15966,
+      "mass_per_ts": 141.0
+    },
+    {
       "constant": "GaussianFoundations.Seed.surfaceClaim",
       "short_name": "Seed.surfaceClaim",
       "module": "PlanarCrossing.Surface.Main",
@@ -647,12 +647,12 @@
       "module": "PlanarCrossing.RibbonCutting.Main",
       "folder": "PlanarCrossing",
       "kind": "thm",
-      "dom_consts": 267,
-      "dom_mods": 5,
+      "dom_consts": 265,
+      "dom_mods": 4,
       "dom_folders": 1,
       "stmt_ts": 5,
       "val_vs": 7677,
-      "mass_per_ts": 53.4
+      "mass_per_ts": 53.0
     },
     {
       "constant": "GaussianFoundations.Seed.gridClaim",
@@ -1235,14 +1235,14 @@
       "mod_b": "Orbits.Integrals",
       "folder_a": "Graphs",
       "folder_b": "Orbits",
-      "cosine": 0.695,
+      "cosine": 0.694,
       "shared_count": 103,
       "top_shared": [
         "Mathlib.Topology.Algebra.Support",
         "Flow.instMeasureSpaceCarrier",
         "Flow.instIsHaarMeasureCarrierVolume",
         "Flow.carrier",
-        "Flow"
+        "Flow.instBorelSpaceCarrier"
       ]
     },
     {
@@ -1250,7 +1250,7 @@
       "mod_b": "Places.Length",
       "folder_a": "Graphs",
       "folder_b": "Places",
-      "cosine": 0.69,
+      "cosine": 0.689,
       "shared_count": 129,
       "top_shared": [
         "Mathlib.MeasureTheory.Measure.Haar.OfBasis",
@@ -1265,7 +1265,7 @@
       "mod_b": "Slopes.ConvexAnalysis",
       "folder_a": "Places",
       "folder_b": "Slopes",
-      "cosine": 0.684,
+      "cosine": 0.683,
       "shared_count": 93,
       "top_shared": [
         "Mathlib.MeasureTheory.Integral.IntegrableOn",
@@ -1325,7 +1325,7 @@
       "mod_b": "Ultralimits.Quotient",
       "folder_a": "Classes",
       "folder_b": "Ultralimits",
-      "cosine": 0.657,
+      "cosine": 0.656,
       "shared_count": 66,
       "top_shared": [
         "Mat.pair",
@@ -1415,7 +1415,7 @@
       "mod_b": "RiemannRoch.Stage.Defs",
       "folder_a": "CodesAndCurves",
       "folder_b": "RiemannRoch",
-      "cosine": 0.635,
+      "cosine": 0.634,
       "shared_count": 49,
       "top_shared": [
         "World",
@@ -1445,7 +1445,7 @@
       "mod_b": "Places.Ideal.SmithNormalForm",
       "folder_a": "Flag",
       "folder_b": "Places",
-      "cosine": 0.63,
+      "cosine": 0.629,
       "shared_count": 87,
       "top_shared": [
         "Mathlib.MeasureTheory.Measure.Haar.OfBasis",
